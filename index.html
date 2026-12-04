@@ -109,8 +109,9 @@ min-height: 480px;
 overflow: hidden;
 background: #1a3a5f;
 }
-.hero-img .media-still, .hero-img .bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 34%; display: block; }
-.hero-img::after { content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(8,18,32,0.28); pointer-events: none; }
+.hero-img picture { position: absolute; inset: 0; display: block; }
+.hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
+.hero-img::after { content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(8,18,32,0.14); pointer-events: none; }
 .hero-text {
 background: var(--azul-oscuro);
 color: #fff;
@@ -175,7 +176,7 @@ background: #1a3a5f;
 .card-foto img { width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; display: block; }
 .nuestra-aula { background: #fff; padding: 64px 20px 72px; }
 .nuestra-aula h2 { text-align: center; color: var(--azul-oscuro); font-size: 2rem; font-weight: 700; margin-bottom: 28px; }
-.aula-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 1100px; margin: 0 auto; }
+.aula-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; max-width: 860px; margin: 0 auto; }
 .aula-grid figure { margin: 0; }
 .aula-grid img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; display: block; background: var(--gris-claro); }
 .aula-grid .aula-lamina img { object-position: center 62%; }
@@ -228,8 +229,8 @@ position: relative;
 color: #fff;
 box-shadow: 0 6px 20px rgba(0,0,0,0.25);
 }
-.card.azul { background: #2c5777; order: 2; }
-.card.medio { background: #1f3b56; order: 1; }
+.card.azul { background: #2c5777; order: 1; }
+.card.medio { background: #1f3b56; order: 2; }
 .card.negro { background: #1a1f2e; order: 3; }
 .card .numero {
 width: 65px;
@@ -501,7 +502,12 @@ margin: 0 auto;
 .resenas__nav:hover { background: var(--amarillo); }
 .resenas__nav.prev { left: -10px; } .resenas__nav.next { right: -10px; }
 @media (max-width: 900px){ .resena { flex-basis: calc((100% - 22px) / 2); } .resenas h2 { font-size: 2rem; } }
-@media (max-width: 640px){ .resena { flex-basis: 100%; } .resenas__nav { display: none; } }
+@media (max-width: 640px){
+  .resena { flex-basis: 86%; }
+  .resenas__nav { width: 38px; height: 38px; font-size: 1.35rem; }
+  .resenas__nav.prev { left: 6px; }
+  .resenas__nav.next { right: 6px; }
+}
 .redes-cta { text-align: center; margin-top: 44px; }
 .redes-cta h3 { color: var(--azul-oscuro); font-size: 1.2rem; margin-bottom: 14px; font-weight: 800; }
 .redes-cta__iconos { display: flex; gap: 14px; justify-content: center; }
@@ -708,12 +714,12 @@ transform: translateY(-3px);
 .sim-res__precio { font-variant-numeric: tabular-nums; }
 html.anim-ready .reveal {
   opacity: 0;
-  transform: translateY(18px);
+  transform: translateY(36px);
 }
 html.anim-ready .reveal.is-in {
   opacity: 1;
   transform: none;
-  transition: opacity .9s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1);
+  transition: opacity 1s cubic-bezier(.22,1,.36,1), transform 1s cubic-bezier(.22,1,.36,1);
   transition-delay: var(--d, 0s);
 }
 .reveal-title .rw { display: inline-block; }
@@ -724,8 +730,8 @@ html.anim-ready .reveal.is-in {
 }
 html.anim-ready .reveal-title:not(.is-in) .rw > span {
   opacity: 0;
-  transform: translateY(.32em);
-  filter: blur(6px);
+  transform: translateY(.55em);
+  filter: blur(8px);
 }
 .card, .circulo, .circulo-pequeno, .resena {
   transition: transform .45s cubic-bezier(.22,1,.36,1), box-shadow .45s cubic-bezier(.22,1,.36,1);
@@ -743,7 +749,7 @@ html.anim-ready .reveal-title:not(.is-in) .rw > span {
 .card:hover::after { box-shadow: inset 0 0 0 1px rgba(245,185,65,.5); }
 .circulo:hover, .circulo-pequeno:hover { transform: translateY(-5px); box-shadow: 0 14px 28px rgba(17,40,73,.14); }
 .resena:hover { transform: translateY(-4px); box-shadow: 0 12px 28px rgba(17,40,73,.14); }
-html.anim-ready .card.reveal:not(.is-in) { opacity: 0; transform: translateY(20px); }
+html.anim-ready .card.reveal:not(.is-in) { opacity: 0; transform: translateY(42px); }
 html.anim-ready .card.reveal.is-in {
   opacity: 1;
   transform: none;
@@ -780,7 +786,6 @@ nav ul { gap: 15px; flex-wrap: wrap; justify-content: center; }
 .hero-text { padding: 50px 30px; }
 .hero-text h1 { font-size: 1.8rem; }
 .cards { grid-template-columns: 1fr; }
-.card.azul, .card.medio, .card.negro { order: unset; }
 .precios h2 { font-size: 2.5rem; }
 .aviso-curso { padding: 30px 24px 28px; border-radius: 16px; }
 .tarifa-referencia { padding: 15px 18px; font-size: 0.95rem; }
@@ -1111,13 +1116,15 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <!-- HERO -->
 <section class="hero" id="inicio">
 <div class="hero-img">
-<img class="media-still" src="videos/lamina-poster.webp" width="452" height="720" alt="Lámina de dibujo isométrico sobre la mesa de la academia, con escuadra y compás" fetchpriority="high" decoding="async">
-<video class="bg-video" poster="videos/lamina-poster.webp" muted loop playsinline preload="none" width="452" height="720" data-eager="1" data-mp4="videos/lamina-720.mp4" data-webm="videos/lamina-720.webm" data-mp4-sm="videos/lamina-480.mp4" data-webm-sm="videos/lamina-480.webm" aria-hidden="true"></video>
+<picture>
+<source type="image/webp" srcset="fotos/aula-estanteria-800.webp 800w, fotos/aula-estanteria-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw">
+<img src="fotos/aula-estanteria-1600.jpg" srcset="fotos/aula-estanteria-800.jpg 800w, fotos/aula-estanteria-1600.jpg 1600w" sizes="(max-width: 900px) 100vw, 50vw" width="1600" height="1028" alt="Aula de Academia Logaritmo, con pupitres, pizarra, estantería y la ventana a la calle" fetchpriority="high" decoding="async">
+</picture>
 </div>
 <div class="hero-text">
 <p style="color:#fff; font-weight:700; letter-spacing:1px; text-transform:uppercase; font-size:0.95rem; margin-bottom:10px;">¡Hola!</p>
-<h1>Academia de Matemáticas, Física y Dibujo Técnico en Madrid</h1>
-<p>En Logaritmo somos una academia especializada en ciencias —Matemáticas, Física y Química y Dibujo Técnico—. Preparamos desde <strong>Primaria y ESO</strong> hasta <strong>Bachillerato y selectividad (EvAU)</strong>, y también <strong>nivel universitario</strong>: asignaturas de ciencias de la <strong>UNED</strong> (Física, Álgebra, Cálculo) y la <strong>prueba PCE</strong>.</p>
+<h1>Academia de Dibujo Técnico en Madrid</h1>
+<p>En Logaritmo preparamos sobre todo Dibujo Técnico, y también Matemáticas, Física y Química. Preparamos desde <strong>Primaria y ESO</strong> hasta <strong>Bachillerato y selectividad (EvAU)</strong>, y también <strong>nivel universitario</strong>: asignaturas de ciencias de la <strong>UNED</strong> (Física, Álgebra, Cálculo) y la <strong>prueba PCE</strong>.</p>
 <p>Estamos en la <strong>zona norte de Madrid</strong> (distrito de Fuencarral-El Pardo), muy cerca de colegios e institutos como <strong>Valdeluz, Dámaso Alonso, Príncipe Felipe, La Salle, Stella Maris, Isaac Newton y Salesianos</strong>.</p>
 <p>En Logaritmo no solo estudias: descubres de lo que eres capaz, y tu potencial se transforma en resultados.</p>
 </div>
@@ -1143,12 +1150,6 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <div class="aula-grid">
 <figure class="reveal" style="--d:.04s">
 <picture>
-<source type="image/webp" srcset="fotos/aula-estanteria-800.webp 800w, fotos/aula-estanteria-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 34vw">
-<img src="fotos/aula-estanteria-1600.jpg" srcset="fotos/aula-estanteria-800.jpg 800w, fotos/aula-estanteria-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 34vw" width="1600" height="1028" alt="Aula de la academia, con pupitres, pizarra, estantería y la ventana a la calle" loading="lazy" decoding="async">
-</picture>
-</figure>
-<figure class="reveal" style="--d:.14s">
-<picture>
 <source type="image/webp" srcset="fotos/aula-mesa-800.webp 800w, fotos/aula-mesa-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 34vw">
 <img src="fotos/aula-mesa-1600.jpg" srcset="fotos/aula-mesa-800.jpg 800w, fotos/aula-mesa-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 34vw" width="1600" height="1200" alt="Mesa larga del aula, orientada hacia la pizarra y la estantería de libros" loading="lazy" decoding="async">
 </picture>
@@ -1171,12 +1172,12 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <h2 class="reveal-title">Clases de Matemáticas, Física-Química y Dibujo Técnico en Madrid</h2>
 <div class="cards">
 <!-- Card Matemáticas (centro, número 1) -->
-<div class="card medio reveal" style="--d:.04s">
+<div class="card medio reveal" style="--d:.16s">
 <div class="card-bg">
 <img class="media-still" src="videos/calculadora-poster.webp" width="720" height="476" alt="Calculadora Casio en clase de Matemáticas, con la aproximación normal a una distribución binomial" loading="lazy" decoding="async">
 <video class="bg-video" poster="videos/calculadora-poster.webp" muted loop playsinline preload="none" width="720" height="476" data-mp4="videos/calculadora-720.mp4" data-webm="videos/calculadora-720.webm" data-mp4-sm="videos/calculadora-480.mp4" data-webm-sm="videos/calculadora-480.webm" aria-hidden="true"></video>
 </div>
-<div class="numero">1</div>
+<div class="numero">2</div>
 <h3>Clases de Matemáticas</h3>
 <p class="destacado">Año tras año, Matemáticas es la asignatura más difícil de la selectividad (EvAU) en la Comunidad de Madrid.</p>
 <p>No es fácil hablar de la importancia que tienen las matemáticas.</p>
@@ -1188,8 +1189,8 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </ul>
 </div>
 <!-- Card Dibujo Técnico (izq, número 2) -->
-<div class="card azul reveal" style="--d:.16s">
-<div class="numero">2</div>
+<div class="card azul reveal" style="--d:.04s">
+<div class="numero">1</div>
 <h3>Clases de Dibujo Técnico</h3>
 <p class="destacado">El Dibujo Técnico es una de las asignaturas que más práctica exige: conocimientos, destreza, paciencia y mucha práctica.</p>
 <p class="subtitulo">¿A quién va destinado?</p>
@@ -1392,8 +1393,9 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
   var prev=document.getElementById('resPrev'), next=document.getElementById('resNext');
   if(!track) return;
   var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var fine=window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   var carru=track.closest('.resenas__carru')||track;
-  var hovered=false, timer=null, hold=null, dirAuto=1;
+  var hovered=false, touching=false, timer=null, hold=null, dirAuto=1, started=false;
   function paso(){ var c=track.querySelector('.resena'); return c ? c.getBoundingClientRect().width + 22 : track.clientWidth; }
   function avanzar(dir){
     var behavior=reduce?'auto':'smooth';
@@ -1407,18 +1409,33 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
     else if(dirAuto<0 && track.scrollLeft<=4) dirAuto=1;
     track.scrollBy({left: dirAuto*paso(), behavior:'smooth'});
   }
+  function blocked(){ return reduce || touching || (fine && hovered); }
   function stop(){ clearInterval(timer); timer=null; clearTimeout(hold); }
-  function start(){ if(reduce||hovered) return; stop(); timer=setInterval(auto, 7000); }
-  function pauseLuego(){ stop(); if(reduce||hovered) return; hold=setTimeout(start, 2800); }
+  function start(){ if(blocked()) return; stop(); timer=setInterval(auto, 3800); }
+  function pauseLuego(){ stop(); if(blocked()) return; hold=setTimeout(start, 1600); }
   if(next) next.addEventListener('click', function(){ avanzar(1); pauseLuego(); });
   if(prev) prev.addEventListener('click', function(){ avanzar(-1); pauseLuego(); });
-  carru.addEventListener('mouseenter', function(){ hovered=true; stop(); });
-  carru.addEventListener('mouseleave', function(){ hovered=false; start(); });
-  carru.addEventListener('pointerdown', function(){ stop(); });
-  carru.addEventListener('pointerup', pauseLuego);
-  carru.addEventListener('pointercancel', pauseLuego);
-  document.addEventListener('visibilitychange', function(){ if(document.hidden) stop(); else start(); });
-  start();
+  if(fine){
+    carru.addEventListener('mouseenter', function(){ hovered=true; stop(); });
+    carru.addEventListener('mouseleave', function(){ hovered=false; if(started) start(); });
+  }
+  carru.addEventListener('pointerdown', function(e){ if(e.pointerType==='mouse') return; touching=true; stop(); });
+  carru.addEventListener('pointerup', function(e){ if(e.pointerType==='mouse') return; touching=false; pauseLuego(); });
+  carru.addEventListener('pointercancel', function(){ touching=false; pauseLuego(); });
+  document.addEventListener('visibilitychange', function(){ if(document.hidden) stop(); else if(started) start(); });
+  if(!reduce && 'IntersectionObserver' in window){
+    var vio=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){
+        if(en.isIntersecting){
+          if(!started){ started=true; hold=setTimeout(function(){ auto(); start(); }, 900); }
+          else start();
+        } else stop();
+      });
+    }, {threshold: 0.4});
+    vio.observe(carru);
+  } else if(!reduce) {
+    started=true; start();
+  }
 })();
 </script>
 </section>
