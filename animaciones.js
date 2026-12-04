@@ -297,4 +297,51 @@
     });
     document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
   }
+
+  /* Background clips. Sources are attached only when motion is allowed, so a
+     still poster is what reduced-motion and Save-Data visitors get. */
+  var saveData = navigator.connection && navigator.connection.saveData;
+  var lightData = window.matchMedia("(prefers-reduced-data: reduce)").matches;
+  var clips = document.querySelectorAll("video.bg-video");
+  if (clips.length && !reduce && !saveData && !lightData) {
+    var small = window.matchMedia("(max-width: 700px)");
+    function mountClip(v) {
+      if (v.dataset.ready) return;
+      v.dataset.ready = "1";
+      var sm = small.matches;
+      var webm = document.createElement("source");
+      webm.src = sm ? v.dataset.webmSm : v.dataset.webm;
+      webm.type = "video/webm";
+      var mp4 = document.createElement("source");
+      mp4.src = sm ? v.dataset.mp4Sm : v.dataset.mp4;
+      mp4.type = "video/mp4";
+      v.appendChild(webm);
+      v.appendChild(mp4);
+      v.preload = "metadata";
+      v.load();
+    }
+    function playClip(v) {
+      var pending = v.play();
+      if (pending && pending.catch) pending.catch(function () {});
+    }
+    clips.forEach(function (v) {
+      v.addEventListener("playing", function () { v.classList.add("is-on"); });
+    });
+    if ("IntersectionObserver" in window) {
+      var vio = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          var v = en.target;
+          if (en.isIntersecting) {
+            mountClip(v);
+            playClip(v);
+          } else if (v.dataset.ready) {
+            v.pause();
+          }
+        });
+      }, { threshold: 0.25, rootMargin: "120px 0px" });
+      clips.forEach(function (v) { vio.observe(v); });
+    } else {
+      clips.forEach(function (v) { mountClip(v); playClip(v); });
+    }
+  }
 })();

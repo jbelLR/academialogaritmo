@@ -109,9 +109,8 @@ min-height: 480px;
 overflow: hidden;
 background: #1a3a5f;
 }
-.hero-img picture { position: absolute; inset: 0; display: block; }
-.hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
-.hero-img::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.1); pointer-events: none; }
+.hero-img .media-still, .hero-img .bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 34%; display: block; }
+.hero-img::after { content: ""; position: absolute; inset: 0; z-index: 2; background: rgba(8,18,32,0.28); pointer-events: none; }
 .hero-text {
 background: var(--azul-oscuro);
 color: #fff;
@@ -161,7 +160,17 @@ overflow: hidden;
 background: #1a3a5f;
 }
 .foto-aula picture { position: absolute; inset: 0; display: block; }
-.foto-aula img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+.foto-aula img, .foto-aula .bg-video { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+.foto-aula .bg-video { position: absolute; inset: 0; }
+.foto-aula::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(90deg, rgba(17,40,73,0.35), rgba(0,0,0,0.12) 42%, rgba(0,0,0,0.22)); }
+.bg-video { opacity: 0; z-index: 1; transition: opacity .8s cubic-bezier(.22,1,.36,1); }
+.bg-video.is-on { opacity: 1; }
+.card-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: 0; }
+.card-bg .media-still, .card-bg .bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 38%; display: block; }
+.card-bg::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(180deg, rgba(16,32,52,0.82) 0%, rgba(16,32,52,0.7) 48%, rgba(16,32,52,0.8) 100%); }
+.card.medio > :not(.card-bg):not(.numero) { position: relative; z-index: 1; }
+.card.medio > .numero { z-index: 2; }
+.card::after { z-index: 3; }
 .card-foto { margin: 22px 0 0; }
 .card-foto img { width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; display: block; }
 .nuestra-aula { background: #fff; padding: 64px 20px 72px; }
@@ -742,6 +751,9 @@ html.anim-ready .card.reveal.is-in {
   transition-delay: var(--d, 0s);
 }
 html.anim-ready .card.reveal.is-in:hover { transform: translateY(-4px); transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce), (prefers-reduced-data: reduce) {
+  .bg-video { display: none !important; }
+}
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .logo-mark.is-playing .logo-static { opacity: 1 !important; }
@@ -1099,10 +1111,8 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <!-- HERO -->
 <section class="hero" id="inicio">
 <div class="hero-img">
-<picture>
-<source type="image/webp" srcset="fotos/dibujando-800.webp 800w, fotos/dibujando-1200.webp 1200w" sizes="(max-width: 900px) 100vw, 50vw">
-<img src="fotos/dibujando-1200.jpg" srcset="fotos/dibujando-800.jpg 800w, fotos/dibujando-1200.jpg 1200w" sizes="(max-width: 900px) 100vw, 50vw" width="1200" height="1600" alt="Mano dibujando una lámina de dibujo técnico con escuadras y lápiz, en Academia Logaritmo" fetchpriority="high" decoding="async">
-</picture>
+<img class="media-still" src="videos/lamina-poster.webp" width="452" height="720" alt="Lámina de dibujo isométrico sobre la mesa de la academia, con escuadra y compás" fetchpriority="high" decoding="async">
+<video class="bg-video" poster="videos/lamina-poster.webp" muted loop playsinline preload="none" width="452" height="720" data-eager="1" data-mp4="videos/lamina-720.mp4" data-webm="videos/lamina-720.webm" data-mp4-sm="videos/lamina-480.mp4" data-webm-sm="videos/lamina-480.webm" aria-hidden="true"></video>
 </div>
 <div class="hero-text">
 <p style="color:#fff; font-weight:700; letter-spacing:1px; text-transform:uppercase; font-size:0.95rem; margin-bottom:10px;">¡Hola!</p>
@@ -1125,6 +1135,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <source type="image/webp" srcset="fotos/aula-mesa-800.webp 800w, fotos/aula-mesa-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw">
 <img src="fotos/aula-mesa-1600.jpg" srcset="fotos/aula-mesa-800.jpg 800w, fotos/aula-mesa-1600.jpg 1600w" sizes="(max-width: 900px) 100vw, 50vw" width="1600" height="1200" alt="Aula de Academia Logaritmo: la mesa de trabajo frente a la pizarra" loading="lazy" decoding="async">
 </picture>
+<video class="bg-video" poster="videos/aula-poster.webp" muted loop playsinline preload="none" width="720" height="532" data-mp4="videos/aula-720.mp4" data-webm="videos/aula-720.webm" data-mp4-sm="videos/aula-480.mp4" data-webm-sm="videos/aula-480.webm" aria-hidden="true"></video>
 </div>
 </section>
 <section class="nuestra-aula" aria-label="Nuestra aula">
@@ -1161,6 +1172,10 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <div class="cards">
 <!-- Card Matemáticas (centro, número 1) -->
 <div class="card medio reveal" style="--d:.04s">
+<div class="card-bg">
+<img class="media-still" src="videos/calculadora-poster.webp" width="720" height="476" alt="Calculadora Casio en clase de Matemáticas, con la aproximación normal a una distribución binomial" loading="lazy" decoding="async">
+<video class="bg-video" poster="videos/calculadora-poster.webp" muted loop playsinline preload="none" width="720" height="476" data-mp4="videos/calculadora-720.mp4" data-webm="videos/calculadora-720.webm" data-mp4-sm="videos/calculadora-480.mp4" data-webm-sm="videos/calculadora-480.webm" aria-hidden="true"></video>
+</div>
 <div class="numero">1</div>
 <h3>Clases de Matemáticas</h3>
 <p class="destacado">Año tras año, Matemáticas es la asignatura más difícil de la selectividad (EvAU) en la Comunidad de Madrid.</p>
@@ -1171,12 +1186,6 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <li>Vas a cursar 1º o 2º de bachillerato.</li>
 <li>Si no te vale con sacar un 5 en selectividad.</li>
 </ul>
-<figure class="card-foto">
-<picture>
-<source type="image/webp" srcset="fotos/calculadora-800.webp 800w, fotos/calculadora-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 30vw">
-<img src="fotos/calculadora-1600.jpg" srcset="fotos/calculadora-800.jpg 800w, fotos/calculadora-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 30vw" width="1600" height="1000" alt="Calculadora Casio en clase de Matemáticas, con la aproximación normal a una distribución binomial" loading="lazy" decoding="async">
-</picture>
-</figure>
 </div>
 <!-- Card Dibujo Técnico (izq, número 2) -->
 <div class="card azul reveal" style="--d:.16s">
