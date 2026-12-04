@@ -104,10 +104,14 @@ min-height: 480px;
 background: var(--gris-claro);
 }
 .hero-img {
-background: linear-gradient(rgba(0,0,0,0.1), rgba(0,0,0,0.1)),
-url('dibujo-tecnico.jpg') center/cover;
+position: relative;
 min-height: 480px;
+overflow: hidden;
+background: #1a3a5f;
 }
+.hero-img picture { position: absolute; inset: 0; display: block; }
+.hero-img img { width: 100%; height: 100%; object-fit: cover; object-position: center 42%; display: block; }
+.hero-img::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,0.1); pointer-events: none; }
 .hero-text {
 background: var(--azul-oscuro);
 color: #fff;
@@ -151,9 +155,21 @@ box-shadow: 0 8px 25px rgba(0,0,0,0.15);
 }
 .caja-amarilla p { margin-bottom: 15px; }
 .foto-aula {
-background: url('aula.jpg') center/cover;
+position: relative;
 min-height: 420px;
+overflow: hidden;
+background: #1a3a5f;
 }
+.foto-aula picture { position: absolute; inset: 0; display: block; }
+.foto-aula img { width: 100%; height: 100%; object-fit: cover; object-position: center 45%; display: block; }
+.card-foto { margin: 22px 0 0; }
+.card-foto img { width: 100%; height: auto; aspect-ratio: 16/10; object-fit: cover; border-radius: 8px; display: block; }
+.nuestra-aula { background: #fff; padding: 64px 20px 72px; }
+.nuestra-aula h2 { text-align: center; color: var(--azul-oscuro); font-size: 2rem; font-weight: 700; margin-bottom: 28px; }
+.aula-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; max-width: 1100px; margin: 0 auto; }
+.aula-grid figure { margin: 0; }
+.aula-grid img { width: 100%; height: auto; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; display: block; background: var(--gris-claro); }
+.aula-grid .aula-lamina img { object-position: center 62%; }
 /* ============ FRASE ============ */
 .frase {
 background: var(--gris-claro);
@@ -747,6 +763,8 @@ header { padding: 12px 20px; flex-direction: column; gap: 12px; }
 nav ul { gap: 15px; flex-wrap: wrap; justify-content: center; }
 .hero, .seccion-mision, .footer-grid { grid-template-columns: 1fr; }
 .hero-img, .foto-aula { min-height: 280px; }
+.aula-grid { grid-template-columns: 1fr; }
+.nuestra-aula h2 { font-size: 1.7rem; }
 .hero-text { padding: 50px 30px; }
 .hero-text h1 { font-size: 1.8rem; }
 .cards { grid-template-columns: 1fr; }
@@ -1080,7 +1098,12 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </header>
 <!-- HERO -->
 <section class="hero" id="inicio">
-<div class="hero-img"></div>
+<div class="hero-img">
+<picture>
+<source type="image/webp" srcset="fotos/dibujando-800.webp 800w, fotos/dibujando-1200.webp 1200w" sizes="(max-width: 900px) 100vw, 50vw">
+<img src="fotos/dibujando-1200.jpg" srcset="fotos/dibujando-800.jpg 800w, fotos/dibujando-1200.jpg 1200w" sizes="(max-width: 900px) 100vw, 50vw" width="1200" height="1600" alt="Mano dibujando una lámina de dibujo técnico con escuadras y lápiz, en Academia Logaritmo" fetchpriority="high" decoding="async">
+</picture>
+</div>
 <div class="hero-text">
 <p style="color:#fff; font-weight:700; letter-spacing:1px; text-transform:uppercase; font-size:0.95rem; margin-bottom:10px;">¡Hola!</p>
 <h1>Academia de Matemáticas, Física y Dibujo Técnico en Madrid</h1>
@@ -1097,7 +1120,35 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <p>Aquí sabemos que estudiar también tiene su propio ritmo. Para nosotros es el tuyo.</p>
 </div>
 </div>
-<div class="foto-aula"></div>
+<div class="foto-aula reveal">
+<picture>
+<source type="image/webp" srcset="fotos/aula-mesa-800.webp 800w, fotos/aula-mesa-1600.webp 1600w" sizes="(max-width: 900px) 100vw, 50vw">
+<img src="fotos/aula-mesa-1600.jpg" srcset="fotos/aula-mesa-800.jpg 800w, fotos/aula-mesa-1600.jpg 1600w" sizes="(max-width: 900px) 100vw, 50vw" width="1600" height="1200" alt="Aula de Academia Logaritmo: la mesa de trabajo frente a la pizarra" loading="lazy" decoding="async">
+</picture>
+</div>
+</section>
+<section class="nuestra-aula" aria-label="Nuestra aula">
+<h2 class="reveal-title">Nuestra aula</h2>
+<div class="aula-grid">
+<figure class="reveal" style="--d:.04s">
+<picture>
+<source type="image/webp" srcset="fotos/aula-estanteria-800.webp 800w, fotos/aula-estanteria-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 34vw">
+<img src="fotos/aula-estanteria-1600.jpg" srcset="fotos/aula-estanteria-800.jpg 800w, fotos/aula-estanteria-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 34vw" width="1600" height="1028" alt="Aula de la academia, con pupitres, pizarra, estantería y la ventana a la calle" loading="lazy" decoding="async">
+</picture>
+</figure>
+<figure class="reveal" style="--d:.14s">
+<picture>
+<source type="image/webp" srcset="fotos/aula-mesa-800.webp 800w, fotos/aula-mesa-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 34vw">
+<img src="fotos/aula-mesa-1600.jpg" srcset="fotos/aula-mesa-800.jpg 800w, fotos/aula-mesa-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 34vw" width="1600" height="1200" alt="Mesa larga del aula, orientada hacia la pizarra y la estantería de libros" loading="lazy" decoding="async">
+</picture>
+</figure>
+<figure class="reveal aula-lamina" style="--d:.24s">
+<picture>
+<source type="image/webp" srcset="fotos/lamina-isometrica-800.webp 800w, fotos/lamina-isometrica-1280.webp 1280w" sizes="(max-width: 900px) 92vw, 34vw">
+<img src="fotos/lamina-isometrica-1280.jpg" srcset="fotos/lamina-isometrica-800.jpg 800w, fotos/lamina-isometrica-1280.jpg 1280w" sizes="(max-width: 900px) 92vw, 34vw" width="1280" height="1480" alt="Lámina de dibujo isométrico hecha en clase, con escuadra y compás sobre la mesa" loading="lazy" decoding="async">
+</picture>
+</figure>
+</div>
 </section>
 <!-- FRASE -->
 <section class="frase">
@@ -1120,6 +1171,12 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <li>Vas a cursar 1º o 2º de bachillerato.</li>
 <li>Si no te vale con sacar un 5 en selectividad.</li>
 </ul>
+<figure class="card-foto">
+<picture>
+<source type="image/webp" srcset="fotos/calculadora-800.webp 800w, fotos/calculadora-1600.webp 1600w" sizes="(max-width: 900px) 92vw, 30vw">
+<img src="fotos/calculadora-1600.jpg" srcset="fotos/calculadora-800.jpg 800w, fotos/calculadora-1600.jpg 1600w" sizes="(max-width: 900px) 92vw, 30vw" width="1600" height="1000" alt="Calculadora Casio en clase de Matemáticas, con la aproximación normal a una distribución binomial" loading="lazy" decoding="async">
+</picture>
+</figure>
 </div>
 <!-- Card Dibujo Técnico (izq, número 2) -->
 <div class="card azul reveal" style="--d:.16s">
@@ -1132,6 +1189,12 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <li>Si vas a hacer la selectividad.</li>
 <li>Si vas a hacer 2º sin haber cursado dibujo en 1º.</li>
 </ul>
+<figure class="card-foto">
+<picture>
+<source type="image/webp" srcset="fotos/dibujando-800.webp 800w, fotos/dibujando-1200.webp 1200w" sizes="(max-width: 900px) 92vw, 30vw">
+<img src="fotos/dibujando-1200.jpg" srcset="fotos/dibujando-800.jpg 800w, fotos/dibujando-1200.jpg 1200w" sizes="(max-width: 900px) 92vw, 30vw" width="1200" height="1600" alt="Detalle de una lámina de dibujo técnico trazada con escuadras en la academia" loading="lazy" decoding="async">
+</picture>
+</figure>
 </div>
 <!-- Card Física-Química (der, número 3) -->
 <div class="card negro reveal" style="--d:.28s">
