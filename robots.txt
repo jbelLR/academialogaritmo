@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /scanner.html
+Disallow: /panel-temporizadores.html
+
+Sitemap: https://academialogaritmo.com/sitemap.xml
