@@ -34,10 +34,95 @@
     "addressCountry": "ES"
   },
   "areaServed": ["Herrera Oria", "Peñagrande", "Barrio del Pilar", "Fuencarral-El Pardo", "Madrid"],
+  "openingHoursSpecification": [
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "12:00", "closes": "14:00"},
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday","Tuesday","Wednesday","Thursday","Friday"], "opens": "16:00", "closes": "20:30"},
+    {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "10:00", "closes": "14:00"}
+  ],
   "sameAs": [
     "https://www.youtube.com/@academia_logaritmo",
     "https://www.instagram.com/academia_logaritmo",
     "https://www.tiktok.com/@academialogaritmo_"
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "¿Cuándo y cuánto se paga por las clases?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "El pago se realiza mensualmente por adelantado. Los precios de la tabla son la referencia de un mes de 4 semanas; como cada mes trae un número distinto de clases, el importe exacto lo puedes calcular en el simulador. Los bonos se pagan enteros y por adelantado, sin plazos. El bono mínimo es de 4 horas, a usar dentro del mes; si vienes menos, cada clase suelta cuesta 16,50 €."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Qué material debo llevar a las clases?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Cada alumno debe traer su material habitual de estudio: cuaderno, bolígrafos, calculadora científica y los apuntes del instituto. Nosotros aportaremos material complementario y ejercicios."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Cuál es la política de cancelación?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sin permanencia. Puedes darte de baja avisando con un mes de antelación. Si faltas a una clase sin avisar, esa clase se pierde y no se recupera."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "He hecho la prueba de nivel y me faltan las bases, ¿qué hago?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No te preocupes. En Logaritmo trabajamos las bases desde cero si es necesario. Diseñaremos un plan personalizado para que recuperes el nivel."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Puedo llevar mis dudas y ejercicios de clase a la academia?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "¡Por supuesto! Resolvemos dudas concretas de tus clases del instituto y trabajamos los ejercicios que te manden."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Cuántas clases necesito para ver resultados?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Depende del punto de partida de cada alumno, pero la mayoría notan mejoras significativas en 4-6 semanas con asistencia constante."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Hacéis milagros?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No, pero trabajamos duro contigo. Con esfuerzo, constancia y método los resultados llegan."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Dónde está la academia?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "En la Calle Fermín Caballero 38, 28034 Madrid (zona norte, junto a La Vaguada), muy cerca de centros como Valdeluz, Dámaso Alonso, Príncipe Felipe, La Salle, Stella Maris, Isaac Newton y Salesianos. Metro Herrera Oria, Avenida de la Ilustración y Barrio del Pilar."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "¿Preparáis la selectividad (EvAU) en Madrid?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Sí. Preparamos las asignaturas de ciencias de 1º y 2º de Bachillerato y la selectividad (EvAU/PAU) de la Comunidad de Madrid. También damos apoyo de Primaria y ESO y preparación de nivel universitario: asignaturas de ciencias de la UNED (Física, Álgebra, Cálculo) y la prueba PCE."
+      }
+    }
   ]
 }
 </script>
@@ -1303,6 +1388,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </div>
 </div>
 <p class="nota-asterisco">Bonos de 12, 16 o 20 h/semana: <b>consultar</b> con el centro.</p>
+<p class="nota-asterisco"><b>Clase suelta: 16,50 €/hora.</b> El bono mínimo es de 4 horas al mes, a usar dentro del mes. Los bonos se pagan enteros y por adelantado.</p>
 <div class="privadas reveal">
 <h3>Clase privada individual*</h3>
 <p class="nota">*Sujeto a disponibilidad</p>
@@ -1336,7 +1422,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <span><i style="background:#fdecec;border-color:#f6d6d4"></i>Festivo o vacaciones &mdash; cerrado</span>
 <span><i style="background:#fff;border-color:#e6ecf3"></i>S&aacute;bados: cons&uacute;ltanos</span>
 </div>
-<p class="sim-trimestre">Primer trimestre del curso 2026-27, de septiembre a enero.</p>
+<p class="sim-trimestre">Curso 2026-27: calendario de septiembre a marzo. Cerramos domingos y festivos.</p>
 <div class="sim-label" style="margin-top:26px">¿A qué hora te viene bien?</div>
 <div class="sim-pills" id="simFranja"></div>
 <div class="sim-hora-wrap" id="simHoraWrap">
@@ -1445,7 +1531,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <div class="faq-list reveal">
 <div class="faq-item">
 <button class="faq-question">¿Cuándo y cuánto se paga por las clases?</button>
-<div class="faq-answer"><p>El pago se realiza mensualmente por adelantado. Los precios de la tabla son la referencia de un mes de 4 semanas; como cada mes trae un número distinto de clases, el importe exacto lo puedes calcular en el <a href="#simulador" style="color:#f5b941; text-decoration:underline;">simulador</a>.</p></div>
+<div class="faq-answer"><p>El pago se realiza mensualmente por adelantado. Los precios de la tabla son la referencia de un mes de 4 semanas; como cada mes trae un número distinto de clases, el importe exacto lo puedes calcular en el <a href="#simulador" style="color:#f5b941; text-decoration:underline;">simulador</a>. Los bonos se pagan enteros y por adelantado, sin plazos. El bono mínimo es de 4 horas, a usar dentro del mes; si vienes menos, cada clase suelta cuesta 16,50 €.</p></div>
 </div>
 <div class="faq-item">
 <button class="faq-question">¿Qué material debo llevar a las clases?</button>
@@ -1453,7 +1539,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </div>
 <div class="faq-item">
 <button class="faq-question">¿Cuál es la política de cancelación?</button>
-<div class="faq-answer"><p>Sin permanencia. Puedes darte de baja avisando con un mes de antelación.</p></div>
+<div class="faq-answer"><p>Sin permanencia. Puedes darte de baja avisando con un mes de antelación. Si faltas a una clase sin avisar, esa clase se pierde y no se recupera.</p></div>
 </div>
 <div class="faq-item">
 <button class="faq-question">He hecho la prueba de nivel y me faltan las bases, ¿qué hago?</button>
@@ -1485,7 +1571,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <section id="donde-estamos" style="background:var(--gris-claro); padding:60px 24px;">
 <div style="max-width:1000px; margin:0 auto; text-align:center;">
 <h2 class="reveal-title" style="color:var(--azul-oscuro); font-size:2rem; margin-bottom:18px;">Dónde estamos — academia en Herrera Oria (Madrid)</h2>
-<p class="reveal" style="max-width:760px; margin:0 auto 26px; color:#1a2540; line-height:1.7;">Nos encontrarás en la <strong>Calle Fermín Caballero 38, 28034 Madrid</strong> (zona norte, distrito de Fuencarral-El Pardo), junto a La Vaguada, muy cerca de colegios e institutos como <strong>Valdeluz, Dámaso Alonso, Príncipe Felipe, La Salle, Stella Maris, Isaac Newton y Salesianos</strong>. Bien comunicados: metro Herrera Oria, Avenida de la Ilustración y Barrio del Pilar (línea 9), y autobuses 67, 127, 133 y 815.</p>
+<p class="reveal" style="max-width:760px; margin:0 auto 26px; color:#1a2540; line-height:1.7;">Nos encontrarás en la <strong>Calle Fermín Caballero 38, 28034 Madrid</strong> (zona norte, distrito de Fuencarral-El Pardo), junto a La Vaguada, muy cerca de colegios e institutos como <strong>Valdeluz, Dámaso Alonso, Príncipe Felipe, La Salle, Stella Maris, Isaac Newton y Salesianos</strong>. Bien comunicados: metro Herrera Oria, Avenida de la Ilustración y Barrio del Pilar (línea 9), y autobuses 67, 127, 133 y 815.<br><strong>Horario:</strong> de lunes a viernes, de 12:00 a 14:00 y de 16:00 a 20:30; sábados, de 10:00 a 14:00. Cerramos domingos y festivos.</p>
 <iframe class="reveal" title="Mapa de Academia Logaritmo en Madrid" src="https://www.google.com/maps?q=Calle+Ferm%C3%ADn+Caballero+38,+28034+Madrid&output=embed" width="100%" height="320" style="border:0; border-radius:8px; max-width:760px;" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
 </div>
 </section>
@@ -1621,8 +1707,9 @@ l.classList.add('active');
      De dónde sale lo que hay puesto:
        · Festivos oficiales de la Comunidad de Madrid 2026.
        · La Almudena (9 nov) es festivo LOCAL de Madrid capital: quítalo si abres.
-       · El cierre de Navidad lo decidiste el 28 de agosto: del 24 dic al 6 de enero,
-         vuelta el 7. Está escrito en el Diario del 30 de agosto.
+       · Navidad: cerrado del 24 dic al 1 ene, vuelta el sábado 2 (Javier, 4 dic 2026).
+       · 2027: solo domingos y festivos (Javier, 13 dic 2026). Festivos de Madrid
+         capital 2027 hasta marzo: 1 y 6 ene, 19, 25 y 26 mar.
      ============================================================ */
   var CIERRES=[
     ['2026-10-12', 'Fiesta Nacional'],
@@ -1630,11 +1717,15 @@ l.classList.add('active');
     ['2026-11-09', 'La Almudena'],
     ['2026-12-07', 'Día de la Constitución'],
     ['2026-12-08', 'La Inmaculada'],
-    ['2026-12-24', '2027-01-06', 'Vacaciones de Navidad']
+    ['2026-12-24', '2027-01-01', 'Vacaciones de Navidad'],
+    ['2027-01-06', 'Reyes'],
+    ['2027-03-19', 'San José'],
+    ['2027-03-25', 'Jueves Santo'],
+    ['2027-03-26', 'Viernes Santo']
   ];
   /* Meses que se pueden mirar. Ni antes ni después: el calendario del curso
      llega hasta aquí, y enseñar 2028 solo sirve para que alguien reserve en el vacío. */
-  var MES_MIN='2026-09', MES_MAX='2027-01';
+  var MES_MIN='2026-09', MES_MAX='2027-03';
 
   var CERRADO={};                                   // 'YYYY-MM-DD' -> motivo
   function iso(y,m,d){ return y+'-'+String(m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0'); }
@@ -1730,9 +1821,16 @@ l.classList.add('active');
   function nh(n){ return n.toLocaleString('es-ES',{maximumFractionDigits:1}); }
   function claveMes(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
   function nomMes(k){ var p=k.split('-'); return MESES[parseInt(p[1],10)-1]+' '+p[0]; }
+  // Por debajo del bono mínimo (4 h en el mes) se cobran clases sueltas,
+  // nunca más caras que el bono mínimo entero (Javier, 13 dic 2026).
+  var SUELTA=16.5;
   function calcula(horas){
     if(horas<=0) return null;
     if(horas>47) return { consultar:true };
+    if(horas<TRAMOS[0].hMes){
+      var ts=Math.min(horas*SUELTA, TRAMOS[0].precio);
+      return { total: ts, ph: ts/horas, tramo: null, suelta: true };
+    }
     // el bono mas grande que cabe entero manda el precio/hora
     var base=TRAMOS[0], sig=null;
     for(var i=0;i<TRAMOS.length;i++){
