@@ -312,6 +312,13 @@ var ROTA_MS     = 12000;             // cada cuanto rotan las tarjetas que NO so
 
 var MARGEN_SALIDA = 300;             // 5 min para recoger y fichar la salida; despues, tiempo de mas
 
+/* --- los que se van sin fichar la salida (Javier, 16 dic 2026) ---
+   Quien lleva OCULTAR_SEG segundos pasado de su hora de salida prevista deja de salir en la tele:
+   se da por hecho que se ha ido sin fichar. En la hoja NO se toca nada: su fila sigue abierta
+   y Javier pone la salida de verdad por la noche, desde el tablero.
+   Quien no tiene hora prevista no se oculta nunca. Pon 0 para no ocultar a nadie. */
+var OCULTAR_SEG = 900;               // 15 minutos
+
 /* --- margen de entrada (Javier, 9 sept 2026) ---
    Los primeros minutos no son clase: son para sentarse y sacar los deberes y el material.
    La tablet se lo dice al fichar y aqui se ve quien esta todavia en ese hueco. */
@@ -423,6 +430,14 @@ function porMesa(){
 /* ---- datos del backend ---- */
 function aplicar(lista){
   var vistos = {};
+  /* fuera los que se fueron sin fichar: pasados OCULTAR_SEG de su hora prevista */
+  if(OCULTAR_SEG > 0){
+    var ahoraMs = Date.now();
+    lista = lista.filter(function(a){
+      var fin = hhmmToTodayMs(tope(a.prevista || ''));
+      return fin == null || ahoraMs < fin + OCULTAR_SEG*1000;
+    });
+  }
   lista.forEach(function(a){
     vistos[a.ref] = true;
     var s = sesiones[a.ref] || (sesiones[a.ref] = {});
