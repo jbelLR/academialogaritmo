@@ -454,6 +454,7 @@ function tarjeta(a, i, grupo){
    Lo que el profe quita con ✕ no vuelve a salir ese día (en esa tablet o móvil). */
 const CIERRE = '20:30';
 function hmDe(m){ return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); }
+const abiertoSal = {};   // qué submenú tiene abierto cada pregunta de salida
 function quitados(){ try { const q = JSON.parse(localStorage.getItem('avisosQuitados') || '{}'); return q.dia === datos.fecha ? q : {dia: datos.fecha, k:{}}; } catch(e){ return {dia: '', k:{}}; } }
 function quitar(k){ const q = quitados(); q.k[k] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); pintarHoy(); }
 function avisos(){
@@ -461,22 +462,34 @@ function avisos(){
   datos.alumnos.forEach((a, i) => {
     const n = a.nombre.split(' ')[0];
     if (a.estado === 'dentro' && a.prevista && ahora >= minutos(a.prevista) && !q['sal' + a.id]){
-      const p = minutos(a.prevista), bs = [];
-      bs.push(['Se fue a las ' + a.prevista, 'hora:' + a.prevista]);
-      if (p + 15 < ahora) bs.push(['Se fue a las ' + hmDe(p + 15), 'hora:' + hmDe(p + 15)]);
-      bs.push(['Se ha ido ahora (' + hmDe(ahora) + ')', 'hora:' + hmDe(ahora)]);
-      // «sigue»: próximas medias horas, sin pasar del cierre (y el cierre, si no sale otra)
-      const sig = [30, 60].map(x => Math.ceil((ahora + x) / 30) * 30).filter((m, j, arr) => m <= minutos(CIERRE) && arr.indexOf(m) === j);
-      if (!sig.length && ahora < minutos(CIERRE)) sig.push(minutos(CIERRE));
-      sig.forEach(m => bs.push(['Sigue, hasta las ' + hmDe(m), 'sigue:' + hmDe(m)]));
-      out.push({k: 'sal' + a.id, tipo: 'pregunta', i: i, q: '❓ ' + esc(datos.profe) + ', ¿sigue ' + esc(a.nombre) + '?<small>No ha fichado la salida. Su clase acababa a las ' + esc(a.prevista) + '.</small>', bs: bs});
+      // Javier: primero «se fue a su hora / más tarde / se va ahora / sigue»; si elige «más tarde» o
+      // «sigue», entonces pregunta cuánto (15 min, 30 min, 1 h…).
+      const p = minutos(a.prevista), k = 'sal' + a.id, abierto = abiertoSal[k], bs = [];
+      const masTarde = [15, 30, 45, 60, 90].map(x => p + x).filter(m => m < ahora);
+      const sigue = [15, 30, 60].map(x => ahora + x).map(m => Math.min(m, minutos(CIERRE))).filter((m, j, arr) => m > ahora && arr.indexOf(m) === j);
+      if (abierto === 'tarde'){
+        masTarde.forEach(m => bs.push(['A las ' + hmDe(m) + ' (+' + textoMin(m - p) + ')', 'hora:' + hmDe(m)]));
+        bs.push(['‹ Atrás', 'abrir:']);
+      } else if (abierto === 'sigue'){
+        sigue.forEach(m => bs.push(['Hasta las ' + hmDe(m) + ' (+' + textoMin(m - ahora) + ')', 'sigue:' + hmDe(m)]));
+        bs.push(['‹ Atrás', 'abrir:']);
+      } else {
+        bs.push(['Se fue a su hora (' + a.prevista + ')', 'hora:' + a.prevista]);
+        if (masTarde.length) bs.push(['Se fue más tarde…', 'abrir:tarde']);
+        bs.push(['Se va ahora (' + hmDe(ahora) + ')', 'hora:' + hmDe(ahora)]);
+        if (sigue.length) bs.push(['Sigue aquí…', 'abrir:sigue']);
+      }
+      out.push({k: k, tipo: 'pregunta', i: i, q: '❓ ' + esc(datos.profe) + ', ¿sigue ' + esc(a.nombre) + '?<small>' +
+        (abierto === 'tarde' ? '¿A qué hora se fue, más o menos?' : abierto === 'sigue' ? '¿Hasta qué hora se queda?' :
+         'No ha fichado la salida. Su clase acababa a las ' + esc(a.prevista) + '.') + '</small>', bs: bs});
     }
     if (a.estado === 'falta') return;
     (a.examenes || []).filter(e => diasA(e.fecha) !== '' && (() => { const p = e.fecha.split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0); return (d - h) / 86400000 <= 7; })())
       .forEach(e => { if (!q['ex' + a.id + e.fecha]) out.push({k: 'ex' + a.id + e.fecha, tipo: 'info', i: i,
         q: '📅 ' + esc(n) + ' tiene examen de ' + esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' ' + diasA(e.fecha) + '.<small>Lo apuntó al entrar. Dale prioridad a eso.</small>'}); });
     if (a.estado === 'dentro' && !(a.examenes || []).length && !q['sinex' + a.id])
-      out.push({k: 'sinex' + a.id, tipo: '', i: i, q: '🗓️ ¿Sabes cuándo tiene ' + esc(n) + ' los exámenes?<small>Pregúntaselo y que los apunte en la tablet al entrar, o ponlo en la nota.</small>'});
+      out.push({k: 'sinex' + a.id, tipo: '', i: i, q: '🗓️ ¿Sabes cuándo tiene ' + esc(n) + ' los exámenes?<small>Faltan las fechas concretas. Pregúntaselo y apúntalas aquí.</small>',
+                bs: [['📅 Apuntar un examen', 'examen'], ['Se lo pregunto luego', 'x'], ['No tiene exámenes cerca', 'x']]});
     if (a.estado === 'dentro' && !a.hechos && ahora - minutos(a.entrada) >= 30 && !q['foto' + a.id])
       out.push({k: 'foto' + a.id, tipo: '', i: i, q: '📷 Haz una foto del cuaderno de ' + esc(n) + '.<small>Lleva ' + lleva(a.entrada) + ' y aún no tiene seguimiento hoy.</small>', bs: [['Abrir su ficha', 'ficha']]});
   });
@@ -490,8 +503,26 @@ function htmlAvisos(){
   if (!l.length) return '';
   return '<div class="tanda">Para ti</div><div class="avs">' + l.map(v =>
     '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div><div class="bs">' +
-    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
+    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
     '<button class="x" data-a="x">✕</button></div></div>').join('') + '</div>';
+}
+/* El profe apunta un examen del alumno (asignatura + día). Va a la pestaña «Exámenes», como los de la tablet. */
+function apuntarExamen(a, k){
+  const hoy = new Date(), min = hoy.toISOString().slice(0, 10);
+  preguntar('<b>Examen de ' + esc(a.nombre) + '</b><br>' +
+    '<select id="exAsig" class="libre" style="color:#12303d;background:#fff">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
+    '<input id="exFecha" type="date" min="' + min + '" class="libre" style="color:#12303d;background:#fff">' +
+    '<input id="exTema" type="text" placeholder="Qué entra (opcional)" class="libre" style="color:#12303d;background:#fff">',
+    [['Guardar', async () => {
+       const asig = $('#exAsig').value, fecha = $('#exFecha').value, tema = $('#exTema').value.trim();
+       if (!fecha){ toast('Falta el día del examen.', true); return apuntarExamen(a, k); }
+       try {
+         const r = await api({accion:'examen', id: a.id, asig: asig, fecha: fecha, tema: tema});
+         if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
+         a.examenes = r.examenes || a.examenes; toast('✔ Examen apuntado: ' + asig + ' · ' + fecha.split('-').reverse().join('/'));
+         pintarHoy();
+       } catch(e){ toast('Sin conexión: no se ha guardado.', true); }
+     }, true], ['Cancelar', null]]);
 }
 async function responderAviso(el, accion){
   const a = datos.alumnos[+el.dataset.i], k = el.dataset.k;
@@ -500,12 +531,15 @@ async function responderAviso(el, accion){
     api({accion:'urgenteVisto', fila: el.dataset.fila}).catch(() => {}); return;
   }
   if (accion === 'x') return quitar(k);
+  if (accion.indexOf('abrir:') === 0){ abiertoSal[k] = accion.slice(6); pintarHoy(); return; }
   if (accion === 'ficha') return abrirFicha(a);
+  if (accion === 'examen') return apuntarExamen(a, k);
   const [tipo, hora] = accion.split(':').length > 2 ? [accion.split(':')[0], accion.slice(accion.indexOf(':') + 1)] : accion.split(':');
   el.style.opacity = .5;
   try {
     const r = await api(tipo === 'hora' ? {accion:'salida', id: a.id, hora: hora} : {accion:'salida', id: a.id, sigue: hora});
     if (!r.ok){ if (r.clave) return salir(); el.style.opacity = 1; toast(r.error || 'No se ha guardado.', true); return; }
+    delete abiertoSal[k];
     if (tipo === 'hora'){ a.estado = 'fuera'; a.salida = hora; toast('✔ ' + a.nombre + ': salida a las ' + hora); }
     else { a.prevista = r.fin || hora; toast('✔ ' + a.nombre + ' sigue hasta las ' + a.prevista); }
     pintarHoy();
