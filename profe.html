@@ -75,6 +75,40 @@
   .chips button.on{background:#E9A93A;color:#20160A;border-color:#fff}
   .chips.temas{margin-top:10px}
   .chips.temas button{font-size:15px;padding:9px 13px}
+  .notas{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
+  .notas button{padding:14px 0;font-size:20px;background:rgba(255,255,255,.12);color:#fff;border:3px solid transparent}
+  .notas button.on{background:#E9A93A;color:#20160A;border-color:#fff}
+  /* «Para ti»: preguntas y recordatorios para el profe (18 dic 2026) */
+  .avs{display:flex;flex-direction:column;gap:10px}
+  .av{background:#fff;color:#12303d;border-radius:16px;padding:12px 14px;border-left:8px solid #E9A93A;display:flex;flex-direction:column;gap:8px}
+  .av.pregunta{border-left-color:#B3261E}
+  .av.info{border-left-color:#2e9e6a}
+  .av .q{font-size:18px;font-weight:800;line-height:1.3}
+  .av .q small{display:block;font-weight:600;opacity:.7;font-size:14px;margin-top:2px}
+  .av .bs{display:flex;flex-wrap:wrap;gap:8px}
+  .av .bs button{padding:11px 14px;font-size:16px}
+  .av .bs button.sec{background:#e4ebee;color:#12303d}
+  .av .bs button.x{background:transparent;color:#6b7d86;margin-left:auto}
+  /* temporizador de cada alumno, como el panel de la tele (18 dic 2026) */
+  .crono{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px}
+  .crono .disp{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:#e9a93a;min-width:4.2ch}
+  .crono .lbl{font-size:13px;font-weight:700;opacity:.75;line-height:1.2}
+  .crono i{flex:1;height:8px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden;min-width:40px}
+  .crono i b{display:block;height:100%;width:100%;background:#e9a93a;transition:width .9s linear}
+  .crono.warn .disp{color:#ffd24a} .crono.warn i b{background:#ffd24a}
+  .crono.fin .disp{color:#ff5f52} .crono.fin i b{background:#ff5f52}
+  .crono.pasado .disp{color:#b9736c} .crono.pasado i{display:none}
+  .bloque.urg{border:2px solid rgba(179,38,30,.7);background:rgba(179,38,30,.12)}
+  .bloque.urg .chips button{background:#B3261E;color:#fff}
+  .av.urgente{border-left-color:#B3261E;background:#ffecea}
+  #cam{position:fixed;inset:0;background:#000;z-index:15;display:none;flex-direction:column}
+  #cam.on{display:flex}
+  #camV{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+  .camBar{display:flex;gap:12px;align-items:center;justify-content:center;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:#0b2d3c}
+  .camBar button{font-size:22px;padding:18px 26px}
+  #camN{color:#fff;font-weight:800;font-size:18px;min-width:5ch}
+  #camFlash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+  .masTemas{background:transparent!important;color:#E9A93A!important;border:2px dashed rgba(233,169,58,.6)!important}
   .caras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   .caras button{background:rgba(255,255,255,.12);color:#fff;font-size:18px;padding:14px 6px;border:3px solid transparent}
   .caras button span{display:block;font-size:34px;margin-bottom:4px}
@@ -163,6 +197,7 @@
 <div class="pant" id="pHoy">
   <div class="cab">
     <h1 id="hola">Hoy<small id="fechaHoy"></small></h1>
+    <button class="sec" id="ayudaBtn" style="background:#B3261E;color:#fff">🚨 Ayuda</button>
     <button class="sec" id="aulaBtn">🪑 Aula</button>
     <button class="sec" id="recargar">⟳ Actualizar</button>
     <button class="sec" id="salir">Salir</button>
@@ -179,6 +214,28 @@
   </div>
   <div id="fContexto"></div>
 
+  <div class="bloque urg">
+    <h2>🚨 Avisar a Javier <small style="font-weight:600;opacity:.7;font-size:14px">(le llega al momento)</small></h2>
+    <div class="chips" id="fUrgente">
+      <button data-u="Hay que avisar a la familia: no ha traído el material">No ha traído material</button>
+      <button data-u="Hay que avisar a la familia: no sabemos qué tiene que hacer hoy">No sabemos qué tiene que hacer</button>
+      <button data-u="Necesito ayuda con este alumno">Necesito ayuda</button>
+      <button data-u="otro">Otra cosa…</button>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2>Fotos y audio</h2>
+    <div class="medios">
+      <button class="sec" id="fFotoBtn">📷 Fotos del trabajo</button>
+      <button class="sec" id="fAudioBtn">🎙️ Grabar audio</button>
+      <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="fotos" id="fFotos"></div>
+    <div id="fAudio"></div>
+    <div class="aviso">Solo fotos del cuaderno o de los ejercicios, nunca del alumno.</div>
+  </div>
+
   <div class="bloque">
     <h2>¿Qué ha trabajado?</h2>
     <div class="chips" id="fAsig"></div>
@@ -186,26 +243,17 @@
   </div>
 
   <div class="bloque">
-    <h2>¿Cómo se ha portado?</h2>
-    <div class="caras" id="fConducta">
-      <button data-v="Bien"><span>😀</span>Bien</button>
-      <button data-v="Regular"><span>😐</span>Regular</button>
-      <button data-v="Mal"><span>😟</span>Mal</button>
-    </div>
-  </div>
-
-  <div class="bloque">
     <h2>¿Cómo ha trabajado?</h2>
     <div class="caras" id="fTrabajo">
-      <button data-v="Mucho"><span>💪</span>Mucho</button>
-      <button data-v="Normal"><span>👌</span>Normal</button>
-      <button data-v="Poco"><span>🐢</span>Poco</button>
+      <button data-v="Bien"><span>😀</span>Bien</button>
+      <button data-v="Regular"><span>😐</span>Regular</button>
+      <button data-v="Muy mal"><span>😟</span>Muy mal</button>
     </div>
   </div>
 
   <div class="bloque">
-    <h2>¿Cómo crees que se ha ido? <small style="font-weight:600;opacity:.6;font-size:14px">(toca las que sean)</small></h2>
-    <div class="chips" id="fSensacion"></div>
+    <h2>¿Cómo crees que se ha ido? <small style="font-weight:600;opacity:.6;font-size:14px">(de 0 a 10)</small></h2>
+    <div class="notas" id="fSensacion"></div>
   </div>
 
   <div class="bloque">
@@ -216,17 +264,6 @@
     <div class="aviso">Nada de datos de salud ni teléfonos aquí. Si es largo, mejor un audio.</div>
   </div>
 
-  <div class="bloque">
-    <h2>Fotos y audio</h2>
-    <div class="medios">
-      <button class="sec" id="fFotoBtn">📷 Foto del trabajo</button>
-      <button class="sec" id="fAudioBtn">🎙️ Grabar audio</button>
-      <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
-    </div>
-    <div class="fotos" id="fFotos"></div>
-    <div id="fAudio"></div>
-    <div class="aviso">Solo fotos del cuaderno o de los ejercicios, nunca del alumno.</div>
-  </div>
 
   <div class="barraAbajo">
     <button class="ok" id="guardar">Guardar</button>
@@ -250,6 +287,11 @@
   </div>
 </div>
 <div id="pregunta"></div>
+<!-- cámara dentro de la página (18 dic 2026): sin salir a la app de cámara, que en móviles con
+     poca memoria cerraba Chrome y se perdía la ficha («falta de memoria»). Varias fotos seguidas. -->
+<div id="cam"><video id="camV" playsinline muted autoplay></video>
+  <div class="camBar"><span id="camN"></span><button class="ok" id="camDisp">📸 Hacer foto</button><button class="sec" id="camFin">Listo</button></div>
+  <div id="camFlash"></div></div>
 <div id="fantasma"></div>
 <div id="toast"></div>
 
@@ -257,9 +299,9 @@
 /* La MISMA dirección /exec que pone scanner.html (Apps Script «Fichaje Logarimto»). */
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
 
-const MAX_FOTOS   = 4;
+const MAX_FOTOS   = 6;
 const MAX_AUDIO_S = 180;          // 3 minutos
-const FOTO_PX     = 1600;         // lado mayor de la foto que se sube
+const FOTO_PX     = 2000;         // lado mayor de la foto que se sube (que se lea bien el cuaderno)
 const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
 const TEMAS = {   /* los mismos que la tablet de la entrada */
   'Matemáticas':['Ecuaciones','Funciones','Trigonometría','Matrices','Determinantes','Sistemas','Geometría',
@@ -273,10 +315,46 @@ const TEMAS = {   /* los mismos que la tablet de la entrada */
 
 /* Frases rápidas: el profe toca y no escribe (Javier: «cuanto menos tenga que escribir, mejor»). */
 const RAPIDAS = ['Ha hecho los deberes','No ha hecho los deberes','No ha traído material','Ha terminado lo previsto',
-                 'Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil','Ha preguntado mucho'];
-/* La sensación del niño en clase, vista por el profe (Javier, 18 dic 2026). */
-const SENSACION = ['Contento','No le he podido atender mucho','Ha tenido que esperar mucho','Estaba molesto o mosqueado',
-                   'Creo que prefiere otro profe','Se ha aburrido','Ha ido a gusto'];
+                 'Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil','Ha preguntado mucho',
+                 'No le he podido atender mucho','Ha tenido que esperar mucho','Estaba molesto','Creo que prefiere otro profe'];
+/* Temas por CURSO y TRIMESTRE (Javier, 18 dic 2026: «que salga lo mínimo posible»).
+   Se enseñan los del trimestre en el que estamos; «+ Otros temas» abre el resto.
+   El curso sale de la columna «Curso» de Alumnos. Sin curso, los temas quedan plegados.
+   En ESO, Física y Química van juntas (FyQ). Se pueden cambiar sin tocar nada más. */
+const TEMARIO = {
+  '1ESO': {'Matemáticas':[['Números naturales','Divisibilidad','Números enteros'],['Fracciones','Decimales','Proporcionalidad'],['Álgebra','Geometría','Estadística']]},
+  '2ESO': {'Matemáticas':[['Enteros y fracciones','Potencias y raíces','Proporcionalidad'],['Expresiones algebraicas','Ecuaciones','Sistemas'],['Funciones','Pitágoras y semejanza','Estadística']],
+           'FyQ':[['Método científico','La materia','Mezclas'],['Cambios químicos','Movimiento'],['Fuerzas','Energía']]},
+  '3ESO': {'Matemáticas':[['Números racionales','Potencias y radicales','Polinomios'],['Ecuaciones','Sistemas','Sucesiones'],['Funciones','Geometría','Estadística y probabilidad']],
+           'FyQ':[['El átomo','Tabla periódica','Formulación'],['Reacciones químicas','Estequiometría'],['Fuerzas','Electricidad']]},
+  '4ESO': {'Matemáticas':[['Números reales','Radicales y logaritmos','Polinomios','Ecuaciones e inecuaciones'],['Sistemas','Trigonometría','Geometría analítica'],['Funciones','Estadística','Probabilidad']],
+           'FyQ':[['Átomo y enlace','Formulación','Reacciones químicas'],['Cinemática','Dinámica'],['Gravitación','Presión','Energía']]},
+  '1BACH':{'Matemáticas':[['Números reales','Logaritmos','Ecuaciones e inecuaciones','Trigonometría'],['Números complejos','Vectores','Geometría analítica','Funciones'],['Límites','Derivadas','Estadística','Probabilidad']],
+           'Física':[['Cinemática'],['Cinemática','Dinámica'],['Energía','Trabajo']],
+           'Química':[['Formulación','Leyes ponderales','Disoluciones','Estequiometría'],['Termoquímica','Orgánica'],['Orgánica']],
+           'Dibujo':[['Geometría plana','Tangencias'],['Normalización','Diédrico'],['Axonométrico','Perspectiva']]},
+  '2BACH':{'Matemáticas':[['Matrices','Determinantes','Sistemas','Límites','Continuidad'],['Derivadas','Aplicaciones de la derivada','Integrales'],['Geometría en el espacio','Probabilidad','Distribución normal']],
+           'Física':[['Gravitación','Campo eléctrico'],['Campo magnético','Inducción','Ondas'],['Óptica','Física moderna']],
+           'Química':[['Estructura atómica','Tabla periódica','Enlace'],['Termoquímica','Cinética','Equilibrio'],['Ácido-base','Redox','Orgánica']],
+           'Dibujo':[['Geometría plana','Tangencias','Cónicas'],['Diédrico'],['Axonométrico','Perspectiva cónica','Normalización']]}
+};
+function claveCurso(c){
+  const t = String(c || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const n = (t.match(/([1-6])/) || [])[1];
+  if (!n) return '';
+  if (/bach/.test(t)) return n + 'BACH';
+  if (/eso/.test(t)) return n + 'ESO';
+  return '';
+}
+function trimestre(){ const m = new Date().getMonth() + 1; return m >= 9 ? 0 : m <= 3 ? 1 : 2; }
+/** Los temas que se enseñan de entrada (pocos) y todos los posibles de esa asignatura. */
+function temasDe(asig, curso){
+  const k = claveCurso(curso), t = TEMARIO[k] || {};
+  const lista = t[asig] || ((asig === 'Física' || asig === 'Química') && /ESO/.test(k) ? t['FyQ'] : null);
+  const todos = (TEMAS[asig] || []).slice();
+  if (lista) lista.forEach(tr => tr.forEach(x => { if (todos.indexOf(x) < 0) todos.push(x); }));
+  return { pocos: lista ? lista[trimestre()] : [], todos: todos };
+}
 const $ = s => document.querySelector(s);
 let clave = '', datos = null, actual = null;
 let ficha = null;   // {asig:{}, temas:{}, rapidas:{}, conducta, trabajo, fotos:[dataURL], audio:{blob,tipo,url}}
@@ -293,7 +371,9 @@ async function api(params, segundos){
   const t = setTimeout(() => ctl.abort(), (segundos || 30) * 1000);
   try {
     const r = await fetch(API, {method:'POST', body: JSON.stringify(Object.assign({clave: clave}, params)), signal: ctl.signal});
-    return await r.json();
+    const j = await r.json();
+    if (j && j.cerrado && params.accion !== 'hoy' && params.accion !== 'entrar'){ cerrado(j.error); }
+    return j;
   } finally { clearTimeout(t); }
 }
 
@@ -305,11 +385,17 @@ async function entrar(){
   clave = c;
   try {
     const r = await api({accion:'entrar'});
+    if (!r.ok && r.cerrado){ guardaLocal('claveProfe', c); cerrado(r.error); return; }
     if (!r.ok){ clave = ''; errorClave(r.error || 'No ha funcionado.'); return; }
     guardaLocal('claveProfe', c);
     cargarHoy();
   } catch(e){ clave = ''; errorClave('No hay conexión con la hoja. Prueba otra vez.'); }
   finally { $('#entrar').disabled = false; $('#entrar').textContent = 'Entrar'; }
+}
+function cerrado(t){
+  datos = null; ver('pHoy');
+  $('#hola').innerHTML = 'Fuera de horario<small>La página de profes solo funciona en horario de la academia.</small>';
+  $('#lista').innerHTML = '<div class="vacio">🔒 ' + esc(t || 'Fuera de horario.') + '</div>';
 }
 function errorClave(t){ const e = $('#errClave'); e.textContent = t; e.style.display = 'block'; }
 function salir(){ guardaLocal('claveProfe', null); clave = ''; $('#clave').value = ''; $('#errClave').style.display = 'none'; ver('pEntrar'); }
@@ -320,7 +406,7 @@ async function cargarHoy(silencio){
   if (!silencio) $('#lista').innerHTML = '<div class="vacio"><span class="spin"></span>Cargando…</div>';
   try {
     const r = await api({accion:'hoy'});
-    if (!r.ok){ if (r.clave) return salir(); $('#lista').innerHTML = '<div class="vacio">' + esc(r.error) + '</div>'; return; }
+    if (!r.ok){ if (r.clave) return salir(); if (r.cerrado) return cerrado(r.error); $('#lista').innerHTML = '<div class="vacio">' + esc(r.error) + '</div>'; return; }
     datos = r; pintarHoy();
   } catch(e){
     if (!datos) $('#lista').innerHTML = '<div class="vacio">No hay conexión con la hoja. Pulsa «Actualizar».</div>';
@@ -353,20 +439,89 @@ function tarjeta(a, i, grupo){
        : '<span class="mesa toca' + (a.mesa ? '' : ' sin') + '" data-m="1">' + (a.mesa ? 'Mesa ' + a.mesa : 'Sin mesa') + '</span>') + '</div>' +
     (datos.todos && a.profe ? '<div class="quien">Con ' + esc(a.profe) + '</div>' : '') +
     '<div class="est">' + est + '</div>' +
+    (a.estado === 'dentro' && a.prevista ? '<div class="crono" data-ent="' + esc(a.entrada) + '" data-fin="' + esc(a.prevista) + '">' +
+       '<span class="disp">--:--</span><span class="lbl"></span><i><b></b></i></div>' : '') +
     (a.dice ? '<div class="lin"><i>Viene a ver:</i> ' + esc(a.dice) + '</div>' : '') +
     (exs ? '<div class="lin">' + exs + '</div>' : '') +
     (a.nota ? '<div class="javier">Javier: ' + esc(a.nota) + '</div>' : '') +
     (a.hechos ? '<div class="hecho">✍️ Seguimiento apuntado' + (a.hechos > 1 ? ' (' + a.hechos + ')' : '') + '</div>' : '') +
     '</div>';
 }
+/* ───────── «Para ti» (18 dic 2026) ─────────
+   Javier: «si un niño no ha fichado al irse, que le pregunte al profe: ¿sigue Pepito?
+   ¿se ha ido a su hora o 15 min más tarde?». Y recordatorios: pídele foto del cuaderno,
+   ¿sabes la fecha de sus exámenes?, al entrar ha dicho que tiene examen.
+   Lo que el profe quita con ✕ no vuelve a salir ese día (en esa tablet o móvil). */
+const CIERRE = '20:30';
+function hmDe(m){ return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); }
+function quitados(){ try { const q = JSON.parse(localStorage.getItem('avisosQuitados') || '{}'); return q.dia === datos.fecha ? q : {dia: datos.fecha, k:{}}; } catch(e){ return {dia: '', k:{}}; } }
+function quitar(k){ const q = quitados(); q.k[k] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); pintarHoy(); }
+function avisos(){
+  const out = [], q = quitados().k, ahora = ahoraMin();
+  datos.alumnos.forEach((a, i) => {
+    const n = a.nombre.split(' ')[0];
+    if (a.estado === 'dentro' && a.prevista && ahora >= minutos(a.prevista) && !q['sal' + a.id]){
+      const p = minutos(a.prevista), bs = [];
+      bs.push(['Se fue a las ' + a.prevista, 'hora:' + a.prevista]);
+      if (p + 15 < ahora) bs.push(['Se fue a las ' + hmDe(p + 15), 'hora:' + hmDe(p + 15)]);
+      bs.push(['Se ha ido ahora (' + hmDe(ahora) + ')', 'hora:' + hmDe(ahora)]);
+      // «sigue»: próximas medias horas, sin pasar del cierre (y el cierre, si no sale otra)
+      const sig = [30, 60].map(x => Math.ceil((ahora + x) / 30) * 30).filter((m, j, arr) => m <= minutos(CIERRE) && arr.indexOf(m) === j);
+      if (!sig.length && ahora < minutos(CIERRE)) sig.push(minutos(CIERRE));
+      sig.forEach(m => bs.push(['Sigue, hasta las ' + hmDe(m), 'sigue:' + hmDe(m)]));
+      out.push({k: 'sal' + a.id, tipo: 'pregunta', i: i, q: '❓ ' + esc(datos.profe) + ', ¿sigue ' + esc(a.nombre) + '?<small>No ha fichado la salida. Su clase acababa a las ' + esc(a.prevista) + '.</small>', bs: bs});
+    }
+    if (a.estado === 'falta') return;
+    (a.examenes || []).filter(e => diasA(e.fecha) !== '' && (() => { const p = e.fecha.split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0); return (d - h) / 86400000 <= 7; })())
+      .forEach(e => { if (!q['ex' + a.id + e.fecha]) out.push({k: 'ex' + a.id + e.fecha, tipo: 'info', i: i,
+        q: '📅 ' + esc(n) + ' tiene examen de ' + esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' ' + diasA(e.fecha) + '.<small>Lo apuntó al entrar. Dale prioridad a eso.</small>'}); });
+    if (a.estado === 'dentro' && !(a.examenes || []).length && !q['sinex' + a.id])
+      out.push({k: 'sinex' + a.id, tipo: '', i: i, q: '🗓️ ¿Sabes cuándo tiene ' + esc(n) + ' los exámenes?<small>Pregúntaselo y que los apunte en la tablet al entrar, o ponlo en la nota.</small>'});
+    if (a.estado === 'dentro' && !a.hechos && ahora - minutos(a.entrada) >= 30 && !q['foto' + a.id])
+      out.push({k: 'foto' + a.id, tipo: '', i: i, q: '📷 Haz una foto del cuaderno de ' + esc(n) + '.<small>Lleva ' + lleva(a.entrada) + ' y aún no tiene seguimiento hoy.</small>', bs: [['Abrir su ficha', 'ficha']]});
+  });
+  // primero las preguntas de salida
+  return out.sort((x, y) => (y.tipo === 'pregunta') - (x.tipo === 'pregunta'));
+}
+function htmlAvisos(){
+  const l = avisos();
+  (datos.urgentes || []).slice().reverse().forEach(u => l.unshift({k: 'urg' + u.fila, tipo: 'urgente', i: -1, fila: u.fila,
+    q: '🚨 ' + esc(u.profe) + (u.alumno ? ' · ' + esc(u.alumno) : '') + ' (' + esc(u.hora) + ')<small>' + esc(u.que) + '</small>', bs: [['Visto', 'visto']]}));
+  if (!l.length) return '';
+  return '<div class="tanda">Para ti</div><div class="avs">' + l.map(v =>
+    '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div><div class="bs">' +
+    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
+    '<button class="x" data-a="x">✕</button></div></div>').join('') + '</div>';
+}
+async function responderAviso(el, accion){
+  const a = datos.alumnos[+el.dataset.i], k = el.dataset.k;
+  if (accion === 'visto'){
+    datos.urgentes = (datos.urgentes || []).filter(u => String(u.fila) !== el.dataset.fila); pintarHoy();
+    api({accion:'urgenteVisto', fila: el.dataset.fila}).catch(() => {}); return;
+  }
+  if (accion === 'x') return quitar(k);
+  if (accion === 'ficha') return abrirFicha(a);
+  const [tipo, hora] = accion.split(':').length > 2 ? [accion.split(':')[0], accion.slice(accion.indexOf(':') + 1)] : accion.split(':');
+  el.style.opacity = .5;
+  try {
+    const r = await api(tipo === 'hora' ? {accion:'salida', id: a.id, hora: hora} : {accion:'salida', id: a.id, sigue: hora});
+    if (!r.ok){ if (r.clave) return salir(); el.style.opacity = 1; toast(r.error || 'No se ha guardado.', true); return; }
+    if (tipo === 'hora'){ a.estado = 'fuera'; a.salida = hora; toast('✔ ' + a.nombre + ': salida a las ' + hora); }
+    else { a.prevista = r.fin || hora; toast('✔ ' + a.nombre + ' sigue hasta las ' + a.prevista); }
+    pintarHoy();
+  } catch(e){ el.style.opacity = 1; toast('Sin conexión: no se ha guardado.', true); }
+}
+
 function pintarHoy(){
   $('#hola').innerHTML = 'Hola, ' + esc(datos.profe) + '<small>' + esc(fechaBonita(datos.fecha)) + ' · ' + esc(datos.hora) + '</small>';
-  let h = '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
+  let h = htmlAvisos() + '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
   h += datos.alumnos.length ? '<div class="als">' + datos.alumnos.map((a, i) => tarjeta(a, i, 'a')).join('') + '</div>'
                             : '<div class="vacio">Hoy no tienes alumnos asignados en el reparto.</div>';
   if (datos.otros.length)
     h += '<div class="tanda">Otros que están dentro</div><div class="als">' + datos.otros.map((a, i) => tarjeta(a, i, 'o')).join('') + '</div>';
   $('#lista').innerHTML = h;
+  relojes();
+  $('#lista').querySelectorAll('.av button[data-a]').forEach(b => b.onclick = () => responderAviso(b.closest('.av'), b.dataset.a));
   $('#lista').querySelectorAll('.al').forEach(el => el.onclick = e => {
     const a = (el.dataset.g === 'a' ? datos.alumnos : datos.otros)[+el.dataset.i];
     if (e.target.closest('[data-m]')) abrirAula(a.id); else abrirFicha(a);
@@ -504,7 +659,7 @@ function moverA(id, n, cambiar){
 /* ───────── ficha ───────── */
 function abrirFicha(a){
   actual = a;
-  ficha = {asig:{}, temas:{}, rapidas:{}, sensacion:{}, conducta:'', trabajo:'', fotos:[], audio:null};
+  ficha = {asig:{}, temas:{}, rapidas:{}, sensacion:'', abiertos:{}, conducta:'', trabajo:'', fotos:[], audio:null};
   // lo que dijo que venía a ver, ya marcado
   (a.dice || '').split(';').forEach(tr => {
     const p = tr.split(':'), as = p[0].trim();
@@ -512,10 +667,10 @@ function abrirFicha(a){
     ficha.asig[as] = 1;
     (p[1] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(t => ficha.temas[as + '|' + t] = 1);
   });
-  $('#fNombre').textContent = a.nombre + (a.mesa ? ' · Mesa ' + a.mesa : '');
+  $('#fNombre').textContent = a.nombre + (a.curso ? ' · ' + a.curso : '') + (a.mesa ? ' · Mesa ' + a.mesa : '');
   $('#fContexto').innerHTML = (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
   $('#fNota').value = ''; $('#fNota').hidden = true; $('#fEscribir').hidden = false;
-  $('#fSensacion').innerHTML = SENSACION.map((t, i) => '<button data-s="' + i + '">' + t + '</button>').join('');
+  $('#fSensacion').innerHTML = Array.from({length: 11}, (_, i) => '<button data-s="' + i + '">' + i + '</button>').join('');
   $('#fRapidas').innerHTML = RAPIDAS.map((t, i) => '<button data-r="' + i + '">' + t + '</button>').join('');
   document.querySelectorAll('.caras button').forEach(b => b.classList.remove('on'));
   pintarAsig(); pintarFotos(); pintarAudio();
@@ -523,11 +678,20 @@ function abrirFicha(a){
 }
 function pintarAsig(){
   $('#fAsig').innerHTML = ASIGNATURAS.map(a => '<button data-a="' + a + '"' + (ficha.asig[a] ? ' class="on"' : '') + '>' + a + '</button>').join('');
-  const con = ASIGNATURAS.filter(a => ficha.asig[a] && TEMAS[a]);
-  $('#fTemas').innerHTML = con.map(a => TEMAS[a].map(t => {
-    const k = a + '|' + t;
-    return '<button data-t="' + esc(k) + '"' + (ficha.temas[k] ? ' class="on"' : '') + '>' + (con.length > 1 ? a.slice(0,3) + ' · ' : '') + esc(t) + '</button>';
-  }).join('')).join('');
+  const con = ASIGNATURAS.filter(a => ficha.asig[a] && a !== 'Otra');
+  const curso = actual ? actual.curso : '';
+  $('#fTemas').innerHTML = con.map(a => {
+    const td = temasDe(a, curso);
+    // los del trimestre + los ya marcados; el resto, solo si abre «+ Otros temas»
+    let ver = td.pocos.slice();
+    Object.keys(ficha.temas).forEach(k => { const p = k.split('|'); if (p[0] === a && ver.indexOf(p[1]) < 0) ver.push(p[1]); });
+    if (ficha.abiertos[a]) td.todos.forEach(x => { if (ver.indexOf(x) < 0) ver.push(x); });
+    const quedan = td.todos.some(x => ver.indexOf(x) < 0);
+    return ver.map(t => {
+      const k = a + '|' + t;
+      return '<button data-t="' + esc(k) + '"' + (ficha.temas[k] ? ' class="on"' : '') + '>' + (con.length > 1 ? a.slice(0,3) + ' · ' : '') + esc(t) + '</button>';
+    }).join('') + (quedan ? '<button class="masTemas" data-mas="' + esc(a) + '">+ ' + (ver.length ? 'Otros temas' : 'Temas') + (con.length > 1 ? ' de ' + esc(a) : '') + '</button>' : '');
+  }).join('');
 }
 function leerTrabajado(){
   const txt = ASIGNATURAS.filter(a => ficha.asig[a]).map(a => {
@@ -547,7 +711,7 @@ function reducir(file){
       c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       URL.revokeObjectURL(url);
-      ok(c.toDataURL('image/jpeg', 0.82));
+      ok(c.toDataURL('image/jpeg', 0.85));
     };
     img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se puede leer la foto')); };
     img.src = url;
@@ -609,13 +773,13 @@ async function guardar(){
   if (grab){ toast('Para la grabación antes de guardar.', true); return; }
   const trabajado = leerTrabajado();
   const nota = RAPIDAS.filter((t, i) => ficha.rapidas[i]).concat([$('#fNota').value.trim()]).filter(Boolean).join('. ');
-  if (!trabajado && !Object.keys(ficha.sensacion).length && !ficha.conducta && !ficha.trabajo && !nota && !ficha.fotos.length && !ficha.audio){
+  if (!trabajado && ficha.sensacion === '' && !ficha.conducta && !ficha.trabajo && !nota && !ficha.fotos.length && !ficha.audio){
     toast('No has apuntado nada.', true); return; }
   const b = $('#guardar');
   b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…';
   try {
     const p = {accion:'seguimiento', id: actual.id, trabajado: trabajado, conducta: ficha.conducta, trabajo: ficha.trabajo,
-               nota: nota, sensacion: SENSACION.filter((t, i) => ficha.sensacion[i]).join(', '), fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
+               nota: nota, sensacion: ficha.sensacion !== '' ? ficha.sensacion + '/10' : '', fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
     if (ficha.audio) p.audio = {b64: await aBase64(ficha.audio.blob), tipo: ficha.audio.tipo};
     const r = await api(p, 90);
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
@@ -630,7 +794,7 @@ async function guardar(){
 }
 
 function volver(){
-  const algo = ficha && (Object.keys(ficha.rapidas).length || Object.keys(ficha.sensacion).length || ficha.conducta || ficha.trabajo || $('#fNota').value.trim() || ficha.fotos.length || ficha.audio);
+  const algo = ficha && (Object.keys(ficha.rapidas).length || ficha.sensacion !== '' || ficha.conducta || ficha.trabajo || $('#fNota').value.trim() || ficha.fotos.length || ficha.audio);
   if (grab) grab.rec.stop();
   if (algo && !confirmarSalida()) return;
   ver('pHoy');
@@ -660,22 +824,23 @@ $('#fAsig').onclick = e => {
   pintarAsig();
 };
 $('#fTemas').onclick = e => {
+  const m = e.target.closest('button[data-mas]');
+  if (m){ ficha.abiertos[m.dataset.mas] = 1; pintarAsig(); return; }
   const b = e.target.closest('button[data-t]'); if (!b) return;
   const k = b.dataset.t;
   if (ficha.temas[k]) delete ficha.temas[k]; else ficha.temas[k] = 1;
   b.classList.toggle('on', !!ficha.temas[k]);
 };
-['fConducta','fTrabajo'].forEach(id => $('#' + id).onclick = e => {
+['fTrabajo'].forEach(id => $('#' + id).onclick = e => {
   const b = e.target.closest('button[data-v]'); if (!b) return;
-  const campo = id === 'fConducta' ? 'conducta' : 'trabajo';
+  const campo = 'trabajo';
   ficha[campo] = ficha[campo] === b.dataset.v ? '' : b.dataset.v;
   $('#' + id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === ficha[campo]));
 });
 $('#fSensacion').onclick = e => {
   const b = e.target.closest('button[data-s]'); if (!b) return;
-  const i = b.dataset.s;
-  if (ficha.sensacion[i]) delete ficha.sensacion[i]; else ficha.sensacion[i] = 1;
-  b.classList.toggle('on', !!ficha.sensacion[i]);
+  ficha.sensacion = ficha.sensacion === b.dataset.s ? '' : b.dataset.s;
+  $('#fSensacion').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.s === ficha.sensacion));
 };
 $('#fRapidas').onclick = e => {
   const b = e.target.closest('button[data-r]'); if (!b) return;
@@ -684,15 +849,88 @@ $('#fRapidas').onclick = e => {
   b.classList.toggle('on', !!ficha.rapidas[i]);
 };
 $('#fEscribir').onclick = () => { $('#fEscribir').hidden = true; $('#fNota').hidden = false; $('#fNota').focus(); };
-$('#fFotoBtn').onclick = () => $('#fFoto').click();
-$('#fFoto').onchange = async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = '';
-  if (!f || ficha.fotos.length >= MAX_FOTOS) return;
-  try { ficha.fotos.push(await reducir(f)); pintarFotos(); } catch(err){ toast('No se ha podido usar esa foto.', true); }
+/* Cámara dentro de la página. Solo fotos hechas en el momento (Javier: «no de la galería»).
+   Si el móvil no deja usar la cámara aquí, se abre la cámara del sistema (una foto cada vez). */
+let camStream = null;
+async function abrirCamara(){
+  if (ficha.fotos.length >= MAX_FOTOS){ toast('Como mucho ' + MAX_FOTOS + ' fotos.', true); return; }
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}, width: {ideal: 2560}, height: {ideal: 1920}}, audio: false});
+  } catch(e){ $('#fFoto').click(); return; }
+  $('#camV').srcObject = camStream; $('#cam').classList.add('on'); contarFotos();
+}
+function contarFotos(){ $('#camN').textContent = ficha.fotos.length + ' / ' + MAX_FOTOS; $('#camDisp').disabled = ficha.fotos.length >= MAX_FOTOS; }
+function cerrarCamara(){
+  if (camStream) camStream.getTracks().forEach(t => t.stop());
+  camStream = null; $('#camV').srcObject = null; $('#cam').classList.remove('on'); pintarFotos();
+}
+$('#camDisp').onclick = () => {
+  const v = $('#camV'); if (!v.videoWidth || ficha.fotos.length >= MAX_FOTOS) return;
+  const k = Math.min(1, FOTO_PX / Math.max(v.videoWidth, v.videoHeight));
+  const c = document.createElement('canvas'); c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  ficha.fotos.push(c.toDataURL('image/jpeg', 0.85));
+  const fl = $('#camFlash'); fl.style.opacity = .8; setTimeout(() => fl.style.opacity = 0, 120);
+  contarFotos();
+  if (ficha.fotos.length >= MAX_FOTOS) setTimeout(cerrarCamara, 400);
 };
+$('#camFin').onclick = cerrarCamara;
+$('#fFotoBtn').onclick = abrirCamara;
+$('#fFoto').onchange = async e => {
+  const fs = Array.from(e.target.files || []); e.target.value = '';
+  for (const f of fs){
+    if (ficha.fotos.length >= MAX_FOTOS){ toast('Como mucho ' + MAX_FOTOS + ' fotos.', true); break; }
+    try { ficha.fotos.push(await reducir(f)); } catch(err){ toast('No se ha podido usar una foto.', true); }
+  }
+  pintarFotos();
+};
+
+/* 🚨 Aviso urgente a Javier (le llega por Telegram). Con alumno (desde su ficha) o sin él. */
+async function urgente(a, que){
+  if (que === 'otro'){
+    preguntar('¿Qué pasa? <input id="urgTxt" class="libre" type="text" placeholder="Escríbelo corto" style="color:#12303d;background:#fff;margin:8px 0">',
+      [['Enviar', () => { const t = ($('#urgTxt') || {}).value || ''; if (t.trim()) urgente(a, t.trim()); }, true], ['Cancelar', null]]);
+    setTimeout(() => { const i = $('#urgTxt'); if (i) i.focus(); }, 50);
+    return;
+  }
+  try {
+    const r = await api({accion:'urgente', id: a ? a.id : '', que: que});
+    if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha enviado.', true); return; }
+    toast(r.telegram ? '🚨 Enviado a Javier' : '🚨 Apuntado. Javier lo verá en su página.');
+  } catch(e){ toast('Sin conexión: no se ha enviado. Llámale.', true); }
+}
+$('#fUrgente').onclick = e => {
+  const b = e.target.closest('button[data-u]'); if (!b || !actual) return;
+  if (b.dataset.u === 'otro') return urgente(actual, 'otro');
+  preguntar('¿Avisar a Javier? <b>' + esc(actual.nombre) + '</b>: ' + esc(b.dataset.u), [['Sí, avisar', () => urgente(actual, b.dataset.u), true], ['Cancelar', null]]);
+};
+$('#ayudaBtn').onclick = () => preguntar('¿Qué necesitas?',
+  [['Necesito ayuda en clase', () => urgente(null, 'Necesito ayuda en clase'), true],
+   ['Hay un problema, llámame', () => urgente(null, 'Hay un problema, llámame'), true],
+   ['Otra cosa…', () => urgente(null, 'otro')], ['Cancelar', null]]);
 $('#fAudioBtn').onclick = botonAudio;
 // cada 2 minutos se refresca la lista (quién ha llegado), solo si se está mirando
 setInterval(() => { if ($('#pHoy').classList.contains('on') && clave) cargarHoy(true); }, 120000);
+/* Temporizadores (como panel-temporizadores.html): verde en marcha, amarillo los últimos
+   10 min, rojo al acabar (10 min para recoger), y después cuenta en negativo. */
+const AVISO_MIN = 10, MARGEN_MIN = 10;
+function relojes(){
+  const d = new Date(), ahoraS = d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds();
+  document.querySelectorAll('.crono').forEach(c => {
+    const ini = minutos(c.dataset.ent)*60, fin = minutos(c.dataset.fin)*60, rem = fin - ahoraS, tot = Math.max(60, fin - ini);
+    const f = x => { x = Math.abs(Math.floor(x)); const h = Math.floor(x/3600), m = Math.floor(x%3600/60), s = x%60;
+                     return (h ? h + ':' + String(m).padStart(2,'0') : String(m).padStart(2,'0')) + ':' + String(s).padStart(2,'0'); };
+    let cls, frac, lbl;
+    if (rem > 0){ cls = rem <= AVISO_MIN*60 ? 'warn' : 'run'; frac = Math.min(1, rem/tot); lbl = 'le quedan'; }
+    else if (rem > -MARGEN_MIN*60){ cls = 'fin'; frac = (rem + MARGEN_MIN*60)/(MARGEN_MIN*60); lbl = '¡ha terminado!<br>a recoger'; }
+    else { cls = 'pasado'; frac = 0; lbl = 'pasado de su hora'; }
+    c.className = 'crono ' + cls;
+    c.querySelector('.disp').textContent = (rem < 0 ? '−' : '') + f(rem);
+    c.querySelector('.lbl').innerHTML = lbl;
+    c.querySelector('b').style.width = (frac*100) + '%';
+  });
+}
+setInterval(relojes, 1000);
 // y cada minuto se repinta, para que «lleva 1 h 05» vaya al día
 setInterval(() => { if ($('#pHoy').classList.contains('on') && datos) pintarHoy(); }, 60000);
 

@@ -241,6 +241,16 @@
    30 sept 2026: la mesa la ELIGE el alumno pulsando su silla en el plano del aula.
    ───────────────────────────────────────────────────────────── */
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
+/* 18 dic 2026 — CLAVE DE ESTA PANTALLA (la del fichaje, propiedad CLAVE_TABLET del Apps Script).
+   Se pone UNA vez abriendo esta página con ?k=LACLAVE al final de la dirección: se guarda en
+   esta tablet/tele y se quita de la dirección. Nunca va escrita en este archivo (es público). */
+var CLAVE_TABLET = (function(){
+  try {
+    var u = new URL(location.href), k = u.searchParams.get('k');
+    if (k){ localStorage.setItem('claveFichaje', k); u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    return localStorage.getItem('claveFichaje') || '';
+  } catch(e){ return ''; }
+})();
 
 const CIERRE       = '20:30'; // la academia cierra a esta hora: ninguna opción pasa de aquí
 const ESPERA_FINAL = 10;   // segundos que se queda el mensaje antes de volver a la cámara
@@ -1314,7 +1324,7 @@ function llamar(params){
       limpiar();
       reject(new Error('Sin conexión'));
     };
-    const datos = Object.assign({}, params, {callback: cb, _: Date.now()});
+    const datos = Object.assign({}, params, {callback: cb, _: Date.now()}, CLAVE_TABLET ? {k: CLAVE_TABLET} : {});
     script.src = API + '?' + Object.keys(datos)
       .map(k => k + '=' + encodeURIComponent(datos[k])).join('&');
     document.body.appendChild(script);

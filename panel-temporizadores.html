@@ -292,6 +292,16 @@
 /* ===================== CONFIG ===================== */
 /* ⬇️ PEGA AQUI la URL /exec del Apps Script NUEVO del fichaje, la misma que el scanner. */
 var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec";
+/* 18 dic 2026 — CLAVE DE ESTA PANTALLA (la del fichaje, propiedad CLAVE_TABLET del Apps Script).
+   Se pone UNA vez abriendo esta página con ?k=LACLAVE al final de la dirección: se guarda en
+   esta tablet/tele y se quita de la dirección. Nunca va escrita en este archivo (es público). */
+var CLAVE_TABLET = (function(){
+  try {
+    var u = new URL(location.href), k = u.searchParams.get('k');
+    if (k){ localStorage.setItem('claveFichaje', k); u.searchParams.delete('k'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    return localStorage.getItem('claveFichaje') || '';
+  } catch(e){ return ''; }
+})();
 /* Ya no hay contrasena. La que habia estaba escrita en claro en este
    archivo, y este archivo es publico en academialogaritmo.com: cualquiera podia leerla.
    El backend nuevo no pide token, asi que no hay nada que esconder aqui. */
@@ -709,6 +719,7 @@ function poll(){
   window[cb] = function(res){
     resuelto = true;
     try{
+      if(res && res.claveTablet){ marcarConn(false); connTxt.textContent='Falta la clave de esta pantalla'; delete window[cb]; if(s.parentNode) s.parentNode.removeChild(s); return; }
       var lista = res && (res.activos || res.alumnos);
       aplicar(lista || []);
       marcarConn(true);
@@ -725,7 +736,7 @@ function poll(){
     try{ delete window[cb]; }catch(e){}
     if(s.parentNode) s.parentNode.removeChild(s);
   }, 9000);
-  s.src = BACKEND_URL+'?action=activos&callback='+cb+'&_='+Date.now();
+  s.src = BACKEND_URL+'?action=activos&callback='+cb+'&_='+Date.now()+(CLAVE_TABLET ? '&k='+encodeURIComponent(CLAVE_TABLET) : '');
   document.body.appendChild(s);
 }
 function marcarConn(ok){
