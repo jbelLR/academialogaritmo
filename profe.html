@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0F3A4D">
+<title>Profes · Academia Logaritmo</title>
+<link rel="icon" href="favicon.png">
+<!--
+  PÁGINA DE LOS PROFES — Academia Logaritmo (18 dic 2026)
+  ─────────────────────────────────────────────────────────
+  Javier: «darle a la profe una tablet y que vaya apuntando el progreso de cada niño:
+  hoy se ha portado mal, hoy no sé qué… y que pueda hacer una foto o grabar un audio».
+    · El profe mete SU clave (pestaña «Profes» de Fichaje Logaritmo). Se queda guardada en la tablet.
+    · Ve los alumnos que Javier le ha puesto hoy en «Reparto»: mesa, si ya ha llegado, lo que el
+      alumno dijo en la tablet que iba a ver, sus próximos exámenes y lo que Javier le dice.
+    · Toca a uno y apunta: qué ha trabajado, cómo se ha portado, cómo ha trabajado, una nota,
+      fotos del trabajo y un audio. Va a la pestaña «Seguimiento» y a Drive.
+  No hay ningún dato de alumnos en este archivo: todo llega de la hoja y solo con clave.
+  Habla con el MISMO Apps Script que el scanner (la dirección de abajo), por POST.
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0F3A4D;color:#fff;
+    -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  input,textarea{-webkit-user-select:text;user-select:text}
+  button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer;touch-action:manipulation;
+    background:#E9A93A;color:#20160A;padding:16px 24px;font-size:20px}
+  button.sec{background:rgba(255,255,255,.14);color:#fff}
+  button.ok{background:#2e9e6a;color:#fff}
+  button:active{transform:scale(.97)}
+  button:disabled{opacity:.45}
+  .pant{display:none;min-height:100%;padding:18px 18px 110px}
+  .pant.on{display:block}
+  .cab{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+  .cab h1{flex:1;font-size:26px;font-weight:800;line-height:1.1}
+  .cab h1 small{display:block;font-size:15px;font-weight:600;opacity:.7;margin-top:3px}
+  .cab button{padding:12px 16px;font-size:16px}
+  .tanda{font-size:14px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E9A93A;margin:22px 4px 10px}
+  .vacio{opacity:.75;font-size:18px;padding:14px 4px;line-height:1.4}
+
+  /* entrar */
+  #pEntrar{display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
+  #pEntrar.on{display:flex}
+  #pEntrar img{height:64px}
+  #pEntrar h1{font-size:30px}
+  #pEntrar input{font:inherit;font-size:30px;font-weight:800;text-align:center;letter-spacing:.3em;padding:16px;
+    width:min(80vw,340px);border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+  .error{background:#B3261E;border-radius:12px;padding:10px 16px;font-weight:700;display:none}
+
+  /* tarjetas de alumnos */
+  .als{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+  .al{background:rgba(255,255,255,.08);border-radius:18px;padding:14px 16px;border:2px solid transparent;
+    display:flex;flex-direction:column;gap:6px;cursor:pointer}
+  .al:active{transform:scale(.99)}
+  .al.dentro{border-color:#2e9e6a;background:rgba(46,158,106,.16)}
+  .al.fuera{opacity:.6}
+  .al .fila{display:flex;align-items:center;gap:10px}
+  .al .fila b{flex:1;font-size:22px;line-height:1.15}
+  .mesa{background:#E9A93A;color:#20160A;border-radius:10px;padding:4px 10px;font-weight:800;font-size:16px;white-space:nowrap}
+  .est{font-size:14px;font-weight:700;opacity:.9}
+  .lin{font-size:15px;line-height:1.35;opacity:.92}
+  .lin i{font-style:normal;opacity:.7}
+  .javier{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:6px 10px;font-size:15px}
+  .hecho{font-size:14px;color:#7fe0b0;font-weight:700}
+  .quien{font-size:13px;opacity:.65;font-weight:700}
+
+  /* ficha */
+  .bloque{background:rgba(255,255,255,.07);border-radius:18px;padding:14px;margin-bottom:14px}
+  .bloque h2{font-size:19px;margin-bottom:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips button{background:rgba(255,255,255,.14);color:#fff;padding:12px 16px;font-size:17px;border:2px solid transparent}
+  .chips button.on{background:#E9A93A;color:#20160A;border-color:#fff}
+  .chips.temas{margin-top:10px}
+  .chips.temas button{font-size:15px;padding:9px 13px}
+  .caras{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .caras button{background:rgba(255,255,255,.12);color:#fff;font-size:18px;padding:14px 6px;border:3px solid transparent}
+  .caras button span{display:block;font-size:34px;margin-bottom:4px}
+  .caras button.on{border-color:#fff;background:#E9A93A;color:#20160A}
+  textarea,.libre{font:inherit;font-size:18px;width:100%;padding:12px 14px;border-radius:14px;margin-top:10px;
+    border:2px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;resize:vertical}
+  textarea{min-height:96px}
+  .medios{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .fotos{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+  .fotos div{position:relative}
+  .fotos img{width:110px;height:110px;object-fit:cover;border-radius:12px;display:block}
+  .fotos button{position:absolute;top:-8px;right:-8px;padding:4px 10px;font-size:15px;border-radius:99px;background:#B3261E;color:#fff}
+  .grabando{background:#B3261E!important;color:#fff!important;animation:lat 1.2s ease-in-out infinite}
+  @keyframes lat{50%{opacity:.6}}
+  audio{width:100%;margin-top:10px}
+  .aviso{font-size:13px;opacity:.6;margin-top:8px}
+  .barraAbajo{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
+    background:#0b2d3c;display:flex;gap:12px;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
+  .barraAbajo button{flex:1;font-size:22px;padding:18px}
+  /* elegir mesa (18 dic 2026) */
+  .mesa.toca{cursor:pointer;border:2px solid transparent}
+  .mesa.toca:after{content:' ✎';font-size:13px}
+  .mesa.sin{background:rgba(255,255,255,.14);color:#fff}
+  /* ── AULA (18 dic 2026): el mismo plano que «Aula de hoy» del tablero ── */
+  #pAula{padding:12px 14px}
+  #pAula.on{display:flex;flex-direction:column;height:100%}
+  .aula{flex:1;min-height:0;display:flex;gap:14px}
+  .plano-wrap{flex:0 1 auto;height:100%;display:flex;justify-content:center;min-width:0}
+  .plano{position:relative;height:100%;aspect-ratio:776/1040;max-width:100%;border-radius:14px;overflow:hidden;background:#0d2533}
+  .plano img{position:absolute;inset:0;width:100%;height:100%;opacity:.62;pointer-events:none}
+  .silla{position:absolute;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;line-height:1.05;overflow:hidden;border:2px dashed rgba(255,255,255,.55);background:rgba(13,37,51,.35);cursor:pointer}
+  .silla .pj{font-size:clamp(8px,1.1vh,12px);font-weight:700;opacity:.9;padding:0 2px;white-space:nowrap;overflow:hidden;max-width:100%}
+  .silla .nm{font-size:clamp(7px,1vh,10px);opacity:.7}
+  .silla.ocupada{border:0;background:transparent}
+  .silla.destino{border-color:#E9A93A;border-style:solid;background:rgba(233,169,58,.25)}
+  .ch{border-radius:9px;font-weight:800;cursor:grab;touch-action:none}
+  .silla.sobre{outline:4px solid #E9A93A;outline-offset:1px;z-index:3}
+  .ch.arrastrando{opacity:.35}
+  #fantasma{position:fixed;z-index:20;pointer-events:none;padding:10px 14px;border-radius:12px;background:#E9A93A;color:#20160A;
+    font-weight:800;font-size:18px;box-shadow:0 8px 22px rgba(0,0,0,.45);transform:translate(-50%,-130%);display:none}
+  .silla .ch{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:#1d5670;color:#fff;border-radius:7px;box-shadow:0 1px 3px rgba(0,0,0,.4);padding:1px 2px}
+  .silla .ch.mio{background:#0F3A4D;outline:2px solid #E9A93A;outline-offset:-2px}
+  .silla .ch .n{font-size:clamp(9px,1.35vh,15px);white-space:nowrap;overflow:hidden;max-width:100%}
+  .silla .ch .h{font-size:clamp(8px,1.1vh,12px);font-weight:700;color:#ffd58a}
+  .ch.sel{outline:4px solid #E9A93A!important;outline-offset:1px;z-index:2}
+  .lado{flex:1 1 280px;min-width:240px;max-width:520px;overflow:auto;background:rgba(255,255,255,.07);border-radius:14px;padding:12px}
+  .lado h3{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#E9A93A;margin:6px 0 8px}
+  .lista{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+  .lista .ch{display:flex;flex-direction:column;padding:9px 12px;background:rgba(255,255,255,.12);font-size:17px;border-left:5px solid #E9A93A}
+  .lista .ch small{font-weight:600;opacity:.7;font-size:12px}
+  .lista .ch.otro{border-left-color:#7aa7bb}
+  .ayudaAula{font-size:14px;opacity:.75;line-height:1.4}
+  #pregunta{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;display:none;background:#fff;color:#12303d;
+    border:3px solid #E9A93A;border-radius:14px;padding:12px 16px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-size:17px;font-weight:700;max-width:94vw}
+  #pregunta button{margin-left:10px;padding:10px 16px;font-size:16px}
+  #pregunta button.sec{background:#e4ebee;color:#12303d}
+  @media (orientation:portrait){
+    #pAula.on{height:auto}
+    .aula{flex-direction:column}
+    .plano-wrap{height:auto}
+    .plano{height:auto;width:100%}
+    .lado{max-width:none}
+  }
+  #toast{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#2e9e6a;color:#fff;font-weight:800;
+    padding:14px 22px;border-radius:14px;display:none;z-index:9;font-size:18px;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+  #toast.mal{background:#B3261E}
+  .spin{width:22px;height:22px;border:4px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;
+    display:inline-block;vertical-align:middle;animation:g .9s linear infinite;margin-right:8px}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<!-- 1 · clave -->
+<div class="pant" id="pEntrar">
+  <img src="logo.png" alt="" onerror="this.style.display='none'">
+  <h1>Profes</h1>
+  <input id="clave" type="password" inputmode="numeric" autocomplete="off" placeholder="Clave">
+  <div class="error" id="errClave"></div>
+  <button id="entrar" style="min-width:220px;font-size:24px">Entrar</button>
+</div>
+
+<!-- 2 · mis alumnos de hoy -->
+<div class="pant" id="pHoy">
+  <div class="cab">
+    <h1 id="hola">Hoy<small id="fechaHoy"></small></h1>
+    <button class="sec" id="aulaBtn">🪑 Aula</button>
+    <button class="sec" id="recargar">⟳ Actualizar</button>
+    <button class="sec" id="salir">Salir</button>
+  </div>
+  <div id="lista"></div>
+</div>
+
+<!-- 3 · ficha de un alumno -->
+<div class="pant" id="pFicha">
+  <div class="cab">
+    <button class="sec" id="volver">‹ Volver</button>
+    <h1 id="fNombre"></h1>
+    <button class="sec" id="fMesa">🪑 Mesa</button>
+  </div>
+  <div id="fContexto"></div>
+
+  <div class="bloque">
+    <h2>¿Qué ha trabajado?</h2>
+    <div class="chips" id="fAsig"></div>
+    <div class="chips temas" id="fTemas"></div>
+  </div>
+
+  <div class="bloque">
+    <h2>¿Cómo se ha portado?</h2>
+    <div class="caras" id="fConducta">
+      <button data-v="Bien"><span>😀</span>Bien</button>
+      <button data-v="Regular"><span>😐</span>Regular</button>
+      <button data-v="Mal"><span>😟</span>Mal</button>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2>¿Cómo ha trabajado?</h2>
+    <div class="caras" id="fTrabajo">
+      <button data-v="Mucho"><span>💪</span>Mucho</button>
+      <button data-v="Normal"><span>👌</span>Normal</button>
+      <button data-v="Poco"><span>🐢</span>Poco</button>
+    </div>
+  </div>
+
+  <div class="bloque">
+    <h2>¿Cómo crees que se ha ido? <small style="font-weight:600;opacity:.6;font-size:14px">(toca las que sean)</small></h2>
+    <div class="chips" id="fSensacion"></div>
+  </div>
+
+  <div class="bloque">
+    <h2>¿Algo más? <small style="font-weight:600;opacity:.6;font-size:14px">(toca las que sean)</small></h2>
+    <div class="chips" id="fRapidas"></div>
+    <button class="sec" id="fEscribir" style="margin-top:12px;padding:10px 16px;font-size:16px">✏️ Prefiero escribirlo</button>
+    <textarea id="fNota" placeholder="Lo que quieras contarle a Javier…" hidden></textarea>
+    <div class="aviso">Nada de datos de salud ni teléfonos aquí. Si es largo, mejor un audio.</div>
+  </div>
+
+  <div class="bloque">
+    <h2>Fotos y audio</h2>
+    <div class="medios">
+      <button class="sec" id="fFotoBtn">📷 Foto del trabajo</button>
+      <button class="sec" id="fAudioBtn">🎙️ Grabar audio</button>
+      <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
+    </div>
+    <div class="fotos" id="fFotos"></div>
+    <div id="fAudio"></div>
+    <div class="aviso">Solo fotos del cuaderno o de los ejercicios, nunca del alumno.</div>
+  </div>
+
+  <div class="barraAbajo">
+    <button class="ok" id="guardar">Guardar</button>
+  </div>
+</div>
+
+<!-- 4 · el aula: tocar un alumno y luego su mesa (como «Aula de hoy» del tablero) -->
+<div class="pant" id="pAula">
+  <div class="cab">
+    <button class="sec" id="aVolver">‹ Volver</button>
+    <h1>🪑 Aula<small id="aAyuda">Arrastra a cada alumno a su mesa.</small></h1>
+  </div>
+  <div class="aula">
+    <div class="plano-wrap"><div class="plano" id="plano"><img alt="" src="plano-aula.jpg"></div></div>
+    <div class="lado">
+      <h3>Dentro sin mesa</h3><div class="lista" id="aSin"></div>
+      <h3>Aún no han llegado</h3><div class="lista" id="aFalta"></div>
+      <p class="ayudaAula">Arrastra al alumno con el dedo hasta su mesa. También vale tocar al alumno y luego la mesa. Si la mesa está ocupada, te pregunta si los intercambias.
+        A quien aún no ha llegado, la tablet le dará esa mesa al fichar.</p>
+    </div>
+  </div>
+</div>
+<div id="pregunta"></div>
+<div id="fantasma"></div>
+<div id="toast"></div>
+
+<script>
+/* La MISMA dirección /exec que pone scanner.html (Apps Script «Fichaje Logarimto»). */
+const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
+
+const MAX_FOTOS   = 4;
+const MAX_AUDIO_S = 180;          // 3 minutos
+const FOTO_PX     = 1600;         // lado mayor de la foto que se sube
+const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
+const TEMAS = {   /* los mismos que la tablet de la entrada */
+  'Matemáticas':['Ecuaciones','Funciones','Trigonometría','Matrices','Determinantes','Sistemas','Geometría',
+                 'Límites','Derivadas','Integrales','Probabilidad','Estadística'],
+  'Física':['Cinemática','Dinámica','Energía','Gravitación','Campo eléctrico','Campo magnético','Ondas','Óptica','Física moderna'],
+  'Química':['Formulación','Estequiometría','Estructura atómica','Enlace','Termoquímica','Cinética','Equilibrio','Ácido-base','Redox','Orgánica'],
+  'Dibujo':['Geometría plana','Tangencias','Diédrico','Axonométrico','Perspectiva','Normalización'],
+  'Lengua':['Sintaxis','Comentario de texto','Literatura','Ortografía'],
+  'Inglés':['Grammar','Writing','Reading','Vocabulary']
+};
+
+/* Frases rápidas: el profe toca y no escribe (Javier: «cuanto menos tenga que escribir, mejor»). */
+const RAPIDAS = ['Ha hecho los deberes','No ha hecho los deberes','No ha traído material','Ha terminado lo previsto',
+                 'Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil','Ha preguntado mucho'];
+/* La sensación del niño en clase, vista por el profe (Javier, 18 dic 2026). */
+const SENSACION = ['Contento','No le he podido atender mucho','Ha tenido que esperar mucho','Estaba molesto o mosqueado',
+                   'Creo que prefiere otro profe','Se ha aburrido','Ha ido a gusto'];
+const $ = s => document.querySelector(s);
+let clave = '', datos = null, actual = null;
+let ficha = null;   // {asig:{}, temas:{}, rapidas:{}, conducta, trabajo, fotos:[dataURL], audio:{blob,tipo,url}}
+
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ver(id){ document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0,0); }
+function toast(t, mal){ const x = $('#toast'); x.textContent = t; x.className = mal ? 'mal' : ''; x.style.display = 'block';
+  clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 3200); }
+function guardaLocal(k, v){ try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch(e){} }
+function leeLocal(k){ try { return localStorage.getItem(k) || ''; } catch(e){ return ''; } }
+
+async function api(params, segundos){
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), (segundos || 30) * 1000);
+  try {
+    const r = await fetch(API, {method:'POST', body: JSON.stringify(Object.assign({clave: clave}, params)), signal: ctl.signal});
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+
+/* ───────── entrar ───────── */
+async function entrar(){
+  const c = $('#clave').value.trim();
+  if (c.length < 4){ errorClave('La clave tiene al menos 4 caracteres.'); return; }
+  $('#entrar').disabled = true; $('#entrar').innerHTML = '<span class="spin"></span>Entrando…';
+  clave = c;
+  try {
+    const r = await api({accion:'entrar'});
+    if (!r.ok){ clave = ''; errorClave(r.error || 'No ha funcionado.'); return; }
+    guardaLocal('claveProfe', c);
+    cargarHoy();
+  } catch(e){ clave = ''; errorClave('No hay conexión con la hoja. Prueba otra vez.'); }
+  finally { $('#entrar').disabled = false; $('#entrar').textContent = 'Entrar'; }
+}
+function errorClave(t){ const e = $('#errClave'); e.textContent = t; e.style.display = 'block'; }
+function salir(){ guardaLocal('claveProfe', null); clave = ''; $('#clave').value = ''; $('#errClave').style.display = 'none'; ver('pEntrar'); }
+
+/* ───────── hoy ───────── */
+async function cargarHoy(silencio){
+  ver('pHoy');
+  if (!silencio) $('#lista').innerHTML = '<div class="vacio"><span class="spin"></span>Cargando…</div>';
+  try {
+    const r = await api({accion:'hoy'});
+    if (!r.ok){ if (r.clave) return salir(); $('#lista').innerHTML = '<div class="vacio">' + esc(r.error) + '</div>'; return; }
+    datos = r; pintarHoy();
+  } catch(e){
+    if (!datos) $('#lista').innerHTML = '<div class="vacio">No hay conexión con la hoja. Pulsa «Actualizar».</div>';
+    else toast('Sin conexión: lo de pantalla puede no estar al día.', true);
+  }
+}
+function fechaBonita(iso){
+  const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12);
+  const t = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+function diasA(iso){
+  const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0);
+  const n = Math.round((d - h) / 86400000);
+  return n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días';
+}
+function minutos(hm){ const p = String(hm).split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+function ahoraMin(){ const d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
+function textoMin(m){ m = Math.max(0, m); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''); }
+function lleva(ent, sal){ return textoMin((sal ? minutos(sal) : ahoraMin()) - minutos(ent)); }
+function quedan(hasta){ const m = minutos(hasta) - ahoraMin(); return m > 0 ? ' (quedan ' + textoMin(m) + ')' : ' (ya debería irse)'; }
+function tarjeta(a, i, grupo){
+  const est = a.estado === 'dentro' ? '🟢 Desde las ' + esc(a.entrada) + ' · lleva <b>' + lleva(a.entrada) + '</b>' +
+                                      (a.prevista ? ' · se queda hasta las ' + esc(a.prevista) + quedan(a.prevista) : '')
+            : a.estado === 'fuera'  ? '✔ Vino de ' + esc(a.entrada) + ' a ' + esc(a.salida) + ' (' + lleva(a.entrada, a.salida) + ')'
+            : '⚪ Aún no ha llegado' + (a.espera ? ' · le esperamos a las ' + esc(a.espera) + (a.prevista ? ' hasta las ' + esc(a.prevista) : '') : '');
+  const exs = (a.examenes || []).map(e => '📅 ' + esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' · <b>' + diasA(e.fecha) + '</b>').join('<br>');
+  return '<div class="al ' + a.estado + '" data-g="' + grupo + '" data-i="' + i + '">' +
+    '<div class="fila"><b>' + esc(a.nombre) + '</b>' + (a.estado === 'fuera' ? (a.mesa ? '<span class="mesa">Mesa ' + a.mesa + '</span>' : '')
+       : '<span class="mesa toca' + (a.mesa ? '' : ' sin') + '" data-m="1">' + (a.mesa ? 'Mesa ' + a.mesa : 'Sin mesa') + '</span>') + '</div>' +
+    (datos.todos && a.profe ? '<div class="quien">Con ' + esc(a.profe) + '</div>' : '') +
+    '<div class="est">' + est + '</div>' +
+    (a.dice ? '<div class="lin"><i>Viene a ver:</i> ' + esc(a.dice) + '</div>' : '') +
+    (exs ? '<div class="lin">' + exs + '</div>' : '') +
+    (a.nota ? '<div class="javier">Javier: ' + esc(a.nota) + '</div>' : '') +
+    (a.hechos ? '<div class="hecho">✍️ Seguimiento apuntado' + (a.hechos > 1 ? ' (' + a.hechos + ')' : '') + '</div>' : '') +
+    '</div>';
+}
+function pintarHoy(){
+  $('#hola').innerHTML = 'Hola, ' + esc(datos.profe) + '<small>' + esc(fechaBonita(datos.fecha)) + ' · ' + esc(datos.hora) + '</small>';
+  let h = '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
+  h += datos.alumnos.length ? '<div class="als">' + datos.alumnos.map((a, i) => tarjeta(a, i, 'a')).join('') + '</div>'
+                            : '<div class="vacio">Hoy no tienes alumnos asignados en el reparto.</div>';
+  if (datos.otros.length)
+    h += '<div class="tanda">Otros que están dentro</div><div class="als">' + datos.otros.map((a, i) => tarjeta(a, i, 'o')).join('') + '</div>';
+  $('#lista').innerHTML = h;
+  $('#lista').querySelectorAll('.al').forEach(el => el.onclick = e => {
+    const a = (el.dataset.g === 'a' ? datos.alumnos : datos.otros)[+el.dataset.i];
+    if (e.target.closest('[data-m]')) abrirAula(a.id); else abrirFicha(a);
+  });
+}
+
+/* ───────── el aula (18 dic 2026) ─────────
+   Javier: «que cambiar la mesa sea como lo que tengo en el tablero» (Aula de hoy).
+   Mismo plano y mismas posiciones. Tocar alumno → tocar mesa. Ocupada → ¿intercambiar?
+   La mesa es la misma que usan la tablet, la tele y el fichaje.
+   Dónde está cada mesa sobre la imagen (776 × 1040): COPIA de SILLA de scanner.html y Aula.html. */
+const SILLA = {
+   8:[101,148,165,198],   7:[180,150,242,198],  24:[276,150,342,200],  23:[359,150,425,200],
+  11:[299,322,382,386],   3:[387,322,470,386],   2:[299,388,382,452],  10:[387,388,470,452],
+   4:[299,537,382,600],  17:[387,537,470,600],   6:[299,602,382,665],  13:[387,602,470,665],
+  15:[72,497,145,551],   14:[70,617,144,671],   16:[68,738,143,793],
+  12:[622,243,689,297],  22:[626,367,695,421],  20:[630,495,702,550],
+  21:[632,615,705,670],  19:[633,735,707,790],  18:[635,853,709,908],
+   5:[206,895,270,955],   9:[318,895,382,955],   1:[434,895,498,955]
+};
+const W = 776, H = 1040;
+let selAula = null, vueltaAula = 'pHoy';
+
+function todos(){ return datos ? datos.alumnos.concat(datos.otros) : []; }
+function porId(id){ return todos().find(a => a.id === id); }
+function enMesa(n){ return todos().find(a => a.estado === 'dentro' && a.mesa === n); }
+function corto(a){ const p = String(a.nombre).split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); }
+function esMio(a){ return datos.alumnos.indexOf(a) >= 0; }
+
+function abrirAula(id){
+  vueltaAula = $('#pFicha').classList.contains('on') ? 'pFicha' : 'pHoy';
+  selAula = id || null;
+  ver('pAula'); pintarAula();
+}
+function chipAula(a, dentroPlano){
+  const cls = 'ch' + (dentroPlano && esMio(a) ? ' mio' : '') + (!dentroPlano && !esMio(a) ? ' otro' : '') + (selAula === a.id ? ' sel' : '');
+  if (dentroPlano) return '<div class="' + cls + '" data-id="' + esc(a.id) + '"><span class="n">' + esc(corto(a)) + '</span>' +
+                          '<span class="h">' + esc(a.prevista || '') + '</span></div>';
+  return '<div class="' + cls + '" data-id="' + esc(a.id) + '">' + esc(a.nombre) +
+         '<small>' + (a.estado === 'dentro' ? 'desde ' + esc(a.entrada) : (a.espera ? 'a las ' + esc(a.espera) : 'sin hora')) +
+         (a.mesa && a.estado !== 'dentro' ? ' · mesa ' + a.mesa : '') + '</small></div>';
+}
+function pintarAula(){
+  const nombres = {}; (datos.mesas || []).forEach(m => nombres[m[0]] = m[1]);
+  const pl = $('#plano');
+  pl.querySelectorAll('.silla').forEach(x => x.remove());
+  let h = '';
+  Object.keys(SILLA).forEach(k => {
+    const n = +k, r = SILLA[n], a = enMesa(n);
+    const st = 'left:' + (r[0]/W*100) + '%;top:' + (r[1]/H*100) + '%;width:' + ((r[2]-r[0])/W*100) + '%;height:' + ((r[3]-r[1])/H*100) + '%';
+    h += '<div class="silla' + (a ? ' ocupada' : '') + (selAula && !a ? ' destino' : '') + '" style="' + st + '" data-n="' + n + '">' +
+         (a ? chipAula(a, true) : '<span class="pj">' + esc(nombres[n] || '') + '</span><span class="nm">' + n + '</span>') + '</div>';
+  });
+  pl.insertAdjacentHTML('beforeend', h);
+  const sin = todos().filter(a => a.estado === 'dentro' && !(a.mesa && SILLA[a.mesa]));
+  const falta = datos.alumnos.filter(a => a.estado === 'falta');
+  $('#aSin').innerHTML = sin.map(a => chipAula(a, false)).join('') || '<span class="ayudaAula">Nadie</span>';
+  $('#aFalta').innerHTML = falta.map(a => chipAula(a, false)).join('') || '<span class="ayudaAula">Nadie</span>';
+  const s = selAula && porId(selAula);
+  $('#aAyuda').textContent = s ? 'Ahora toca la mesa de ' + s.nombre + '.' : 'Arrastra a cada alumno a su mesa.';
+}
+/* Arrastrar con el dedo o el ratón (igual que «Aula de hoy»). Si no se mueve, es un toque. */
+let arr = null, trasArrastre = false;
+function sillaEn(x, y){ const el = document.elementFromPoint(x, y); return el && el.closest ? el.closest('#pAula .silla') : null; }
+function marcarSilla(el){ document.querySelectorAll('#pAula .silla.sobre').forEach(x => x.classList.remove('sobre')); if (el) el.classList.add('sobre'); }
+$('#pAula').addEventListener('pointerdown', e => {
+  const ch = e.target.closest('.ch[data-id]');
+  if (!ch || e.button > 0) return;
+  arr = {id: ch.dataset.id, x: e.clientX, y: e.clientY, on: false, pid: e.pointerId, el: ch};
+});
+document.addEventListener('pointermove', e => {
+  if (!arr || e.pointerId !== arr.pid) return;
+  if (!arr.on){
+    if (Math.abs(e.clientX - arr.x) + Math.abs(e.clientY - arr.y) < 8) return;
+    arr.on = true; arr.el.classList.add('arrastrando');
+    const a = porId(arr.id), f = $('#fantasma');
+    f.textContent = a ? a.nombre : ''; f.style.display = 'block';
+  }
+  e.preventDefault();
+  const f = $('#fantasma'); f.style.left = e.clientX + 'px'; f.style.top = e.clientY + 'px';
+  marcarSilla(sillaEn(e.clientX, e.clientY));
+}, {passive: false});
+function finArrastre(e, cancelar){
+  if (!arr || e.pointerId !== arr.pid) return;
+  const d = arr; arr = null;
+  $('#fantasma').style.display = 'none'; marcarSilla(null); d.el.classList.remove('arrastrando');
+  if (!d.on) return;                       // no se ha movido: lo trata el click (tocar)
+  trasArrastre = true; setTimeout(() => trasArrastre = false, 50);
+  if (cancelar) return;
+  const silla = sillaEn(e.clientX, e.clientY);
+  if (silla){ selAula = d.id; moverA(d.id, +silla.dataset.n); }
+}
+document.addEventListener('pointerup', e => finArrastre(e, false));
+document.addEventListener('pointercancel', e => finArrastre(e, true));
+
+$('#pAula').addEventListener('click', e => {
+  if (trasArrastre) return;
+  if (e.target.closest('#aVolver')) return;
+  const ch = e.target.closest('.ch[data-id]');
+  const silla = e.target.closest('.silla');
+  if (ch && !(selAula && silla && ch.dataset.id !== selAula)){
+    selAula = selAula === ch.dataset.id ? null : ch.dataset.id;   // tocar = elegir; otra vez = soltar
+    pintarAula(); return;
+  }
+  if (silla && selAula){ moverA(selAula, +silla.dataset.n); return; }
+});
+$('#aVolver').onclick = () => { selAula = null; if (vueltaAula === 'pFicha' && actual) $('#fNombre').textContent = actual.nombre + (actual.mesa ? ' · Mesa ' + actual.mesa : ''); ver(vueltaAula); if (vueltaAula === 'pHoy') pintarHoy(); };
+
+function preguntar(html, botones){
+  const p = $('#pregunta');
+  p.innerHTML = html + botones.map((b, i) => '<button class="' + (b[2] ? 'ok' : 'sec') + '" data-i="' + i + '">' + b[0] + '</button>').join('');
+  p.style.display = 'block';
+  p.querySelectorAll('button').forEach(x => x.onclick = () => { p.style.display = 'none'; const f = botones[+x.dataset.i][1]; if (f) f(); });
+}
+function moverA(id, n, cambiar){
+  const a = porId(id); if (!a) return;
+  if (a.mesa === n && a.estado === 'dentro'){ selAula = null; pintarAula(); return; }
+  const otro = enMesa(n);
+  if (otro && otro.id !== a.id && !cambiar){
+    if (a.estado !== 'dentro'){ toast('La mesa ' + n + ' la tiene ' + otro.nombre + '. Elige otra.', true); return; }
+    preguntar('La mesa ' + n + ' la tiene <b>' + esc(otro.nombre) + '</b>.', [['Intercambiar', () => moverA(id, n, true), true], ['Cancelar', null]]);
+    return;
+  }
+  const antes = a.mesa;
+  if (otro && otro.id !== a.id) otro.mesa = antes;
+  a.mesa = n; selAula = null; pintarAula();
+  api({accion:'mesa', id: a.id, n: n, cambiar: cambiar ? 1 : 0}).then(r => {
+    if (r.ok){ toast('✔ ' + corto(a) + ' → mesa ' + n + (otro && cambiar ? ' · ' + corto(otro) + ' → mesa ' + antes : '')); return; }
+    if (r.clave) return salir();
+    a.mesa = antes; if (otro && cambiar) otro.mesa = n; pintarAula(); toast(r.error || 'No se ha cambiado.', true);
+    cargarHoy(true);
+  }).catch(() => { a.mesa = antes; if (otro && cambiar) otro.mesa = n; pintarAula(); toast('Sin conexión: no se ha cambiado la mesa.', true); });
+}
+
+/* ───────── ficha ───────── */
+function abrirFicha(a){
+  actual = a;
+  ficha = {asig:{}, temas:{}, rapidas:{}, sensacion:{}, conducta:'', trabajo:'', fotos:[], audio:null};
+  // lo que dijo que venía a ver, ya marcado
+  (a.dice || '').split(';').forEach(tr => {
+    const p = tr.split(':'), as = p[0].trim();
+    if (ASIGNATURAS.indexOf(as) < 0) return;
+    ficha.asig[as] = 1;
+    (p[1] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(t => ficha.temas[as + '|' + t] = 1);
+  });
+  $('#fNombre').textContent = a.nombre + (a.mesa ? ' · Mesa ' + a.mesa : '');
+  $('#fContexto').innerHTML = (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
+  $('#fNota').value = ''; $('#fNota').hidden = true; $('#fEscribir').hidden = false;
+  $('#fSensacion').innerHTML = SENSACION.map((t, i) => '<button data-s="' + i + '">' + t + '</button>').join('');
+  $('#fRapidas').innerHTML = RAPIDAS.map((t, i) => '<button data-r="' + i + '">' + t + '</button>').join('');
+  document.querySelectorAll('.caras button').forEach(b => b.classList.remove('on'));
+  pintarAsig(); pintarFotos(); pintarAudio();
+  ver('pFicha');
+}
+function pintarAsig(){
+  $('#fAsig').innerHTML = ASIGNATURAS.map(a => '<button data-a="' + a + '"' + (ficha.asig[a] ? ' class="on"' : '') + '>' + a + '</button>').join('');
+  const con = ASIGNATURAS.filter(a => ficha.asig[a] && TEMAS[a]);
+  $('#fTemas').innerHTML = con.map(a => TEMAS[a].map(t => {
+    const k = a + '|' + t;
+    return '<button data-t="' + esc(k) + '"' + (ficha.temas[k] ? ' class="on"' : '') + '>' + (con.length > 1 ? a.slice(0,3) + ' · ' : '') + esc(t) + '</button>';
+  }).join('')).join('');
+}
+function leerTrabajado(){
+  const txt = ASIGNATURAS.filter(a => ficha.asig[a]).map(a => {
+    const ts = Object.keys(ficha.temas).filter(k => k.indexOf(a + '|') === 0).map(k => k.split('|')[1]);
+    return a + (ts.length ? ': ' + ts.join(', ') : '');
+  }).join('; ');
+  return txt;
+}
+
+/* fotos: se reducen en la tablet antes de subirlas */
+function reducir(file){
+  return new Promise((ok, mal) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, FOTO_PX / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      ok(c.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); mal(new Error('No se puede leer la foto')); };
+    img.src = url;
+  });
+}
+function pintarFotos(){
+  $('#fFotos').innerHTML = ficha.fotos.map((f, i) => '<div><img src="' + f + '" alt=""><button data-q="' + i + '">✕</button></div>').join('');
+  $('#fFotos').querySelectorAll('button').forEach(b => b.onclick = () => { ficha.fotos.splice(+b.dataset.q, 1); pintarFotos(); });
+  $('#fFotoBtn').disabled = ficha.fotos.length >= MAX_FOTOS;
+}
+
+/* audio */
+let grab = null;
+function tipoAudio(){
+  const t = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
+  for (const x of t) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) return x;
+  return '';
+}
+async function botonAudio(){
+  if (grab){ grab.rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder){ toast('Esta tablet no deja grabar aquí.', true); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ toast('Hay que dar permiso al micrófono.', true); return; }
+  const tipo = tipoAudio();
+  const rec = tipo ? new MediaRecorder(stream, {mimeType: tipo, audioBitsPerSecond: 32000}) : new MediaRecorder(stream);
+  const trozos = [], ini = Date.now();
+  grab = {rec: rec};
+  rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
+  rec.onstop = () => {
+    stream.getTracks().forEach(t => t.stop());
+    clearInterval(grab.reloj); clearTimeout(grab.tope); grab = null;
+    const blob = new Blob(trozos, {type: rec.mimeType || tipo || 'audio/webm'});
+    if (ficha.audio && ficha.audio.url) URL.revokeObjectURL(ficha.audio.url);
+    ficha.audio = {blob: blob, tipo: blob.type, url: URL.createObjectURL(blob)};
+    pintarAudio();
+  };
+  rec.start(1000);
+  const b = $('#fAudioBtn');
+  b.classList.add('grabando');
+  const pinta = () => { const s = Math.floor((Date.now() - ini) / 1000); b.textContent = '⏹ Parar · ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+  pinta(); grab.reloj = setInterval(pinta, 500);
+  grab.tope = setTimeout(() => rec.state !== 'inactive' && rec.stop(), MAX_AUDIO_S * 1000);
+}
+function pintarAudio(){
+  const b = $('#fAudioBtn');
+  b.classList.remove('grabando');
+  b.textContent = ficha.audio ? '🎙️ Grabar otro (sustituye)' : '🎙️ Grabar audio';
+  $('#fAudio').innerHTML = ficha.audio ? '<audio controls src="' + ficha.audio.url + '"></audio>' +
+    '<button class="sec" id="fAudioQuitar" style="margin-top:8px;padding:10px 16px;font-size:16px">✕ Quitar audio</button>' : '';
+  const q = $('#fAudioQuitar');
+  if (q) q.onclick = () => { URL.revokeObjectURL(ficha.audio.url); ficha.audio = null; pintarAudio(); };
+}
+function aBase64(blob){
+  return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(blob); });
+}
+
+async function guardar(){
+  if (grab){ toast('Para la grabación antes de guardar.', true); return; }
+  const trabajado = leerTrabajado();
+  const nota = RAPIDAS.filter((t, i) => ficha.rapidas[i]).concat([$('#fNota').value.trim()]).filter(Boolean).join('. ');
+  if (!trabajado && !Object.keys(ficha.sensacion).length && !ficha.conducta && !ficha.trabajo && !nota && !ficha.fotos.length && !ficha.audio){
+    toast('No has apuntado nada.', true); return; }
+  const b = $('#guardar');
+  b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…';
+  try {
+    const p = {accion:'seguimiento', id: actual.id, trabajado: trabajado, conducta: ficha.conducta, trabajo: ficha.trabajo,
+               nota: nota, sensacion: SENSACION.filter((t, i) => ficha.sensacion[i]).join(', '), fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
+    if (ficha.audio) p.audio = {b64: await aBase64(ficha.audio.blob), tipo: ficha.audio.tipo};
+    const r = await api(p, 90);
+    if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
+    toast('✔ Guardado: ' + actual.nombre);
+    actual.hechos = (actual.hechos || 0) + 1;
+    if (ficha.audio) URL.revokeObjectURL(ficha.audio.url);
+    ficha = null; pintarHoy(); ver('pHoy');
+    cargarHoy(true);
+  } catch(e){
+    toast('No se ha guardado (sin conexión). Vuelve a pulsar Guardar.', true);
+  } finally { b.disabled = false; b.textContent = 'Guardar'; }
+}
+
+function volver(){
+  const algo = ficha && (Object.keys(ficha.rapidas).length || Object.keys(ficha.sensacion).length || ficha.conducta || ficha.trabajo || $('#fNota').value.trim() || ficha.fotos.length || ficha.audio);
+  if (grab) grab.rec.stop();
+  if (algo && !confirmarSalida()) return;
+  ver('pHoy');
+}
+function confirmarSalida(){
+  const b = $('#volver');
+  if (b.dataset.seguro){ delete b.dataset.seguro; b.textContent = '‹ Volver'; return true; }
+  b.dataset.seguro = 1; b.textContent = '¿Sin guardar? Pulsa otra vez';
+  setTimeout(() => { delete b.dataset.seguro; b.textContent = '‹ Volver'; }, 3000);
+  return false;
+}
+
+/* ───────── arranque ───────── */
+$('#entrar').onclick = entrar;
+$('#clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
+$('#salir').onclick = salir;
+$('#recargar').onclick = () => cargarHoy();
+$('#volver').onclick = volver;
+$('#guardar').onclick = guardar;
+$('#fMesa').onclick = () => actual && abrirAula(actual.id);
+$('#aulaBtn').onclick = () => abrirAula();
+$('#fAsig').onclick = e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const a = b.dataset.a;
+  if (ficha.asig[a]){ delete ficha.asig[a]; Object.keys(ficha.temas).forEach(k => { if (k.indexOf(a + '|') === 0) delete ficha.temas[k]; }); }
+  else ficha.asig[a] = 1;
+  pintarAsig();
+};
+$('#fTemas').onclick = e => {
+  const b = e.target.closest('button[data-t]'); if (!b) return;
+  const k = b.dataset.t;
+  if (ficha.temas[k]) delete ficha.temas[k]; else ficha.temas[k] = 1;
+  b.classList.toggle('on', !!ficha.temas[k]);
+};
+['fConducta','fTrabajo'].forEach(id => $('#' + id).onclick = e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  const campo = id === 'fConducta' ? 'conducta' : 'trabajo';
+  ficha[campo] = ficha[campo] === b.dataset.v ? '' : b.dataset.v;
+  $('#' + id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === ficha[campo]));
+});
+$('#fSensacion').onclick = e => {
+  const b = e.target.closest('button[data-s]'); if (!b) return;
+  const i = b.dataset.s;
+  if (ficha.sensacion[i]) delete ficha.sensacion[i]; else ficha.sensacion[i] = 1;
+  b.classList.toggle('on', !!ficha.sensacion[i]);
+};
+$('#fRapidas').onclick = e => {
+  const b = e.target.closest('button[data-r]'); if (!b) return;
+  const i = b.dataset.r;
+  if (ficha.rapidas[i]) delete ficha.rapidas[i]; else ficha.rapidas[i] = 1;
+  b.classList.toggle('on', !!ficha.rapidas[i]);
+};
+$('#fEscribir').onclick = () => { $('#fEscribir').hidden = true; $('#fNota').hidden = false; $('#fNota').focus(); };
+$('#fFotoBtn').onclick = () => $('#fFoto').click();
+$('#fFoto').onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f || ficha.fotos.length >= MAX_FOTOS) return;
+  try { ficha.fotos.push(await reducir(f)); pintarFotos(); } catch(err){ toast('No se ha podido usar esa foto.', true); }
+};
+$('#fAudioBtn').onclick = botonAudio;
+// cada 2 minutos se refresca la lista (quién ha llegado), solo si se está mirando
+setInterval(() => { if ($('#pHoy').classList.contains('on') && clave) cargarHoy(true); }, 120000);
+// y cada minuto se repinta, para que «lleva 1 h 05» vaya al día
+setInterval(() => { if ($('#pHoy').classList.contains('on') && datos) pintarHoy(); }, 60000);
+
+clave = leeLocal('claveProfe');
+if (clave) cargarHoy(); else ver('pEntrar');
+</script>
+</body>
+</html>

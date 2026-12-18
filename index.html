@@ -1428,7 +1428,7 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </div>
 </div>
 <p class="nota-asterisco">Bonos de 12, 16 o 20 h/semana: <b>consultar</b> con el centro.</p>
-<p class="nota-asterisco"><b>Clase suelta: 16,50 €/hora.</b> El bono mínimo es de 4 horas al mes, a usar dentro del mes. Los bonos se pagan enteros y por adelantado.</p>
+<p class="nota-asterisco"><b>Clase suelta: 16,50 €/hora</b> (3 horas sueltas en el mes: 45 €). El bono mínimo es de 4 horas al mes, a usar dentro del mes. Los bonos se pagan enteros y por adelantado.</p>
 <div class="privadas reveal">
 <h3>Clase privada individual*</h3>
 <p class="nota">*Sujeto a disponibilidad</p>
@@ -1881,14 +1881,15 @@ l.classList.add('active');
   function nh(n){ return n.toLocaleString('es-ES',{maximumFractionDigits:1}); }
   function claveMes(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
   function nomMes(k){ var p=k.split('-'); return MESES[parseInt(p[1],10)-1]+' '+p[0]; }
-  // Por debajo del bono mínimo (4 h en el mes) se cobran clases sueltas,
-  // nunca más caras que el bono mínimo entero (Javier, 13 dic 2026).
-  var SUELTA=16.5;
+  // Por debajo del bono mínimo (4 h en el mes) se cobran clases sueltas.
+  // 18 dic 2026 (Javier): 3 h sueltas tienen que salir un poco MÁS BARATAS que el bono
+  // de 4 h (antes salían igual, 49 €). Tope de las sueltas: SUELTA_TOPE.
+  var SUELTA=16.5, SUELTA_TOPE=45;
   function calcula(horas){
     if(horas<=0) return null;
     if(horas>47) return { consultar:true };
     if(horas<TRAMOS[0].hMes){
-      var ts=Math.min(horas*SUELTA, TRAMOS[0].precio);
+      var ts=Math.min(horas*SUELTA, SUELTA_TOPE);
       return { total: ts, ph: ts/horas, tramo: null, suelta: true };
     }
     // el bono mas grande que cabe entero manda el precio/hora
@@ -1899,9 +1900,11 @@ l.classList.add('active');
     }
     var ph=base.precio/base.hMes;
     var total=horas*ph;
-    // nunca mas caro que el bono siguiente entero
-    if(sig && total>sig.precio) total=sig.precio;
-    return { total: total, ph: ph, tramo: base };
+    // nunca mas caro que el bono siguiente entero. Si llega a ese precio, se le avisa
+    // de que por lo mismo tiene el bono entero (Javier, 18 dic 2026).
+    var mejor=null;
+    if(sig && total>=sig.precio){ total=sig.precio; mejor=sig; ph=total/horas; }
+    return { total: total, ph: ph, tramo: base, mejor: mejor };
   }
   // ---------- pills de horas ----------
   OPCIONES.forEach(function(h){
@@ -2023,6 +2026,7 @@ l.classList.add('active');
         total+=r.total;
         eur=num(r.total)+' &euro;';
         det=dm.texto+'<br>'+dm.sesiones+' clases &middot; '+nh(horas)+' h en el mes &middot; '+num(r.ph)+' &euro;/h';
+        if(r.mejor) det+='<br><b style="color:var(--amarillo)">Por el mismo precio tienes el bono de '+r.mejor.hMes+' h en el mes ('+(r.mejor.hMes/4)+' h/semana).</b>';
       }
       txt.push(fechasMes(k)+' \u2014 '+dm.sesiones+' clases, '+nh(horas)+' h');
       html+='<div class="sim-res__mes"><div class="sim-res__mes-top">'+

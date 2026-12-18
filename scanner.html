@@ -143,6 +143,24 @@
   .carnet canvas{width:min(38vh,60vw);height:min(38vh,60vw);image-rendering:pixelated}
   .carnet b{font-size:clamp(22px,3.4vw,36px)}
   .carnet i{font-style:normal;font-weight:800;letter-spacing:.2em;color:#b07a12;font-size:clamp(18px,2.6vw,28px)}
+  /* ── exámenes (18 dic 2026) ── */
+  .exs{display:flex;flex-direction:column;gap:10px;width:min(92vw,820px);max-height:40vh;overflow:auto}
+  .ex{display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.22);border-radius:16px;padding:12px 18px;
+    text-align:left;font-size:clamp(19px,2.9vw,32px);font-weight:800;line-height:1.15}
+  .ex div{flex:1;min-width:0}
+  .ex small{display:block;font-weight:600;opacity:.8;font-size:.68em;margin-top:3px}
+  .ex em{font-style:normal;color:#E9A93A}
+  .ex.pronto{border:3px solid #E9A93A}
+  .ex button{min-width:0;min-height:0;padding:12px 18px;font-size:clamp(15px,2vw,22px)}
+  .cal{display:flex;flex-direction:column;gap:8px;width:min(94vw,820px)}
+  .cal-cab,.cal-fila{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .cal-cab span{font-weight:800;opacity:.7;font-size:clamp(14px,2vw,20px)}
+  .cal-fila button{min-width:0;min-height:0;padding:8px 0;border-radius:14px;font-size:clamp(22px,3.4vw,36px);
+    background:rgba(255,255,255,.16);color:#fff;border:3px solid transparent}
+  .cal-fila button small{display:block;font-size:.48em;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
+  .cal-fila button:disabled{opacity:.18}
+  .cal-fila button.hoy{border-color:#E9A93A}
+  .cal-fila button.mes1{background:rgba(233,169,58,.28)}
   .tanda{font-size:clamp(13px,1.8vw,18px);font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:-1vh}
   .horas button small{display:block;opacity:.65;font-weight:600;font-size:.6em}
   .pl{touch-action:manipulation}
@@ -573,17 +591,19 @@ async function fichar(codigo, manual){
     return;
   }
 
-  // ENTRADA: hora → (mesa) → ¿qué vas a ver hoy? → (preguntas a medida) → listo
+  // ENTRADA: hora → (mesa) → ¿qué vas a ver hoy? → ¿exámenes? → (preguntas a medida) → listo
   const corto = (r.nombre || '').trim().split(/\s+/)[0] || '';
   const conHoy0 = PREGUNTA_HOY && !!r.id;
+  const conEx0  = PREGUNTA_EXAMENES && !!r.id && Array.isArray(r.examenes) && !examenHecho(r.id);
   const mias = preguntasDe(r);
-  const total = 1 + (r.elegir ? 1 : 0) + (conHoy0 ? 1 : 0) + mias.length;
+  const total = 1 + (r.elegir ? 1 : 0) + (conHoy0 ? 1 : 0) + (conEx0 ? 1 : 0) + mias.length;
   let k = 0;
   const listo      = () => pantallaListo(r, corto);
   const conPregunta = (i) => { i = i || 0;
     if (i >= mias.length) return listo();
     preguntarUna(r, mias[i], htmlPaso(++k, total), () => conPregunta(i + 1)); };
-  const conHoy      = () => conHoy0 ? preguntarHoy(r, corto, ++k, total, conPregunta) : conPregunta();
+  const conExamen   = () => conEx0 ? preguntarExamenes(r, corto, htmlPaso(++k, total), conPregunta) : conPregunta();
+  const conHoy      = () => conHoy0 ? preguntarHoy(r, corto, ++k, total, conExamen) : conExamen();
   const conMesa     = () => r.elegir ? pantallaElegir(r, ++k, total, conHoy) : conHoy();
   preguntarSalida(r, corto, ++k, total, conMesa);
 }
@@ -742,6 +762,160 @@ function preguntarHoy(r, corto, k, total, despues){
   s.activar(() => { clearTimeout(temporizador); temporizador = setTimeout(fin, 45000); });
   $('#sig').onclick = fin;
   temporizador = setTimeout(fin, TIEMPO_ENTREVISTA*1000);
+}
+
+/* ═════════════════════════ EXÁMENES (18 dic 2026) ═════════════════════════
+   Javier: «que en la entrada la tablet tenga para poner fechas de exámenes».
+   Al entrar, después de «¿Qué vas a ver hoy?»: «¿Tienes algún examen?».
+     · Se le enseñan los que ya tiene apuntados (los manda la hoja en r.examenes), con
+       «✕ Ya no» para quitar el que se haya cancelado.
+     · «➕ Apuntar un examen»: asignatura → día (calendario de lunes a viernes) → tema (si quiere).
+   Van a la pestaña «Exámenes» de Fichaje Logaritmo (acciones «examen» y «examenQuitar»).
+   · Si el Codigo.gs aún es el antiguo (no manda r.examenes), la pregunta no sale.
+   · Si ficha dos veces el mismo día, la segunda ya no se le pregunta.
+   Para quitarla: PREGUNTA_EXAMENES = false. */
+const PREGUNTA_EXAMENES = true;
+const SEMANAS_EXAMEN    = 5;     // semanas que enseña el calendario (con «Más adelante ›» pasa a las siguientes)
+const MAX_EXAMENES      = 8;     // igual que en Codigo.gs
+
+function examenHecho(id, marcar){
+  try {
+    let m = JSON.parse(localStorage.getItem('examenes') || '{}');
+    if (m.fecha !== isoDia(new Date())) m = {fecha: isoDia(new Date()), ids: {}};
+    if (marcar){ m.ids[id] = 1; localStorage.setItem('examenes', JSON.stringify(m)); }
+    return !!m.ids[id];
+  } catch(e){ return false; }
+}
+function diasHasta(iso){
+  const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0);
+  return Math.round((d - h) / 86400000);
+}
+/** «jueves 14 de enero · en 5 días» */
+function fechaExamen(iso){
+  const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), n = diasHasta(iso);
+  const txt = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
+  const cuando = n === 0 ? '¡hoy!' : n === 1 ? '¡mañana!' : 'en ' + n + ' días';
+  return txt + ' · ' + cuando;
+}
+function calendarioExamen(salto){
+  const hoy = new Date(); hoy.setHours(12,0,0,0);
+  const hoyIso = isoDia(hoy);
+  const lunes = new Date(hoy.getTime() - ((hoy.getDay()+6)%7)*86400000 + salto*SEMANAS_EXAMEN*7*86400000);
+  let html = '<div class="cal"><div class="cal-cab"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span></div>';
+  for (let s = 0; s < SEMANAS_EXAMEN; s++){
+    html += '<div class="cal-fila">';
+    for (let d = 0; d < 5; d++){
+      const x = new Date(lunes.getTime() + (s*7 + d)*86400000), iso = isoDia(x);
+      const mes = x.toLocaleDateString('es-ES', {month:'short'}).replace('.', '');
+      const cls = (iso === hoyIso ? 'hoy ' : '') + (x.getMonth() % 2 ? 'mes1' : '');
+      html += '<button data-f="' + iso + '" class="' + cls + '"' + (iso < hoyIso ? ' disabled' : '') + '>' +
+              x.getDate() + '<small>' + (iso === hoyIso ? 'hoy' : mes) + '</small></button>';
+    }
+    html += '</div>';
+  }
+  return html + '</div>';
+}
+
+function preguntarExamenes(r, corto, cab, despues){
+  clearTimeout(temporizador);
+  planoActual = '';
+  let lista = (r.examenes || []).slice();
+  let hecho = false, error = '';
+  const fin = () => { if (hecho) return; hecho = true; clearTimeout(temporizador); examenHecho(r.id, true); despues(); };
+  const espera = seg => { clearTimeout(temporizador); temporizador = setTimeout(fin, seg*1000); };
+  const ordenar = () => lista.sort((a, b) => a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+
+  /* 1 · la lista */
+  const pintaLista = () => {
+    if (hecho) return;
+    const filas = lista.map((e, i) =>
+      '<div class="ex' + (diasHasta(e.fecha) <= 7 ? ' pronto' : '') + '"><div>' + escapar(e.asig) +
+      (e.tema ? ' <em>· ' + escapar(e.tema) + '</em>' : '') + '<small>' + escapar(fechaExamen(e.fecha)) + '</small></div>' +
+      '<button class="sec" data-q="' + i + '">✕ Ya no</button></div>').join('');
+    mostrar(cab +
+      '<div class="titulo">' + (lista.length ? 'Tus próximos exámenes' : (corto ? escapar(corto) + ', ¿' : '¿') + 'tienes algún examen?') + '</div>' +
+      (lista.length ? '<div class="exs">' + filas + '</div>' : '') +
+      (error ? '<div class="sinmesa">' + escapar(error) + '</div>' : '') +
+      '<div class="ops">' +
+        (lista.length < MAX_EXAMENES ? '<button id="exNuevo">➕ ' + (lista.length ? 'Otro examen' : 'Sí, apuntarlo') + '</button>' : '') +
+        '<button class="si" id="exFin">' + (lista.length ? 'Así está bien ›' : 'No tengo ›') + '</button>' +
+      '</div><div class="barra"><span id="bar"></span></div>', 'verde justo');
+    error = '';
+    barraTiempo(TIEMPO_ENTREVISTA);
+    espera(TIEMPO_ENTREVISTA);
+    $('#exFin').onclick = fin;
+    const nb = $('#exNuevo'); if (nb) nb.onclick = pasoAsig;
+    panel.querySelectorAll('button[data-q]').forEach(b => b.onclick = () => {
+      const e = lista[+b.dataset.q]; if (!e) return;
+      lista.splice(+b.dataset.q, 1);
+      llamar({accion:'examenQuitar', id:r.id, asig:e.asig, fecha:e.fecha}).catch(()=>{});
+      pintaLista();
+    });
+  };
+
+  /* 2 · ¿de qué? */
+  const pasoAsig = () => {
+    mostrar(cab + '<div class="titulo">¿De qué asignatura?</div>' +
+      '<div class="ops chips" id="asigs">' + ASIGNATURAS.map(a => '<button data-a="' + a + '">' + a + '</button>').join('') + '</div>' +
+      '<div class="ops"><button class="sec" id="exAtras">‹ Atrás</button></div>', 'verde justo');
+    espera(45);
+    $('#exAtras').onclick = pintaLista;
+    panel.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => pasoDia({asig: b.dataset.a}, 0));
+  };
+
+  /* 3 · ¿qué día? */
+  const pasoDia = (nuevo, salto) => {
+    mostrar(cab + '<div class="titulo">' + escapar(nuevo.asig) + ': ¿qué día es el examen?</div>' +
+      calendarioExamen(salto) +
+      '<div class="ops">' +
+        '<button class="sec" id="exAtras">‹ ' + (salto ? 'Antes' : 'Atrás') + '</button>' +
+        (salto < 3 ? '<button class="sec" id="exMas">Más adelante ›</button>' : '') +
+      '</div>', 'verde justo');
+    espera(60);
+    $('#exAtras').onclick = () => salto ? pasoDia(nuevo, salto - 1) : pasoAsig();
+    const mas = $('#exMas'); if (mas) mas.onclick = () => pasoDia(nuevo, salto + 1);
+    panel.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { nuevo.fecha = b.dataset.f; pasoTema(nuevo); });
+  };
+
+  /* 4 · ¿qué entra? (opcional) */
+  const pasoTema = (nuevo) => {
+    const temas = TEMAS[nuevo.asig] || [];
+    if (!temas.length) return guardar(nuevo, '');
+    const marcados = {};
+    mostrar(cab + '<div class="titulo">¿Qué entra?</div>' +
+      '<div class="saludo">' + escapar(nuevo.asig) + ' · ' + escapar(fechaExamen(nuevo.fecha)) + '</div>' +
+      '<div class="ops chips mini">' + temas.map((t, i) => '<button data-t="' + i + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="ops"><button class="sec" id="exAtras">‹ Atrás</button><button class="si" id="exOk">Guardar ›</button></div>',
+      'verde justo');
+    espera(60);
+    $('#exAtras').onclick = () => pasoDia(nuevo, 0);
+    panel.querySelectorAll('button[data-t]').forEach(b => b.onclick = () => {
+      const t = temas[+b.dataset.t];
+      if (marcados[t]) delete marcados[t]; else marcados[t] = 1;
+      b.classList.toggle('on', !!marcados[t]);
+      espera(60);
+    });
+    $('#exOk').onclick = () => guardar(nuevo, temas.filter(t => marcados[t]).join(', '));
+  };
+
+  /* Se apunta en la lista al momento y se manda a la hoja por detrás. */
+  const guardar = (nuevo, tema) => {
+    const e = {asig: nuevo.asig, fecha: nuevo.fecha, tema: tema};
+    const ya = lista.find(x => x.asig === e.asig && x.fecha === e.fecha);
+    if (ya){ if (tema) ya.tema = tema; } else lista.push(e);
+    ordenar();
+    pintaLista();
+    llamar({accion:'examen', id:r.id, asig:e.asig, fecha:e.fecha, tema:tema})
+      .then(res => {
+        if (res && res.ok) return;
+        lista = lista.filter(x => x !== e);
+        error = (res && res.error) || 'No se ha podido guardar.';
+        pintaLista();
+      })
+      .catch(() => { lista = lista.filter(x => x !== e); error = 'No se ha podido guardar. Prueba otra vez.'; pintaLista(); });
+  };
+
+  pintaLista();
 }
 
 /* ── AL SALIR ── */
