@@ -379,7 +379,9 @@ function pantallaLeyendo(manual){
   }, 6000);
   mostrar('<div class="spin"></div>' +
           '<div class="titulo">' + (manual ? 'Fichando…' : 'Carné leído') + '</div>' +
-          '<div class="texto">' + (manual ? 'Un momento…' : 'Ya puedes retirar el móvil. Un momento…') + '</div>');
+          '<div class="texto">' + (manual ? 'Un momento…' : 'Ya puedes retirar el móvil. Un momento…') + '</div>' +
+          // 18 dic 2026 (Javier): que sepa que ahora vienen unas preguntas
+          '<div class="texto" style="opacity:.8;font-size:.8em">Ahora te hacemos unas preguntas rápidas 👇</div>');
 }
 
 function pantallaError(msg){
@@ -634,6 +636,7 @@ async function fichar(codigo, manual){
 const PREGUNTA_HOY      = true;
 const ENTREVISTA_SALIDA = true;
 const TIEMPO_ENTREVISTA = 30;                 // s por pregunta
+const TIEMPO_HOY        = 45;                 // 18 dic 2026: «¿qué vas a ver hoy?» un poco más (hay que marcar tema)
 const P_HOY     = '¿Qué vas a ver hoy?';
 const P_TIPO    = '¿Lo de hoy es…?';   // 18 dic 2026: lo que dan ahora / algo atrasado / un examen
 const P_VUELVE  = '¿Cuándo vuelves?';
@@ -764,7 +767,7 @@ function preguntarHoy(r, corto, k, total, despues){
             '<button data-tipo="Preparar un examen">Para un examen</button></div>' +
           '<div class="ops"><button class="si" id="sig">Siguiente ›</button></div>' +
           '<div class="barra"><span id="bar"></span></div>', 'verde justo');
-  barraTiempo(TIEMPO_ENTREVISTA);
+  barraTiempo(TIEMPO_HOY);
   let hecho = false, tipo = '';
   const fin = () => {
     if (hecho) return; hecho = true;
@@ -783,7 +786,7 @@ function preguntarHoy(r, corto, k, total, despues){
   // mientras va marcando, que no se le acabe el tiempo
   s.activar(() => { clearTimeout(temporizador); temporizador = setTimeout(fin, 45000); });
   $('#sig').onclick = fin;
-  temporizador = setTimeout(fin, TIEMPO_ENTREVISTA*1000);
+  temporizador = setTimeout(fin, TIEMPO_HOY*1000);
 }
 
 /* ═════════════════════════ EXÁMENES (18 dic 2026) ═════════════════════════
