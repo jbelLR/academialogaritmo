@@ -210,19 +210,11 @@
   <div class="cab">
     <button class="sec" id="volver">‹ Volver</button>
     <h1 id="fNombre"></h1>
+    <button class="sec" id="fUrgenteBtn" style="background:#B3261E;color:#fff">🚨 Avisar a Javier</button>
     <button class="sec" id="fMesa">🪑 Mesa</button>
   </div>
   <div id="fContexto"></div>
 
-  <div class="bloque urg">
-    <h2>🚨 Avisar a Javier <small style="font-weight:600;opacity:.7;font-size:14px">(le llega al momento)</small></h2>
-    <div class="chips" id="fUrgente">
-      <button data-u="Hay que avisar a la familia: no ha traído el material">No ha traído material</button>
-      <button data-u="Hay que avisar a la familia: no sabemos qué tiene que hacer hoy">No sabemos qué tiene que hacer</button>
-      <button data-u="Necesito ayuda con este alumno">Necesito ayuda</button>
-      <button data-u="otro">Otra cosa…</button>
-    </div>
-  </div>
 
   <div class="bloque">
     <h2>Fotos y audio</h2>
@@ -257,11 +249,14 @@
   </div>
 
   <div class="bloque">
-    <h2>¿Algo más? <small style="font-weight:600;opacity:.6;font-size:14px">(toca las que sean)</small></h2>
+    <button class="sec" id="fMasBtn" style="padding:12px 18px;font-size:17px">＋ Algo más (opcional)</button>
+    <div id="fMas" hidden>
+    <h2 style="margin-top:6px">¿Algo más? <small style="font-weight:600;opacity:.6;font-size:14px">(toca las que sean)</small></h2>
     <div class="chips" id="fRapidas"></div>
     <button class="sec" id="fEscribir" style="margin-top:12px;padding:10px 16px;font-size:16px">✏️ Prefiero escribirlo</button>
     <textarea id="fNota" placeholder="Lo que quieras contarle a Javier…" hidden></textarea>
     <div class="aviso">Nada de datos de salud ni teléfonos aquí. Si es largo, mejor un audio.</div>
+    </div>
   </div>
 
 
@@ -314,8 +309,7 @@ const TEMAS = {   /* los mismos que la tablet de la entrada */
 };
 
 /* Frases rápidas: el profe toca y no escribe (Javier: «cuanto menos tenga que escribir, mejor»). */
-const RAPIDAS = ['Ha hecho los deberes','No ha hecho los deberes','No ha traído material','Ha terminado lo previsto',
-                 'Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil','Ha preguntado mucho',
+const RAPIDAS = ['Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil',
                  'No le he podido atender mucho','Ha tenido que esperar mucho','Estaba molesto'];
 /* Temas por CURSO y TRIMESTRE (Javier, 18 dic 2026: «que salga lo mínimo posible»).
    Se enseñan los del trimestre en el que estamos; «+ Otros temas» abre el resto.
@@ -704,6 +698,7 @@ function abrirFicha(a){
   $('#fNombre').textContent = a.nombre + (a.curso ? ' · ' + a.curso : '') + (a.mesa ? ' · Mesa ' + a.mesa : '');
   $('#fContexto').innerHTML = (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
   $('#fNota').value = ''; $('#fNota').hidden = true; $('#fEscribir').hidden = false;
+  $('#fMas').hidden = true; $('#fMasBtn').hidden = false;
   $('#fSensacion').innerHTML = Array.from({length: 11}, (_, i) => '<button data-s="' + i + '">' + i + '</button>').join('');
   $('#fRapidas').innerHTML = RAPIDAS.map((t, i) => '<button data-r="' + i + '">' + t + '</button>').join('');
   document.querySelectorAll('.caras button').forEach(b => b.classList.remove('on'));
@@ -882,6 +877,7 @@ $('#fRapidas').onclick = e => {
   if (ficha.rapidas[i]) delete ficha.rapidas[i]; else ficha.rapidas[i] = 1;
   b.classList.toggle('on', !!ficha.rapidas[i]);
 };
+$('#fMasBtn').onclick = () => { $('#fMasBtn').hidden = true; $('#fMas').hidden = false; };
 $('#fEscribir').onclick = () => { $('#fEscribir').hidden = true; $('#fNota').hidden = false; $('#fNota').focus(); };
 /* Cámara dentro de la página. Solo fotos hechas en el momento (Javier: «no de la galería»).
    Si el móvil no deja usar la cámara aquí, se abre la cámara del sistema (una foto cada vez). */
@@ -930,14 +926,15 @@ async function urgente(a, que){
   try {
     const r = await api({accion:'urgente', id: a ? a.id : '', que: que});
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha enviado.', true); return; }
-    toast(r.telegram ? '🚨 Enviado a Javier' : '🚨 Apuntado. Javier lo verá en su página.');
+    toast(r.telegram ? '🚨 Enviado a Javier por Telegram' : '🚨 Apuntado: Javier lo verá en su página.');
   } catch(e){ toast('Sin conexión: no se ha enviado. Llámale.', true); }
 }
-$('#fUrgente').onclick = e => {
-  const b = e.target.closest('button[data-u]'); if (!b || !actual) return;
-  if (b.dataset.u === 'otro') return urgente(actual, 'otro');
-  preguntar('¿Avisar a Javier? <b>' + esc(actual.nombre) + '</b>: ' + esc(b.dataset.u), [['Sí, avisar', () => urgente(actual, b.dataset.u), true], ['Cancelar', null]]);
-};
+/* En la ficha, un solo botón rojo: al pulsarlo salen las opciones. */
+$('#fUrgenteBtn').onclick = () => actual && preguntar('🚨 <b>' + esc(actual.nombre) + '</b>: ¿qué pasa?',
+  [['No ha traído material', () => urgente(actual, 'Hay que avisar a la familia: no ha traído el material'), true],
+   ['No sabemos qué tiene que hacer', () => urgente(actual, 'Hay que avisar a la familia: no sabemos qué tiene que hacer hoy'), true],
+   ['Necesito ayuda', () => urgente(actual, 'Necesito ayuda con este alumno'), true],
+   ['Otra cosa…', () => urgente(actual, 'otro')], ['Cancelar', null]]);
 $('#ayudaBtn').onclick = () => preguntar('¿Qué necesitas?',
   [['Necesito ayuda en clase', () => urgente(null, 'Necesito ayuda en clase'), true],
    ['Hay un problema, llámame', () => urgente(null, 'Hay un problema, llámame'), true],
