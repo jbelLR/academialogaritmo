@@ -635,6 +635,7 @@ const PREGUNTA_HOY      = true;
 const ENTREVISTA_SALIDA = true;
 const TIEMPO_ENTREVISTA = 30;                 // s por pregunta
 const P_HOY     = '¿Qué vas a ver hoy?';
+const P_TIPO    = '¿Lo de hoy es…?';   // 18 dic 2026: lo que dan ahora / algo atrasado / un examen
 const P_VUELVE  = '¿Cuándo vuelves?';
 const P_DEBERES = '¿Qué deberes te llevas?';
 const DIAS_VUELTA  = 6;                       // cuántos días se ofrecen para volver
@@ -757,16 +758,27 @@ function preguntarHoy(r, corto, k, total, despues){
   mostrar(htmlPaso(k, total) +
           '<div class="titulo">' + (corto ? escapar(corto) + ', ¿' : '¿') + 'qué vas a ver hoy?</div>' +
           s.html +
+          '<div class="tanda">Es…</div><div class="ops chips mini" id="tipoHoy">' +
+            '<button data-tipo="Lo que dan ahora en clase">Lo que dan ahora</button>' +
+            '<button data-tipo="Algo atrasado">Algo atrasado</button>' +
+            '<button data-tipo="Preparar un examen">Para un examen</button></div>' +
           '<div class="ops"><button class="si" id="sig">Siguiente ›</button></div>' +
           '<div class="barra"><span id="bar"></span></div>', 'verde justo');
   barraTiempo(TIEMPO_ENTREVISTA);
-  let hecho = false;
+  let hecho = false, tipo = '';
   const fin = () => {
     if (hecho) return; hecho = true;
     clearTimeout(temporizador);
     const v = s.leer();
     if (v.asig.length){ guardarRespuesta(r, P_HOY, v.texto); memoHoy(r.id, {asig: v.asig, temas: v.temas}); }
+    if (tipo) guardarRespuesta(r, P_TIPO, tipo);
     despues();
+  };
+  $('#tipoHoy').onclick = e => {
+    const b = e.target.closest('button[data-tipo]'); if (!b) return;
+    tipo = tipo === b.dataset.tipo ? '' : b.dataset.tipo;
+    $('#tipoHoy').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.tipo === tipo));
+    clearTimeout(temporizador); temporizador = setTimeout(fin, 45000);
   };
   // mientras va marcando, que no se le acabe el tiempo
   s.activar(() => { clearTimeout(temporizador); temporizador = setTimeout(fin, 45000); });
@@ -875,7 +887,10 @@ function preguntarExamenes(r, corto, cab, despues){
 
   /* 3 · ¿qué día? */
   const pasoDia = (nuevo, salto) => {
-    mostrar(cab + '<div class="titulo">' + escapar(nuevo.asig) + ': ¿qué día es el examen?</div>' +
+    nuevo.tipo = nuevo.tipo || 'Examen';
+    mostrar(cab + '<div class="titulo">' + escapar(nuevo.asig) + ': ¿qué día es?</div>' +
+      '<div class="ops chips mini" id="exTipo">' + ['Examen','Recuperación'].map(t =>
+        '<button data-et="' + t + '"' + (nuevo.tipo === t ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       calendarioExamen(salto) +
       '<div class="ops">' +
         '<button class="sec" id="exAtras">‹ ' + (salto ? 'Antes' : 'Atrás') + '</button>' +
@@ -883,6 +898,8 @@ function preguntarExamenes(r, corto, cab, despues){
       '</div>', 'verde justo');
     espera(60);
     $('#exAtras').onclick = () => salto ? pasoDia(nuevo, salto - 1) : pasoAsig();
+    $('#exTipo').onclick = e => { const b = e.target.closest('button[data-et]'); if (!b) return; nuevo.tipo = b.dataset.et;
+      $('#exTipo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.et === nuevo.tipo)); espera(60); };
     const mas = $('#exMas'); if (mas) mas.onclick = () => pasoDia(nuevo, salto + 1);
     panel.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { nuevo.fecha = b.dataset.f; pasoTema(nuevo); });
   };
@@ -910,6 +927,8 @@ function preguntarExamenes(r, corto, cab, despues){
 
   /* Se apunta en la lista al momento y se manda a la hoja por detrás. */
   const guardar = (nuevo, tema) => {
+    // recuperación: se apunta delante del tema («Recuperación: Ondas»), así se ve en la lista y en la hoja
+    if (nuevo.tipo === 'Recuperación') tema = 'Recuperación' + (tema ? ': ' + tema : '');
     const e = {asig: nuevo.asig, fecha: nuevo.fecha, tema: tema};
     const ya = lista.find(x => x.asig === e.asig && x.fecha === e.fecha);
     if (ya){ if (tema) ya.tema = tema; } else lista.push(e);
@@ -967,8 +986,8 @@ function entrevistaSalida(r){
       else { guardarRespuesta(r, P_VUELVE, 'No lo sé'); p2(); }
     });
   };
-  /* 18 dic 2026 (Javier): más respuestas que un día concreto: «otro día», «después de las
-     vacaciones» (solo si las vacaciones están cerca), «no voy a volver» y «no lo sé». */
+  /* 18 dic 2026 (Javier): además de un día concreto, «después de las vacaciones» (solo si están
+     cerca) y «aún no lo sé · os escribo por WhatsApp». Nada de «no voy a volver»: es muy bestia. */
   const vacaciones = () => {
     const hoy = isoDia(new Date()), en14 = isoDia(new Date(Date.now() + 14*86400000));
     return CERRADO.find(c => c[0] > hoy && c[0] <= en14) || null;
@@ -979,17 +998,13 @@ function entrevistaSalida(r){
       '<div class="ops dias">' + botonesDias(proximosDias(DIAS_VUELTA)) + '</div>' +
       '<div class="ops">' +
         (vac ? '<button class="sec" data-o="vac">Después de las vacaciones</button>' : '') +
-        '<button class="sec" data-o="otro">Otro día, más adelante</button>' +
-        '<button class="sec" data-o="nose">No lo sé</button>' +
-        '<button class="sec" data-o="no">No voy a volver</button></div>');
+        '<button class="sec" data-o="wa">Aún no lo sé · os escribo por WhatsApp</button></div>');
     alPulsar('button[data-v]', b => p1hora(b.dataset.v, cambio));
     alPulsar('button[data-o]', b => {
       const o = b.dataset.o, extra = cambio ? ' (no viene su día fijo)' : '';
       if (o === 'vac') guardarRespuesta(r, P_VUELVE, 'Después de las vacaciones (cerramos del ' + vac[0] + ' al ' + vac[1] + ')');
-      else if (o === 'otro') guardarRespuesta(r, P_VUELVE, 'Otro día, sin fecha' + extra);
-      else if (o === 'nose') guardarRespuesta(r, P_VUELVE, 'No lo sé' + extra);
-      else guardarRespuesta(r, P_VUELVE, 'NO VUELVE (lo dice el alumno)');
-      if (o === 'no' || (cambio && o !== 'vac')) avisoJavier = 'Díselo a Javier antes de irte.';
+      else guardarRespuesta(r, P_VUELVE, 'Sin fecha: escribirá por WhatsApp para agendar' + extra);
+      if (o === 'wa') avisoJavier = 'Escríbele a Javier por WhatsApp para darte día.';
       p2();
     });
   };

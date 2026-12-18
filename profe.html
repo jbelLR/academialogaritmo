@@ -436,7 +436,7 @@ function tarjeta(a, i, grupo){
     '<div class="est">' + est + '</div>' +
     (a.estado === 'dentro' && a.prevista ? '<div class="crono" data-ent="' + esc(a.entrada) + '" data-fin="' + esc(a.prevista) + '">' +
        '<span class="disp">--:--</span><span class="lbl"></span><i><b></b></i></div>' : '') +
-    (a.dice ? '<div class="lin"><i>Viene a ver:</i> ' + esc(a.dice) + '</div>' : '') +
+    (a.dice ? '<div class="lin"><i>Viene a ver:</i> ' + esc(a.dice) + (a.tipo ? ' <b>· ' + esc(a.tipo.toLowerCase()) + '</b>' : '') + '</div>' : '') +
     (exs ? '<div class="lin">' + exs + '</div>' : '') +
     (a.nota ? '<div class="javier">Javier: ' + esc(a.nota) + '</div>' : '') +
     (a.hechos ? '<div class="hecho">✍️ Seguimiento apuntado' + (a.hechos > 1 ? ' (' + a.hechos + ')' : '') + '</div>' : '') +
@@ -506,10 +506,12 @@ function apuntarExamen(a, k){
   const hoy = new Date(), min = hoy.toISOString().slice(0, 10);
   preguntar('<b>Examen de ' + esc(a.nombre) + '</b><br>' +
     '<select id="exAsig" class="libre" style="color:#12303d;background:#fff">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
+    '<select id="exTipoP" class="libre" style="color:#12303d;background:#fff"><option>Examen</option><option>Recuperación</option></select>' +
     '<input id="exFecha" type="date" min="' + min + '" class="libre" style="color:#12303d;background:#fff">' +
     '<input id="exTema" type="text" placeholder="Qué entra (opcional)" class="libre" style="color:#12303d;background:#fff">',
     [['Guardar', async () => {
-       const asig = $('#exAsig').value, fecha = $('#exFecha').value, tema = $('#exTema').value.trim();
+       const asig = $('#exAsig').value, fecha = $('#exFecha').value, t0 = $('#exTema').value.trim();
+       const tema = $('#exTipoP').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
        if (!fecha){ toast('Falta el día del examen.', true); return apuntarExamen(a, k); }
        try {
          const r = await api({accion:'examen', id: a.id, asig: asig, fecha: fecha, tema: tema});
