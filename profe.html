@@ -814,7 +814,7 @@ async function guardar(){
   b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…';
   try {
     const p = {accion:'seguimiento', id: actual.id, trabajado: trabajado, conducta: ficha.conducta, trabajo: ficha.trabajo,
-               nota: nota, sensacion: ficha.sensacion !== '' ? ficha.sensacion + '/10' : '', fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
+               nota: nota, sensacion: ficha.sensacion !== '' ? ficha.sensacion + ' de 10' : '', fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
     if (ficha.audio) p.audio = {b64: await aBase64(ficha.audio.blob), tipo: ficha.audio.tipo};
     const r = await api(p, 90);
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
