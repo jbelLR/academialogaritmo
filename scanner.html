@@ -950,7 +950,8 @@ function entrevistaSalida(r){
 
   /* ── 1. ¿Cuándo vuelves? ── */
   const prox = (r.proxima && /^\d{4}-\d{2}-\d{2}$/.test(r.proxima.fecha || '')) ? r.proxima : null;
-  const p1 = () => prox ? p1confirma() : p1dia();
+  // 18 dic 2026: si Javier ya sabe que es su última clase (columna «Última clase»), no se pregunta.
+  const p1 = () => r.sinVuelta ? p2() : prox ? p1confirma() : p1dia();
   // tiene horario fijo: no se le pregunta, se le dice y confirma
   const p1confirma = () => {
     pinta(1, (corto ? escapar(corto) + ', tu' : 'Tu') + ' próximo día es<br>' + escapar(diaLargo(prox.fecha)) +
@@ -966,13 +967,30 @@ function entrevistaSalida(r){
       else { guardarRespuesta(r, P_VUELVE, 'No lo sé'); p2(); }
     });
   };
+  /* 18 dic 2026 (Javier): más respuestas que un día concreto: «otro día», «después de las
+     vacaciones» (solo si las vacaciones están cerca), «no voy a volver» y «no lo sé». */
+  const vacaciones = () => {
+    const hoy = isoDia(new Date()), en14 = isoDia(new Date(Date.now() + 14*86400000));
+    return CERRADO.find(c => c[0] > hoy && c[0] <= en14) || null;
+  };
   const p1dia = (cambio) => {
+    const vac = vacaciones();
     pinta(1, (corto && !cambio ? escapar(corto) + ', ¿' : '¿') + 'cuándo vuelves?',
       '<div class="ops dias">' + botonesDias(proximosDias(DIAS_VUELTA)) + '</div>' +
-      '<div class="ops"><button class="sec" data-v="">No lo sé</button></div>');
-    alPulsar('button[data-v]', b => {
-      if (!b.dataset.v){ guardarRespuesta(r, P_VUELVE, 'No lo sé' + (cambio ? ' (no viene su día fijo)' : '')); if (cambio) avisoJavier = 'Díselo a Javier.'; p2(); }
-      else p1hora(b.dataset.v, cambio);
+      '<div class="ops">' +
+        (vac ? '<button class="sec" data-o="vac">Después de las vacaciones</button>' : '') +
+        '<button class="sec" data-o="otro">Otro día, más adelante</button>' +
+        '<button class="sec" data-o="nose">No lo sé</button>' +
+        '<button class="sec" data-o="no">No voy a volver</button></div>');
+    alPulsar('button[data-v]', b => p1hora(b.dataset.v, cambio));
+    alPulsar('button[data-o]', b => {
+      const o = b.dataset.o, extra = cambio ? ' (no viene su día fijo)' : '';
+      if (o === 'vac') guardarRespuesta(r, P_VUELVE, 'Después de las vacaciones (cerramos del ' + vac[0] + ' al ' + vac[1] + ')');
+      else if (o === 'otro') guardarRespuesta(r, P_VUELVE, 'Otro día, sin fecha' + extra);
+      else if (o === 'nose') guardarRespuesta(r, P_VUELVE, 'No lo sé' + extra);
+      else guardarRespuesta(r, P_VUELVE, 'NO VUELVE (lo dice el alumno)');
+      if (o === 'no' || (cambio && o !== 'vac')) avisoJavier = 'Díselo a Javier antes de irte.';
+      p2();
     });
   };
   const p1hora = (iso, cambio) => {
@@ -991,11 +1009,13 @@ function entrevistaSalida(r){
       if (i >= mias.length) return adios(avisoJavier);
       return preguntarUna(r, mias[i], htmlPaso(2 + i, TOT), () => p2(i + 1), ocultar);
     }
+    /* 18 dic 2026 (Javier): saber si son deberes de la academia, del colegio, de los dos o ninguno. */
     pinta(2, '¿Te llevas deberes?',
-      '<div class="ops"><button class="si" data-x="si">Sí</button><button data-x="no">No</button></div>');
-    alPulsar('button[data-x]', b => p2que(b.dataset.x === 'si'));
+      '<div class="ops"><button class="si" data-x="academia">De la academia</button><button data-x="colegio">Del colegio</button></div>' +
+      '<div class="ops"><button data-x="los dos">De los dos</button><button class="sec" data-x="no">Ninguno</button></div>');
+    alPulsar('button[data-x]', b => p2que(b.dataset.x !== 'no', b.dataset.x));
   };
-  const p2que = (lleva) => {
+  const p2que = (lleva, deDonde) => {
     const s = selectorMaterias(memoHoy(r.id));      // sale marcado lo que dijo al entrar
     pinta(2, lleva ? '¿De qué son los deberes?' : '¿De qué los quieres? <small style="display:block;font-size:.45em;font-weight:600;opacity:.8">Javier te los manda por WhatsApp</small>',
       s.html +
@@ -1005,7 +1025,7 @@ function entrevistaSalida(r){
     s.activar(sinPrisa);
     $('#sig').onclick = () => {
       const v = s.leer();
-      guardarRespuesta(r, P_DEBERES, (lleva ? 'Se lleva: ' : 'PIDE: ') + (v.texto || 'sin decir de qué'));
+      guardarRespuesta(r, P_DEBERES, (lleva ? 'Se lleva (' + deDonde + '): ' : 'PIDE: ') + (v.texto || 'sin decir de qué'));
       adios((!lleva && v.asig.length ? 'Javier te manda los deberes.' : '') + (avisoJavier ? ' ' + avisoJavier : ''));
     };
     const nada = $('#nada');

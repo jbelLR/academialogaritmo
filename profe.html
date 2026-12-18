@@ -155,6 +155,7 @@
   .silla .ch.mio{background:#0F3A4D;outline:2px solid #E9A93A;outline-offset:-2px}
   .silla .ch .n{font-size:clamp(9px,1.35vh,15px);white-space:nowrap;overflow:hidden;max-width:100%}
   .silla .ch .h{font-size:clamp(8px,1.1vh,12px);font-weight:700;color:#ffd58a}
+  .silla .ch.reserva{background:rgba(29,86,112,.55);border:2px dashed #E9A93A;opacity:.85}
   .ch.sel{outline:4px solid #E9A93A!important;outline-offset:1px;z-index:2}
   .lado{flex:1 1 280px;min-width:240px;max-width:520px;overflow:auto;background:rgba(255,255,255,.07);border-radius:14px;padding:12px}
   .lado h3{font-size:13px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#E9A93A;margin:6px 0 8px}
@@ -576,6 +577,9 @@ let selAula = null, vueltaAula = 'pHoy';
 function todos(){ return datos ? datos.alumnos.concat(datos.otros) : []; }
 function porId(id){ return todos().find(a => a.id === id); }
 function enMesa(n){ return todos().find(a => a.estado === 'dentro' && a.mesa === n); }
+/* 18 dic 2026: quien aún no ha llegado y tiene mesa (del reparto o porque el profe le ha
+   arrastrado ahí) sale en esa silla en gris: «reservada». Si llega otro y se sienta, manda el que está. */
+function reservada(n){ return datos.alumnos.concat(datos.otros).find(a => a.estado === 'falta' && a.mesa === n); }
 function corto(a){ const p = String(a.nombre).split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); }
 function esMio(a){ return datos.alumnos.indexOf(a) >= 0; }
 
@@ -598,10 +602,10 @@ function pintarAula(){
   pl.querySelectorAll('.silla').forEach(x => x.remove());
   let h = '';
   Object.keys(SILLA).forEach(k => {
-    const n = +k, r = SILLA[n], a = enMesa(n);
+    const n = +k, r = SILLA[n], a = enMesa(n), res = a ? null : reservada(n);
     const st = 'left:' + (r[0]/W*100) + '%;top:' + (r[1]/H*100) + '%;width:' + ((r[2]-r[0])/W*100) + '%;height:' + ((r[3]-r[1])/H*100) + '%';
-    h += '<div class="silla' + (a ? ' ocupada' : '') + (selAula && !a ? ' destino' : '') + '" style="' + st + '" data-n="' + n + '">' +
-         (a ? chipAula(a, true) : '<span class="pj">' + esc(nombres[n] || '') + '</span><span class="nm">' + n + '</span>') + '</div>';
+    h += '<div class="silla' + (a || res ? ' ocupada' : '') + (selAula && !a ? ' destino' : '') + '" style="' + st + '" data-n="' + n + '">' +
+         (a ? chipAula(a, true) : res ? chipAula(res, true).replace('class="ch', 'class="ch reserva') : '<span class="pj">' + esc(nombres[n] || '') + '</span><span class="nm">' + n + '</span>') + '</div>';
   });
   pl.insertAdjacentHTML('beforeend', h);
   const sin = todos().filter(a => a.estado === 'dentro' && !(a.mesa && SILLA[a.mesa]));
