@@ -16,7 +16,8 @@
       el Apps Script del campus (proyecto aparte, «CAMPUS — Codigo.gs») y la hoja devuelve solo lo de ese alumno.
       De momento el script solo deja entrar al alumno inventado (DEMO). En este archivo no hay datos de alumnos.
     · Lo que pide con clave (reservar, no puedo ir, examen, nota, ejercicios) es una PETICIÓN: cae en la pestaña
-      «Campus peticiones» y la academia contesta sí o no. Lo que tacha y su ficha se quedan en su navegador.
+      «Campus peticiones» y la academia contesta sí o no. Su ficha y el temario visto
+      van a la pestaña «Campus fichas»; los deberes y temas de examen que tacha se quedan en su navegador.
     · Recursos: cada alumno ve los suyos (columna «Recursos» de la pestaña «Campus») y los de sus deberes.
     · «Qué vamos a ver» y el progreso salen de la pestaña «Campus programa».
     · Cuatro zonas separadas: «Estudio» (exámenes, deberes, notas), «Recursos» (simuladores y hojas),
@@ -333,6 +334,7 @@
   <div class="zona" id="zFicha" role="tabpanel">
     <h2 class="soloImp">Ficha para planificar las clases</h2>
     <p class="zonaQue">Lo que la academia necesita saber de ti para preparar tus clases. Tenlo al día: es un minuto y se guarda solo.</p>
+    <p class="zonaQue noimp" id="fGuardado" role="status" style="font-weight:700"></p>
 
     <div class="tanda"><span>Sobre ti</span></div>
     <div class="caja" id="fSobre"></div>
@@ -534,8 +536,35 @@ const DE_LA_HOJA = ['ex', 'notas', 'pedidos', 'reservas', 'novoy'];   // con cla
 function leeMio(){ mio = VACIO(); try { const j = JSON.parse(localStorage.getItem(cajon) || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
 function guardaMio(){
   const g = Object.assign({}, mio); if (real) DE_LA_HOJA.forEach(k => delete g[k]);
+  if (real && fichaEnHoja && retrato() !== mandado){ g.pend = mio.pend = 1; programaFicha(); }
   try { localStorage.setItem(cajon, JSON.stringify(g)); } catch(e){}
 }
+
+/* ───────── la ficha, a la hoja: se manda sola unos segundos después del último cambio ───────── */
+let fichaEnHoja = false, mandado = '', relojFicha = 0;     // fichaEnHoja = el Apps Script ya sabe guardarla (versión 2)
+function retrato(){ return JSON.stringify([mio.ficha, mio.visto]); }
+function diceFicha(t){ $('#fGuardado').textContent = t; }
+function programaFicha(){ diceFicha('Guardando…'); clearTimeout(relojFicha); relojFicha = setTimeout(mandaFicha, 2500); }
+/** Lo mismo que la ficha, pero escrito para leerlo en la hoja: nombre del cuaderno y temas vistos de cada asignatura. */
+function textosFicha(){
+  const t = {};
+  ficha().asigs.forEach(x => {
+    const cs = CUADS.filter(c => c.asig === x.a), c = cs.find(k => k.id === x.cuad);
+    t[x.a] = {cuaderno: c ? c.tit : '', visto: cs.map(k => { const v = visto()[k.id] || {}, l = k.temas.filter((y, i) => v[i]).map(y => y.t);
+      return l.length ? k.tit + ' (' + l.length + ' de ' + k.temas.length + '): ' + l.join('; ') : ''; }).filter(Boolean).join(' || ')};
+  });
+  return t;
+}
+async function mandaFicha(){
+  clearTimeout(relojFicha); if (!real || !fichaEnHoja || !datos) return;
+  const que = retrato(), quien = clave; if (que === mandado) return;
+  const r = await api({accion: 'ficha', ficha: ficha(), visto: visto(), textos: textosFicha()});
+  if (clave !== quien) return;                             // mientras tanto ha salido
+  if (!r.ok){ diceFicha('No se ha podido enviar. Está guardado en este móvil y se manda cuando vuelvas a entrar.'); return; }
+  mandado = que;
+  if (retrato() === que){ delete mio.pend; guardaMio(); diceFicha('✔ Guardado. Lo ve la academia.'); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && mio.pend) mandaFicha(); });
 
 /* ───────── hablar con la hoja (solo si ha entrado con clave) ───────── */
 /* Dirección del Apps Script DEL CAMPUS (no la del fichaje). Vacía = las claves no están activadas. */
@@ -543,7 +572,7 @@ const API = 'https://script.google.com/macros/s/AKfycbxUAd48OOoK8O9JwNCVDrX0ZTX7
 async function api(params){
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
   try {
-    const r = await fetch(API, {method: 'POST', body: JSON.stringify(Object.assign({clave: clave}, params)), signal: ctl.signal});
+    const r = await fetch(API, {method: 'POST', keepalive: params.accion === 'ficha' && JSON.stringify(params).length < 20000, body: JSON.stringify(Object.assign({clave: clave}, params)), signal: ctl.signal});
     return await r.json();
   } catch(e){ return {ok: false, red: true, error: 'No hay conexión con la academia. Prueba otra vez.'}; }
   finally { clearTimeout(t); }
@@ -982,7 +1011,7 @@ function ponerNota(id){
 /* ───────── entrar y salir ───────── */
 const AVISO_EJEMPLO = $('#avisoPrueba').innerHTML;
 function empezar(){
-  $('#avisoPrueba').innerHTML = real ? '<b>En pruebas.</b> Las reservas, avisos, exámenes, notas y ejercicios que pidas le llegan a la academia. Lo que taches y tu ficha se quedan solo en este móvil.' : AVISO_EJEMPLO;
+  $('#avisoPrueba').innerHTML = real ? '<b>En pruebas.</b> Las reservas, avisos, exámenes, notas y ejercicios que pidas le llegan a la academia. ' + (fichaEnHoja ? 'También tu ficha y el temario visto. Los deberes y temas de examen que taches se quedan en este móvil.' : 'Lo que taches y tu ficha se quedan solo en este móvil.') : AVISO_EJEMPLO;
   $('#reiniciar').hidden = real;
   const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; todosHechos = false;
   try { history.replaceState(null, ''); } catch(e){}
@@ -1009,7 +1038,12 @@ async function entrarClave(c){
     material: r.recursos.concat(r.deberes.map(d => d.mat)).map(recurso).filter((k, i, l) => k && l.indexOf(k) === i),
     ficha: {centro: '', objetivo: 'Aprobar todo', extra: [], asigs: asigs.map(a => ({a: a, nota: '', cuad: '', vamos: '', cuesta: ''}))}
   });
+  fichaEnHoja = 'ficha' in r; mandado = '';
+  if (r.ficha && !mio.pend){ mio.ficha = r.ficha.ficha; mio.visto = r.ficha.visto; }     // manda la hoja, salvo que aquí haya cambios sin enviar
+  ficha(); visto(); if (!mio.pend) mandado = retrato();
+  diceFicha('');
   ponPeticiones(r.peticiones); empezar();
+  if (mio.pend) programaFicha();
 }
 function guardaClave(c){ try { c ? sessionStorage.setItem('campusClave', c) : sessionStorage.removeItem('campusClave'); } catch(e){} }
 function claveGuardada(){ try { return sessionStorage.getItem('campusClave') || ''; } catch(e){ return ''; } }
@@ -1017,7 +1051,7 @@ $('#ejemplo').onclick = entrarEjemplo;
 $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase());
 if (API) $('#pieEntrar').textContent = 'En pruebas: solo funciona la clave de prueba de la academia.';
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
-$('#salir').onclick = () => { sesion(false); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
+$('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = apuntarExamen;
 $('#calAnt').onclick = () => mueveMes(-1);
 $('#calSig').onclick = () => mueveMes(1);
