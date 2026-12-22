@@ -14,8 +14,9 @@
   sus exámenes… privado, pero útil a los padres o a los alumnos».
     · Esta versión es SOLO UNA MUESTRA: la alumna y todos los datos son inventados y la página
       NO habla con la hoja de Fichaje. Lo que se apunta se queda en este navegador y nada más.
-    · Tres zonas separadas: «Estudio» (exámenes, deberes, notas), «Recursos» (simuladores y hojas) y
-      «Mis clases» (lo administrativo: asistencia y calendario).
+    · Cuatro zonas separadas: «Estudio» (exámenes, deberes, notas), «Recursos» (simuladores y hojas),
+      «Mis clases» (lo administrativo: asistencia y calendario) y «Mi ficha» (lo que la academia necesita
+      saber del alumno para preparar sus clases, y el plan de clases que quedan antes de cada examen).
     · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
       ejercicios»), deberes con su hoja o su simulador, material, notas con estadísticas y calendario de clases
       (asistencia confirmada, en revisión la última semana, clases previstas, faltas y festivos). El calendario
@@ -55,9 +56,9 @@
   .cab button{padding:10px 14px;font-size:15px}
   .prueba{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:6px}
 
-  .zonas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,.22);border-radius:16px;padding:5px;margin:14px 0 4px;
+  .zonas{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:rgba(0,0,0,.22);border-radius:16px;padding:5px;margin:14px 0 4px;
     position:sticky;top:8px;z-index:5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
-  .zonas button{background:transparent;color:#fff;padding:11px 4px;font-size:16px;border-radius:12px;opacity:.75}
+  .zonas button{background:transparent;color:#fff;padding:11px 2px;font-size:14.5px;border-radius:12px;opacity:.75;white-space:nowrap}
   .zonas button[aria-selected="true"]{background:#E9A93A;color:#20160A;opacity:1}
   .zona{display:none}
   .zona.on{display:block}
@@ -146,6 +147,44 @@
   .calMas{font-size:14px;opacity:.85;margin:-2px 2px 10px}
   #calInfo{font-size:15px;margin-top:10px;min-height:1.4em;font-weight:700}
 
+  .soloImp{display:none}
+  .caja{background:rgba(255,255,255,.08);border-radius:16px;padding:13px 15px;margin-bottom:10px}
+  .campo{display:block;margin-bottom:10px}
+  .campo:last-child{margin-bottom:0}
+  .campo>span{display:block;font-size:13px;font-weight:800;opacity:.8;margin-bottom:4px}
+  .campo input,.campo select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border-radius:12px;border:2px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.08);color:#fff}
+  .campo select option{color:#12303d}
+  .campo.corto input{width:110px}
+  .asigCab{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .asigCab b{flex:1;font-size:19px}
+  .asigCab button{background:transparent;color:#fff;opacity:.55;padding:4px 8px;font-size:18px}
+  .diasX{display:flex;flex-wrap:wrap;gap:6px}
+  .diasX button{background:rgba(255,255,255,.12);color:#fff;padding:9px 13px;font-size:15px;border:2px solid transparent}
+  .diasX button[aria-pressed="true"]{background:#E9A93A;color:#20160A;border-color:#fff}
+  .fijo{font-size:17px;font-weight:800;margin-bottom:10px}
+  .plan b{font-size:18px}
+  .plan .lin{display:block;font-size:15px;opacity:.9;margin-top:3px}
+  .plan .clave{display:block;font-size:16px;font-weight:800;margin-top:6px}
+  .plan button{margin-top:10px;padding:9px 13px;font-size:15px}
+  .hechosT{width:100%;border-collapse:collapse;font-size:15px}
+  .hechosT td{padding:7px 4px;border-top:1px solid rgba(255,255,255,.14);vertical-align:top}
+  .hechosT tr:first-child td{border-top:0}
+  .hechosT td:last-child{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media print{
+    body{background:#fff;color:#12303d}
+    .pant{padding:0;max-width:none;min-height:0}
+    .prueba,.zonas,.pie,.noimp,#salir,#masAsig,.asigCab button,.plan button,#toast,#vent,.zona:not(#zFicha),.zonaQue{display:none!important}
+    #zFicha{display:block!important}
+    .soloImp{display:block;font-size:18px;margin:6px 0 0}
+    .campo input::placeholder{color:transparent}
+    .tanda{color:#8a6410;margin-top:16px}
+    .caja,.tj{background:#fff;border:1px solid #c5d0d5;color:#12303d;break-inside:avoid}
+    .campo input,.campo select{border:0;border-bottom:1px solid #12303d;border-radius:0;background:#fff;color:#12303d;padding:4px 0}
+    .diasX button{border:1px solid #c5d0d5;color:#12303d;background:#fff}
+    .diasX button[aria-pressed="true"]{background:#12303d;color:#fff}
+    .hechosT td{border-color:#c5d0d5}
+  }
   .pie{margin-top:30px;text-align:center;font-size:13px;opacity:.6}
   .pie button{background:transparent;color:#fff;text-decoration:underline;font-weight:600;font-size:13px;padding:8px}
   .otro{display:flex;gap:8px;margin:4px 0 6px}
@@ -202,6 +241,7 @@
     <button role="tab" data-zona="estudio">Estudio</button>
     <button role="tab" data-zona="recursos">Recursos</button>
     <button role="tab" data-zona="clases">Mis clases</button>
+    <button role="tab" data-zona="ficha">Mi ficha</button>
   </div>
 
   <div class="zona" id="zEstudio" role="tabpanel">
@@ -245,6 +285,33 @@
       <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
     </div>
     <div id="lRes"></div>
+  </div>
+
+  <!-- MI FICHA (22 dic 2026). Javier: «una plantilla para un alumno… planificar las clases, saber los exámenes
+       que ha hecho, fechas de exámenes que tiene y temario… desde su propio perfil». Lleva lo que Javier
+       pregunta siempre: curso y centro, asignaturas, nota de la última evaluación, por dónde van en clase,
+       qué le cuesta, su horario y qué otros días podría venir. Y, con eso y el calendario, el plan de
+       clases que quedan antes de cada examen. Sin teléfonos, direcciones ni nada de salud. -->
+  <div class="zona" id="zFicha" role="tabpanel">
+    <h2 class="soloImp">Ficha para planificar las clases</h2>
+    <p class="zonaQue">Lo que la academia necesita saber de ti para preparar tus clases. Tenlo al día: es un minuto y se guarda solo.</p>
+
+    <div class="tanda"><span>Sobre ti</span></div>
+    <div class="caja" id="fSobre"></div>
+
+    <div class="tanda"><span>Tus asignaturas</span><button id="masAsig">＋ Añadir</button></div>
+    <div id="fAsigs"></div>
+
+    <div class="tanda"><span>Tu horario</span></div>
+    <div class="caja" id="fHorario"></div>
+
+    <div class="tanda"><span>Plan hasta cada examen</span></div>
+    <div id="fPlan"></div>
+
+    <div class="tanda"><span>Exámenes hechos</span></div>
+    <div class="caja" id="fHechos"></div>
+
+    <button class="sec ancho noimp" id="imprimirFicha" style="margin-top:14px">🖨️ Imprimir mi ficha</button>
   </div>
 
   <div class="pie">Academia Logaritmo · campus de prueba<br><button id="reiniciar">Borrar lo que he apuntado en la prueba</button></div>
@@ -356,18 +423,22 @@ function ejemplo(){
       {id: 'd3', que: 'Tres determinantes por Sarrus y por adjuntos', quien: 'tu profe', para: lectivo(7)}
     ],
     material: ['lab','orb','hoja'],
+    ficha: {centro: 'IES de ejemplo', objetivo: 'Preparar la EvAU', extra: [5],      // extra: días que podría venir de más (5 = viernes)
+      asigs: [{a: 'Matemáticas', nota: '6,5', vamos: 'Determinantes', cuesta: 'Discutir sistemas con parámetros'},
+              {a: 'Física', nota: '4,5', vamos: 'Campo gravitatorio: satélites', cuesta: 'Energía y velocidad de escape'},
+              {a: 'Química', nota: '7', vamos: 'Enlace químico', cuesta: ''}]},
     clases: clases
   };
 }
 
 /* Lo que se apunta en la prueba: se queda en este navegador (y si no deja guardar, en memoria). */
-const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}, reservas: {}, novoy: {}});
+const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}, reservas: {}, novoy: {}, ficha: null});
 let mio = VACIO();
 function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba2') || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
 function guardaMio(){ try { localStorage.setItem('campusPrueba2', JSON.stringify(mio)); } catch(e){} }
 
 let datos = null, exId = '', calY = 0, calM = 0, calSel = '', todosHechos = false;
-const ZONAS = {estudio: 'zEstudio', recursos: 'zRecursos', clases: 'zClases'};
+const ZONAS = {estudio: 'zEstudio', recursos: 'zRecursos', clases: 'zClases', ficha: 'zFicha'};
 function verZona(z){
   if (!ZONAS[z]) z = 'estudio';
   document.querySelectorAll('.zonas button').forEach(b => b.setAttribute('aria-selected', b.dataset.zona === z ? 'true' : 'false'));
@@ -404,6 +475,7 @@ function pintar(){
       (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + '</label>';
   }).join('');
 
+  pintaFicha();
   $('#lMat').innerHTML = [['sim', 'Simuladores'], ['hoja', 'Hojas de ejercicios']].map(g => {
     const ids = datos.material.filter(k => MATERIAL[k].tipo === g[0]);
     return ids.length ? '<div class="tanda"><span>' + g[1] + '</span></div>' + pintaMaterial(ids) : '';
@@ -507,6 +579,7 @@ function pintaCal(){
   $('#calInfo').textContent = txt;
   $('#calAcc').innerHTML = acc;
   pintaReservas();
+  pintaPlan();
 }
 /** Debajo del calendario: lo que el alumno ha pedido y aún no está confirmado. */
 function pintaReservas(){
@@ -538,6 +611,58 @@ function accionDia(a){
   }
 }
 function mueveMes(n){ const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); calSel = ''; pintaCal(); }
+
+/* ───────── mi ficha: lo que la academia pregunta siempre, y el plan hasta cada examen ───────── */
+const OBJETIVOS = ['Aprobar todo', 'Subir nota', 'Preparar la EvAU', 'Preparar la PCE', 'Otro'];
+const DIAS = [[1,'L','lunes'],[2,'M','martes'],[3,'X','miércoles'],[4,'J','jueves'],[5,'V','viernes'],[6,'S','sábado']];
+/** La ficha del alumno: la primera vez parte de lo que ya sabe la academia; luego manda lo que él haya cambiado. */
+function ficha(){ return mio.ficha || (mio.ficha = JSON.parse(JSON.stringify(datos.ficha))); }
+function pintaFicha(){
+  const f = ficha();
+  $('#fSobre').innerHTML =
+    '<label class="campo"><span>Curso</span><input type="text" value="' + esc(datos.curso) + '" disabled></label>' +
+    '<label class="campo"><span>Colegio o instituto</span><input type="text" data-f="centro" maxlength="60" value="' + esc(f.centro) + '"></label>' +
+    '<label class="campo"><span>Tu objetivo este curso</span><select data-f="objetivo">' + OBJETIVOS.map(o => '<option' + (o === f.objetivo ? ' selected' : '') + '>' + o + '</option>').join('') + '</select></label>';
+  $('#fAsigs').innerHTML = f.asigs.length ? f.asigs.map((x, i) =>
+    '<div class="caja"><div class="asigCab"><b>' + esc(x.a) + '</b><button data-quita-asig="' + i + '" aria-label="Quitar ' + esc(x.a) + '">✕</button></div>' +
+    '<label class="campo corto"><span>Nota de la última evaluación</span><input type="text" inputmode="decimal" data-a="' + i + '" data-k="nota" maxlength="5" placeholder="—" value="' + esc(x.nota) + '"></label>' +
+    '<label class="campo"><span>¿Por dónde vais en clase?</span><input type="text" data-a="' + i + '" data-k="vamos" maxlength="80" placeholder="El tema que estáis dando ahora" value="' + esc(x.vamos) + '"></label>' +
+    '<label class="campo"><span>¿Qué es lo que más te cuesta?</span><input type="text" data-a="' + i + '" data-k="cuesta" maxlength="80" placeholder="Opcional" value="' + esc(x.cuesta) + '"></label></div>'
+  ).join('') : '<div class="vacio">Añade las asignaturas que traes a la academia.</div>';
+  const fijos = DIAS.filter(d => datos.horario.indexOf(d[0]) >= 0).map(d => d[2]);
+  $('#fHorario').innerHTML = '<div class="fijo">Vienes los ' + esc(fijos.join(' y ')) + '</div>' +
+    '<div class="campo"><span>Si hiciera falta, ¿qué otros días podrías venir?</span><div class="diasX">' +
+    DIAS.filter(d => datos.horario.indexOf(d[0]) < 0).map(d => '<button type="button" data-extra="' + d[0] + '" aria-pressed="' + (f.extra.indexOf(d[0]) >= 0) + '" aria-label="' + d[2] + '">' + d[1] + '</button>').join('') + '</div></div>';
+}
+/** Las clases que le quedan antes de un examen: sus días previstos y los que ha reservado, sin contar festivos ni los que avisó. */
+function clasesAntes(fecha){
+  const l = [];
+  for (let n = 0; n < diasA(fecha); n++){ const s = iso(mas(n)), t = tipoDia(s, {}); if (t === 'pr' || t === 're') l.push(s); }
+  return l;
+}
+/** «mié 23 dic · lun 4 ene · lun 11»: el mes solo se dice cuando cambia. */
+function diasCortos(l){
+  return l.map((s, i) => deIso(s).toLocaleDateString('es-ES', i && deIso(l[i - 1]).getMonth() === deIso(s).getMonth() ? {weekday: 'short', day: 'numeric'} : {weekday: 'short', day: 'numeric', month: 'short'}).replace(/\./g, '').replace(',', '')).join(' · ');
+}
+function pintaPlan(){
+  if (!datos) return;
+  const ex = examenes(), prox = ex.filter(e => diasA(e.fecha) >= 0).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  $('#fPlan').innerHTML = prox.length ? prox.map(e => {
+    const c = clasesAntes(e.fecha), t = temario(e), falta = t.length - sabidos(e), n = diasA(e.fecha);
+    const reparto = !t.length ? 'Aún no has puesto qué entra.' : !falta ? 'Temario repasado entero.'
+      : falta + (falta === 1 ? ' tema por repasar' : ' temas por repasar') + (c.length ? ': ' + (falta <= c.length ? 'uno por clase como mucho' : 'unos ' + Math.ceil(falta / c.length) + ' por clase') : '');
+    return '<div class="caja plan"><b>' + esc(e.asig) + ' · ' + esc(fechaLarga(e.fecha).toLowerCase()) + '</b>' +
+      '<span class="lin">' + cuanto(n).charAt(0).toUpperCase() + cuanto(n).slice(1) + (e.tema ? ' · ' + esc(e.tema) : '') + '</span>' +
+      '<span class="clave">' + (c.length ? 'Te ' + (c.length === 1 ? 'queda 1 clase' : 'quedan ' + c.length + ' clases') + ' antes' : 'No tienes ninguna clase antes') + '</span>' +
+      '<span class="lin">' + (c.length ? esc(diasCortos(c.slice(0, 8)) + (c.length > 8 ? ' …' : '')) : 'Reserva una en «Mis clases».') + '</span>' +
+      '<span class="lin">' + esc(reparto) + '</span>' +
+      '<button class="sec" data-ex="' + esc(e.id) + '">Ver el temario</button></div>';
+  }).join('') : '<div class="vacio">No tienes exámenes apuntados. Apúntalos en «Estudio».</div>';
+  const hechos = ex.filter(e => diasA(e.fecha) < 0).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+  $('#fHechos').innerHTML = hechos.length ? '<table class="hechosT">' + hechos.map(e =>
+    '<tr><td>' + esc(deIso(e.fecha).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}).replace('.', '')) + '</td><td>' + esc(e.asig) + (e.tema ? '<br><span style="opacity:.75">' + esc(e.tema) + '</span>' : '') +
+    '</td><td>' + (e.nota != null ? nota(e.nota) : 'sin nota') + '</td></tr>').join('') + '</table>' : '<div class="vacio">Todavía no hay exámenes pasados.</div>';
+}
 
 /* ───────── pantalla de un examen ───────── */
 function abrirExamen(id){ exId = id; pintaExamen(); ver('pExamen'); try { history.pushState({ex: id}, ''); } catch(e){} }
@@ -641,6 +766,31 @@ $('#pCampus').addEventListener('change', ev => {
   const c = ev.target; if (!c.dataset || !c.dataset.deb) return;
   if (c.checked) mio.hechos[c.dataset.deb] = 1; else delete mio.hechos[c.dataset.deb];
   guardaMio(); pintar();
+});
+/* ficha: los textos se guardan según se escriben, sin repintar (para no perder el cursor) */
+$('#zFicha').addEventListener('input', ev => {
+  const c = ev.target, f = ficha();
+  if (c.dataset.f) f[c.dataset.f] = c.value;
+  if (c.dataset.a != null && f.asigs[+c.dataset.a]) f.asigs[+c.dataset.a][c.dataset.k] = c.value;
+  guardaMio();
+});
+$('#zFicha').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const f = ficha();
+  if (b.dataset.extra){ const d = +b.dataset.extra, i = f.extra.indexOf(d); if (i >= 0) f.extra.splice(i, 1); else f.extra.push(d); guardaMio(); pintaFicha(); }
+  if (b.dataset.quitaAsig != null){ f.asigs.splice(+b.dataset.quitaAsig, 1); guardaMio(); pintaFicha(); }
+  if (b.id === 'imprimirFicha') window.print();
+  if (b.id === 'masAsig'){
+    const libres = ASIGNATURAS.filter(a => a !== 'Otra' && !f.asigs.some(x => x.a === a));
+    abrir('<h2>Añadir asignatura</h2><label for="naA">¿Cuál?</label><select id="naA">' + libres.map(a => '<option>' + a + '</option>').join('') + '<option>Otra</option></select>' +
+      '<label for="naO">Si es otra, escríbela</label><input id="naO" type="text" maxlength="30" placeholder="Por ejemplo: Economía">',
+      () => {
+        const a = $('#naA').value === 'Otra' ? $('#naO').value.trim() : $('#naA').value;
+        if (!a) return 'Escribe el nombre de la asignatura.';
+        if (f.asigs.some(x => x.a.toLowerCase() === a.toLowerCase())) return 'Esa ya la tienes.';
+        f.asigs.push({a: a, nota: '', vamos: '', cuesta: ''}); guardaMio(); pintaFicha();
+      }, 'Añadir');
+  }
 });
 /* examen */
 $('#exVolver').onclick = () => { if (history.state && history.state.ex) history.back(); else cierraExamen(); };
