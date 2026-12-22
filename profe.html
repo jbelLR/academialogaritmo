@@ -16,7 +16,7 @@
     · Ve los alumnos que Javier le ha puesto hoy en «Reparto»: mesa, si ya ha llegado, lo que el
       alumno dijo en la tablet que iba a ver, sus próximos exámenes y lo que Javier le dice.
     · Toca a uno y apunta: qué ha trabajado, cómo se ha portado, cómo ha trabajado, una nota,
-      fotos del trabajo y un audio. Va a la pestaña «Seguimiento» y a Drive.
+      fotos del trabajo. Va a la pestaña «Seguimiento» y a Drive.
     · 22 dic 2026: arriba, sus alumnos en barras por hora; debajo «Para hacer ahora» y «Para hacer
       después». Las mesas salen por su nombre (pestaña «Mesas»).
   No hay ningún dato de alumnos en este archivo: todo llega de la hoja y solo con clave.
@@ -153,9 +153,6 @@
   .fotos div{position:relative}
   .fotos img{width:110px;height:110px;object-fit:cover;border-radius:12px;display:block}
   .fotos button{position:absolute;top:-8px;right:-8px;padding:4px 10px;font-size:15px;border-radius:99px;background:#B3261E;color:#fff}
-  .grabando{background:#B3261E!important;color:#fff!important;animation:lat 1.2s ease-in-out infinite}
-  @keyframes lat{50%{opacity:.6}}
-  audio{width:100%;margin-top:10px}
   .aviso{font-size:13px;opacity:.6;margin-top:8px}
   .barraAbajo{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
     background:#0b2d3c;display:flex;gap:12px;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
@@ -250,14 +247,12 @@
 
 
   <div class="bloque">
-    <h2>Fotos y audio</h2>
+    <h2>Fotos</h2>
     <div class="medios">
       <button class="sec" id="fFotoBtn">📷 Fotos del trabajo</button>
-      <button class="sec" id="fAudioBtn">🎙️ Grabar audio</button>
       <input type="file" id="fFoto" accept="image/*" capture="environment" hidden>
     </div>
     <div class="fotos" id="fFotos"></div>
-    <div id="fAudio"></div>
     <div class="aviso">Solo fotos del cuaderno o de los ejercicios, nunca del alumno.</div>
   </div>
 
@@ -288,7 +283,7 @@
     <div class="chips" id="fRapidas"></div>
     <button class="sec" id="fEscribir" style="margin-top:12px;padding:10px 16px;font-size:16px">✏️ Prefiero escribirlo</button>
     <textarea id="fNota" placeholder="Lo que quieras contarle a Javier…" hidden></textarea>
-    <div class="aviso">Nada de datos de salud ni teléfonos aquí. Si es largo, mejor un audio.</div>
+    <div class="aviso">Nada de datos de salud ni teléfonos aquí.</div>
     </div>
   </div>
 
@@ -328,7 +323,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
 
 const MAX_FOTOS   = 6;
-const MAX_AUDIO_S = 180;          // 3 minutos
 const FOTO_PX     = 2000;         // lado mayor de la foto que se sube (que se lea bien el cuaderno)
 const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
 const TEMAS = {   /* los mismos que la tablet de la entrada */
@@ -384,7 +378,7 @@ function temasDe(asig, curso){
 }
 const $ = s => document.querySelector(s);
 let clave = '', datos = null, actual = null;
-let ficha = null;   // {asig:{}, temas:{}, rapidas:{}, conducta, trabajo, fotos:[dataURL], audio:{blob,tipo,url}}
+let ficha = null;   // {asig:{}, temas:{}, rapidas:{}, conducta, trabajo, fotos:[dataURL]}
 
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function ver(id){ document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0,0); }
@@ -795,7 +789,7 @@ function moverA(id, n, cambiar){
 /* ───────── ficha ───────── */
 function abrirFicha(a){
   actual = a;
-  ficha = {asig:{}, temas:{}, rapidas:{}, sensacion:'', abiertos:{}, conducta:'', trabajo:'', fotos:[], audio:null};
+  ficha = {asig:{}, temas:{}, rapidas:{}, sensacion:'', abiertos:{}, conducta:'', trabajo:'', fotos:[]};
   // lo que dijo que venía a ver, ya marcado
   (a.dice || '').split(';').forEach(tr => {
     const p = tr.split(':'), as = p[0].trim();
@@ -810,7 +804,7 @@ function abrirFicha(a){
   $('#fSensacion').innerHTML = Array.from({length: 11}, (_, i) => '<button data-s="' + i + '">' + i + '</button>').join('');
   $('#fRapidas').innerHTML = RAPIDAS.map((t, i) => '<button data-r="' + i + '">' + t + '</button>').join('');
   document.querySelectorAll('.caras button').forEach(b => b.classList.remove('on'));
-  pintarAsig(); pintarFotos(); pintarAudio();
+  pintarAsig(); pintarFotos();
   ver('pFicha');
 }
 /* Lo que hay que saber del alumno: a qué viene, sus exámenes y lo que dice Javier. */
@@ -868,70 +862,21 @@ function pintarFotos(){
   $('#fFotoBtn').disabled = ficha.fotos.length >= MAX_FOTOS;
 }
 
-/* audio */
-let grab = null;
-function tipoAudio(){
-  const t = ['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg'];
-  for (const x of t) if (window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(x)) return x;
-  return '';
-}
-async function botonAudio(){
-  if (grab){ grab.rec.stop(); return; }
-  if (!navigator.mediaDevices || !window.MediaRecorder){ toast('Esta tablet no deja grabar aquí.', true); return; }
-  let stream;
-  try { stream = await navigator.mediaDevices.getUserMedia({audio:true}); }
-  catch(e){ toast('Hay que dar permiso al micrófono.', true); return; }
-  const tipo = tipoAudio();
-  const rec = tipo ? new MediaRecorder(stream, {mimeType: tipo, audioBitsPerSecond: 32000}) : new MediaRecorder(stream);
-  const trozos = [], ini = Date.now();
-  grab = {rec: rec};
-  rec.ondataavailable = e => { if (e.data && e.data.size) trozos.push(e.data); };
-  rec.onstop = () => {
-    stream.getTracks().forEach(t => t.stop());
-    clearInterval(grab.reloj); clearTimeout(grab.tope); grab = null;
-    const blob = new Blob(trozos, {type: rec.mimeType || tipo || 'audio/webm'});
-    if (ficha.audio && ficha.audio.url) URL.revokeObjectURL(ficha.audio.url);
-    ficha.audio = {blob: blob, tipo: blob.type, url: URL.createObjectURL(blob)};
-    pintarAudio();
-  };
-  rec.start(1000);
-  const b = $('#fAudioBtn');
-  b.classList.add('grabando');
-  const pinta = () => { const s = Math.floor((Date.now() - ini) / 1000); b.textContent = '⏹ Parar · ' + Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
-  pinta(); grab.reloj = setInterval(pinta, 500);
-  grab.tope = setTimeout(() => rec.state !== 'inactive' && rec.stop(), MAX_AUDIO_S * 1000);
-}
-function pintarAudio(){
-  const b = $('#fAudioBtn');
-  b.classList.remove('grabando');
-  b.textContent = ficha.audio ? '🎙️ Grabar otro (sustituye)' : '🎙️ Grabar audio';
-  $('#fAudio').innerHTML = ficha.audio ? '<audio controls src="' + ficha.audio.url + '"></audio>' +
-    '<button class="sec" id="fAudioQuitar" style="margin-top:8px;padding:10px 16px;font-size:16px">✕ Quitar audio</button>' : '';
-  const q = $('#fAudioQuitar');
-  if (q) q.onclick = () => { URL.revokeObjectURL(ficha.audio.url); ficha.audio = null; pintarAudio(); };
-}
-function aBase64(blob){
-  return new Promise((ok, mal) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = mal; r.readAsDataURL(blob); });
-}
-
 async function guardar(){
-  if (grab){ toast('Para la grabación antes de guardar.', true); return; }
   const trabajado = leerTrabajado();
   const nota = RAPIDAS.filter((t, i) => ficha.rapidas[i]).concat([$('#fNota').value.trim()]).filter(Boolean).join('. ');
-  if (!trabajado && ficha.sensacion === '' && !ficha.conducta && !ficha.trabajo && !nota && !ficha.fotos.length && !ficha.audio){
+  if (!trabajado && ficha.sensacion === '' && !ficha.conducta && !ficha.trabajo && !nota && !ficha.fotos.length){
     toast('No has apuntado nada.', true); return; }
   const b = $('#guardar');
   b.disabled = true; b.innerHTML = '<span class="spin"></span>Guardando…';
   try {
     const p = {accion:'seguimiento', id: actual.id, trabajado: trabajado, conducta: ficha.conducta, trabajo: ficha.trabajo,
                nota: nota, sensacion: ficha.sensacion !== '' ? ficha.sensacion + ' de 10' : '', fotos: ficha.fotos.map(f => ({b64: f.split(',')[1]}))};
-    if (ficha.audio) p.audio = {b64: await aBase64(ficha.audio.blob), tipo: ficha.audio.tipo};
     const r = await api(p, 90);
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
     toast('✔ Guardado: ' + actual.nombre);
     actual.hechos = (actual.hechos || 0) + 1;
     if (p.fotos.length && actual.prevista && minutos(actual.prevista) - ahoraMin() <= SE_VA){ const q = quitados(); q.k['adios' + actual.id] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); }
-    if (ficha.audio) URL.revokeObjectURL(ficha.audio.url);
     ficha = null; pintarHoy(); ver('pHoy');
     cargarHoy(true);
   } catch(e){
@@ -940,8 +885,7 @@ async function guardar(){
 }
 
 function volver(){
-  const algo = ficha && (Object.keys(ficha.rapidas).length || ficha.sensacion !== '' || ficha.conducta || ficha.trabajo || $('#fNota').value.trim() || ficha.fotos.length || ficha.audio);
-  if (grab) grab.rec.stop();
+  const algo = ficha && (Object.keys(ficha.rapidas).length || ficha.sensacion !== '' || ficha.conducta || ficha.trabajo || $('#fNota').value.trim() || ficha.fotos.length);
   if (algo && !confirmarSalida()) return;
   ver('pHoy');
 }
@@ -1056,7 +1000,6 @@ $('#ayudaBtn').onclick = () => preguntar('¿Qué necesitas?',
   [['Necesito ayuda en clase', () => urgente(null, 'Necesito ayuda en clase'), true],
    ['Hay un problema, llámame', () => urgente(null, 'Hay un problema, llámame'), true],
    ['Otra cosa…', () => urgente(null, 'otro')], ['Cancelar', null]]);
-$('#fAudioBtn').onclick = botonAudio;
 // cada 2 minutos se refresca la lista (quién ha llegado), solo si se está mirando
 setInterval(() => { if ($('#pHoy').classList.contains('on') && clave) cargarHoy(true); }, 120000);
 /* Temporizadores (como panel-temporizadores.html): verde en marcha, amarillo los últimos
