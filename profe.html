@@ -103,6 +103,18 @@
     .cab{flex-wrap:wrap} .cab h1{flex:1 1 100%}
   }
 
+  /* deberes y fotos de cuaderno */
+  .deb{padding:10px 0;border-top:1px solid rgba(255,255,255,.14);font-size:17px;line-height:1.4}
+  .deb:first-of-type{border-top:0;padding-top:0}
+  .deb small{display:block;font-size:14px;opacity:.8}
+  .deb small.no{color:#ffb4ab;opacity:1;font-weight:700}
+  .deb .bs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+  .deb .bs button{padding:10px 14px;font-size:16px}
+  .debe{background:rgba(179,38,30,.28);border-left:4px solid #ff8a80;border-radius:8px;padding:8px 12px;font-size:16px;margin-bottom:10px}
+  .bls{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0}
+  .bls button{background:rgba(255,255,255,.12);color:#fff;text-align:left;font-size:15px;font-weight:600;padding:10px 12px;border:2px solid transparent;line-height:1.25}
+  .bls button.on{background:#E9A93A;color:#20160A;border-color:#fff}
+
   /* ficha */
   .bloque{background:rgba(255,255,255,.07);border-radius:18px;padding:14px;margin-bottom:14px}
   .bloque h2{font-size:19px;margin-bottom:10px}
@@ -248,6 +260,7 @@
     <button class="sec" id="fMesa">🪑 Mesa</button>
   </div>
   <div id="fContexto"></div>
+  <div id="fDeberes"></div>
 
 
   <div class="bloque">
@@ -322,6 +335,7 @@
 <div id="fantasma"></div>
 <div id="toast"></div>
 
+<script src="material/cuadernos.js"></script>
 <script>
 /* La MISMA dirección /exec que pone scanner.html (Apps Script «Fichaje Logarimto»). */
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
@@ -468,6 +482,7 @@ function tarjeta(a, i, grupo){
        '<span class="disp">--:--</span><span class="lbl"></span><i><b></b></i></div>' : '') +
     (a.dice ? '<div class="lin"><i>Viene a ver:</i> ' + esc(a.dice) + (a.tipo ? ' <b>· ' + esc(a.tipo.toLowerCase()) + '</b>' : '') + '</div>' : '') +
     (exs ? '<div class="lin">' + exs + '</div>' : '') +
+    (deberesDe(a).length ? '<div class="lin">📚 <i>Debe:</i> ' + deberesDe(a).map(d => esc(d.que)).join('; ') + '</div>' : '') +
     (a.nota ? '<div class="javier">Javier: ' + esc(a.nota) + '</div>' : '') +
     (a.hechos ? '<div class="hecho">✍️ Seguimiento apuntado' + (a.hechos > 1 ? ' (' + a.hechos + ')' : '') + '</div>' : '') +
     '</div>';
@@ -520,11 +535,15 @@ function avisos(){
   });
   // quien se va en 10 minutos: despedirle y foto de lo último que ha hecho
   mios().forEach((a, i) => {
-    if (a.estado !== 'dentro' || !a.prevista || q['adios' + a.id] || encargosDe(a).some(e => e.cuando === 'salida')) return;
+    if (a.estado !== 'dentro' || !a.prevista || q['adios' + a.id] || (encargosDe(a).some(e => e.cuando === 'salida') && !deberesDe(a).length)) return;
     const m = minutos(a.prevista) - ahora;
     if (m > 0 && m <= SE_VA) out.unshift({k: 'adios' + a.id, tipo: '', i: i, q: '👋 ' + esc(corto(a)) + ' se va a las ' + esc(a.prevista) +
-      '.<small>Despídele, foto del último ejercicio y que fiche la salida.</small>', bs: [['📷 Foto y seguimiento', 'ficha']]});
+      '.<small>Despídele, foto del último ejercicio y que fiche la salida.' + (deberesDe(a).length ? '<br>📚 Recuérdale que se lleva: ' + deberesDe(a).map(d => esc(d.que)).join('; ') + '.' : '') + '</small>', bs: [['📷 Foto y seguimiento', 'ficha']]});
   });
+  // los deberes de otro día: ¿los trae hechos?
+  mios().forEach((a, i) => { if (a.estado === 'dentro') deberesDe(a).filter(d => d.puesto !== datos.fecha && (!d.para || d.para <= datos.fecha) && !q['deb' + d.fila + d.que]).forEach(d =>
+    out.unshift({k: 'deb' + d.fila + d.que, tipo: '', i: i, deb: d, q: '📚 ' + esc(corto(a)) + ': ¿ha hecho los deberes?<small>' + esc(d.que) + (d.puesto ? ', desde el ' + fechaCorta(d.puesto) : '') +
+      (d.dice ? '. En la tablet ha dicho: ' + esc(d.dice) : '') + '</small>', bs: botonesDeber()})); });
   // los encargos de Javier (pestaña «Encargos»): el texto y lo que se pide salen de la hoja
   mios().forEach((a, i) => encargosDe(a).filter(e => tocaEncargo(e, a)).forEach(e => out.unshift({k: 'enc' + e.fila, tipo: '', i: i, enc: e,
     q: '📌 ' + esc(corto(a)) + '<small style="font-size:17px;opacity:1">' + esc(e.que) + '</small>',
@@ -578,6 +597,78 @@ function alguienMas(){
        catch(e){ toast('Sin conexión: no se ha enviado.', true); }
      }, true], ['Cancelar', null]]);
   $('#otroNom').focus();
+}
+
+/* ───────── deberes y fotos de los cuadernos (22 dic 2026) ─────────
+   Javier: «si hace fotos al cuaderno de integrales, me debe los ejercicios; sin hacerlos, no hay más fotos».
+   Los deberes son los de «Campus deberes». Los cuadernos y sus bloques, los de material/cuadernos.js. */
+const CUADS = window.CUADERNOS || [];
+let cuad = null;        // {id, de, a} mientras se apunta un cuaderno
+function deberesDe(a){ return (datos.deberes || []).filter(d => d.id === a.id); }
+function ponDeberes(a, l){ datos.deberes = (datos.deberes || []).filter(d => d.id !== a.id).concat(l || []); }
+function fechaCorta(iso){ const p = String(iso).split('-'); return p.length === 3 ? (+p[2]) + '/' + (+p[1]) : ''; }
+function botonesDeber(){ return [['Hechos', 'deber:hecha'], ['A medias', 'deber:medias'], ['No los ha hecho', 'deber:no']]; }
+async function comoVa(a, d, va){
+  const r = await api({accion:'deberComoVa', fila: d.fila, id: a.id, que: d.que, va: va});
+  if (!r.ok){ if (r.clave) salir(); else toast(r.error || 'No se ha guardado.', true); return false; }
+  ponDeberes(a, r.deberes); toast(va === 'hecha' ? '✔ Hechos' : '✔ Apuntado con la fecha de hoy'); return true;
+}
+function pintarDeberes(a){
+  if (!puede('deberes')){ $('#fDeberes').innerHTML = ''; return; }
+  const l = deberesDe(a);
+  $('#fDeberes').innerHTML = '<div class="bloque"><h2>📚 Deberes</h2>' + (l.length ? l.map((d, i) => {
+      const v = d.va ? d.va.split('\n').slice(-3).map(x => x.replace(/^(\d{4}-\d{2}-\d{2})/, m => 'El ' + fechaCorta(m))) : [];
+      return '<div class="deb"><b>' + esc(d.que) + '</b><small>' + esc([d.puesto ? 'Desde el ' + fechaCorta(d.puesto) : '', d.quien, d.para ? 'para el ' + fechaCorta(d.para) : ''].filter(Boolean).join(' · ')) + '</small>' +
+        (d.dice ? '<small>En la tablet ha dicho: ' + esc(d.dice) + '</small>' : '') + v.map(x => '<small class="' + (/no los ha/.test(x) ? 'no' : '') + '">' + esc(x) + '</small>').join('') +
+        '<div class="bs">' + botonesDeber().map((b, j) => '<button class="' + (j ? 'sec' : 'ok') + '" data-d="' + i + '" data-va="' + b[1].split(':')[1] + '">' + b[0] + '</button>').join('') + '</div></div>';
+    }).join('') : '<div style="font-size:16px;opacity:.8">No debe nada.</div>') + '</div>' +
+    '<div class="bloque" id="bCuad">' + (cuad ? htmlCuad(a) : '<button class="sec" id="cAbrir" style="padding:12px 18px;font-size:17px">📸 Se ha llevado fotos de un cuaderno</button>') + '</div>';
+  $('#fDeberes').querySelectorAll('button[data-d]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await comoVa(a, l[+b.dataset.d], b.dataset.va); } catch(e){ toast('Sin conexión: no se ha guardado.', true); }
+    if (actual === a) pintarDeberes(a);
+  });
+  if ($('#cAbrir')) $('#cAbrir').onclick = () => { cuad = {id: '', de: -1, a: -1}; pintarDeberes(a); };
+  if (cuad) ponCuad(a);
+}
+function textoCuad(){
+  const c = CUADS.find(x => x.id === cuad.id); if (!c || cuad.de < 0) return '';
+  return 'Fotos del cuaderno ' + c.tit + ': ' + (cuad.de === cuad.a ? 'bloque ' + (cuad.de + 1) + ' (' + c.temas[cuad.de].t.slice(0, 80) + ')' : 'bloques ' + (cuad.de + 1) + ' a ' + (cuad.a + 1));
+}
+function htmlCuad(a){
+  const debe = deberesDe(a).filter(d => /^Fotos del cuaderno/.test(d.que));
+  const viene = CUADS.filter(c => (a.dice || '').indexOf(c.asig) >= 0), resto = CUADS.filter(c => viene.indexOf(c) < 0), gs = [];
+  resto.forEach(c => { if (gs.indexOf(c.asig) < 0) gs.push(c.asig); });
+  const op = c => '<option value="' + esc(c.id) + '"' + (c.id === cuad.id ? ' selected' : '') + '>' + esc(c.tit) + '</option>';
+  const c = CUADS.find(x => x.id === cuad.id), tx = textoCuad();
+  return '<h2>📸 ¿De qué cuaderno?</h2>' +
+    (debe.length ? '<div class="debe"><b>Ojo: aún debe ' + (debe.length > 1 ? debe.length + ' de antes' : 'uno de antes') + '.</b> ' + debe.map(d => esc(d.que.replace('Fotos del cuaderno ', '')) + (d.puesto ? ' (desde el ' + fechaCorta(d.puesto) + ')' : '')).join('; ') + '. Sin hacerlos, no hay más fotos.</div>' : '') +
+    '<select id="cSel" class="libre" style="color:#12303d;background:#fff;margin-top:0"><option value="">Elige el cuaderno…</option>' +
+    (viene.length ? '<optgroup label="Lo que ve hoy">' + viene.map(op).join('') + '</optgroup>' : '') +
+    gs.map(g => '<optgroup label="' + esc(g) + '">' + resto.filter(x => x.asig === g).map(op).join('') + '</optgroup>').join('') + '</select>' +
+    '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="ok" id="cOk"' + (tx ? '' : ' disabled') + ' style="padding:12px 18px;font-size:17px">Apuntar' + (tx ? ': ' + (cuad.de === cuad.a ? 'bloque ' + (cuad.de + 1) : 'bloques ' + (cuad.de + 1) + ' a ' + (cuad.a + 1)) : '') + '</button>' +
+    '<button class="sec" id="cNo" style="padding:12px 18px;font-size:17px">Cancelar</button></div>' +
+    (c ? '<div style="font-size:15px;opacity:.85;margin-top:10px">Toca un bloque. Si son varios seguidos, toca el primero y el último.</div><div class="bls">' +
+      c.temas.map((x, i) => '<button data-b="' + i + '" aria-pressed="' + (i >= cuad.de && i <= cuad.a && cuad.de >= 0) + '" class="' + (cuad.de >= 0 && i >= cuad.de && i <= cuad.a ? 'on' : '') + '">' + (i + 1) + ' · ' + esc(x.t) + '</button>').join('') + '</div>' : '');
+}
+function ponCuad(a){
+  $('#cSel').onchange = e => { cuad = {id: e.target.value, de: -1, a: -1}; pintarDeberes(a); };
+  $('#cNo').onclick = () => { cuad = null; pintarDeberes(a); };
+  $('#bCuad').querySelectorAll('button[data-b]').forEach(b => b.onclick = () => {
+    const i = +b.dataset.b;
+    if (cuad.de >= 0 && cuad.de === cuad.a && i !== cuad.de){ cuad.a = Math.max(cuad.de, i); cuad.de = Math.min(cuad.de, i); }   // segundo toque: del primero al último
+    else if (cuad.de === i && cuad.a === i) cuad.de = cuad.a = -1;
+    else cuad.de = cuad.a = i;
+    pintarDeberes(a);
+  });
+  $('#cOk').onclick = async () => {
+    const b = $('#cOk'); b.disabled = true;
+    try {
+      const r = await api({accion:'fotosCuaderno', id: a.id, que: textoCuad()});
+      if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); b.disabled = false; return; }
+      ponDeberes(a, r.deberes); cuad = null; toast('✔ Apuntado como deberes de ' + corto(a)); if (actual === a) pintarDeberes(a);
+    } catch(e){ toast('Sin conexión: no se ha guardado.', true); b.disabled = false; }
+  };
 }
 
 /* ───────── la tarde en barras (22 dic 2026) ─────────
@@ -648,7 +739,7 @@ function htmlAvisos(){
     '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div>' +
     (v.nombres && v.nombres.length > 1 ? '<div class="nombres">' + v.nombres.map(a => '<button data-no="' + esc(a.id) + '" aria-pressed="' + !!noVienen[a.id] + '" class="' + (noVienen[a.id] ? 'no' : '') + '">' + esc(corto(a)) + '</button>').join('') + '</div>' : '') +
     '<div class="bs">' + (v.enc && v.enc.tipo === 'texto' ? '<input type="text" data-enc="' + v.enc.fila + '" autocomplete="off" placeholder="Qué te ha dicho" aria-label="' + esc(v.enc.que) + '">' : '') +
-    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue|^asistencia|^encargo/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
+    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue|^asistencia|^encargo|^deber:hecha/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
     (v.k === 'nofi' || v.enc ? '' : '<button class="x" data-a="x" aria-label="Quitar">✕</button>') + '</div></div>').join('') + '</div></div>';
 }
 /* El profe apunta un examen del alumno (asignatura + día). Va a la pestaña «Exámenes», como los de la tablet. */
@@ -677,6 +768,12 @@ async function responderAviso(el, accion){
     const sin = datos.alumnos.filter(sinFichar), no = x => accion === 'novino' || !!noVienen[x.id];
     el.style.opacity = .5;
     try { await pasarLista(sin.filter(x => !no(x)), sin.filter(no)); } catch(e){ toast('Sin conexión: no se ha guardado.', true); }
+    pintarHoy(); return;
+  }
+  if (accion.indexOf('deber:') === 0){
+    const d = deberesDe(a).find(x => 'deb' + x.fila + x.que === k); if (!d) return pintarHoy();
+    el.style.opacity = .5;
+    try { if (await comoVa(a, d, accion.slice(6))) return quitar(k); } catch(err){ toast('Sin conexión: no se ha guardado.', true); }
     pintarHoy(); return;
   }
   if (accion === 'encargo'){
@@ -878,7 +975,7 @@ function abrirFicha(a){
     (p[1] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(t => ficha.temas[as + '|' + t] = 1);
   });
   $('#fNombre').textContent = a.nombre + (a.curso ? ' · ' + a.curso : '') + (a.mesa ? ' · ' + mesaTxt(a.mesa) : '');
-  pintarContexto(a);
+  pintarContexto(a); cuad = null; pintarDeberes(a);
   $('#fNota').value = ''; $('#fNota').hidden = true; $('#fEscribir').hidden = false;
   $('#fMas').hidden = true; $('#fMasBtn').hidden = false;
   $('#fSensacion').innerHTML = Array.from({length: 11}, (_, i) => '<button data-s="' + i + '">' + i + '</button>').join('');
