@@ -40,7 +40,17 @@
   /* entrar */
   #pEntrar{display:none;flex-direction:column;align-items:center;justify-content:center;gap:22px;text-align:center}
   #pEntrar.on{display:flex}
-  #pEntrar img{height:64px}
+  /* logo animado y pantalla de carga */
+  .logo-sprite{position:absolute;width:0;height:0;overflow:hidden}
+  .logo-mark{display:block;height:100%;width:100%}
+  .logo-mark.is-playing .logo-static{opacity:0}
+  .logo-mark.is-playing:not(.is-word) .logo-word{opacity:0}
+  .logoG{width:min(70vw,267px);aspect-ratio:1441/486}
+  .logoC{width:119px;aspect-ratio:1441/486;margin-bottom:12px}
+  .logoG img,.logoC img{width:100%;height:auto}
+  #cargando{position:fixed;inset:0;z-index:30;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#0F3A4D}
+  #cargando.on{display:flex}
+  #cargando p{font-weight:700;font-size:17px;opacity:.85}
   #pEntrar h1{font-size:30px}
   #pEntrar input{font:inherit;font-size:30px;font-weight:800;text-align:center;letter-spacing:.3em;padding:16px;
     width:min(80vw,340px);border-radius:16px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
@@ -226,7 +236,7 @@
 
 <!-- 1 · entrar -->
 <div class="pant" id="pEntrar">
-  <img src="logo.png" alt="" onerror="this.style.display='none'">
+  <div class="logoG" data-logo="solo"><img src="logo.png" alt="Academia Logaritmo"></div>
   <h1>Profes</h1>
   <input id="clave" type="password" inputmode="numeric" autocomplete="off" placeholder="Clave">
   <div class="error" id="errClave"></div>
@@ -236,6 +246,7 @@
 
 <!-- 2 · mis alumnos de hoy -->
 <div class="pant" id="pHoy">
+  <div class="logoC" data-logo="1"><img src="logo.png" alt="Academia Logaritmo"></div>
   <div class="cab">
     <h1 id="hola">Hoy<small id="fechaHoy"></small></h1>
     <button class="sec" id="ayudaBtn" style="background:#B3261E;color:#fff">🚨 Ayuda</button>
@@ -330,6 +341,9 @@
 <div id="fantasma"></div>
 <div id="toast"></div>
 
+<div id="cargando" role="status"><div class="logoG" data-logo="1"><img src="logo.png" alt=""></div><p>Abriendo…</p></div>
+<script src="logo-animado.js"></script>
+<script src="animaciones.js"></script>
 <script src="material/cuadernos.js"></script>
 <script>
 /* Dirección del servidor. */
@@ -433,8 +447,15 @@ function errorClave(t){ const e = $('#errClave'); e.textContent = t; e.style.dis
 function salir(){ guardaLocal('claveProfe', null); clave = ''; $('#clave').value = ''; $('#errClave').style.display = 'none'; ver('pEntrar'); }
 
 /* ───────── hoy ───────── */
+/* Al abrir la página, el logo animado hasta que llega la lista. */
+let vueltaCarga = 0;
+function cargando(si){
+  clearInterval(vueltaCarga); $('#cargando').classList.toggle('on', si); if (!si) return;
+  const s = $('#cargando .logo-mark'), gira = () => { if (s && window.animaLogo) window.animaLogo(s); };
+  gira(); vueltaCarga = setInterval(gira, 5600);
+}
 async function cargarHoy(silencio){
-  ver('pHoy');
+  ver('pHoy'); if (!datos) cargando(true);
   if (!silencio) $('#lista').innerHTML = '<div class="vacio"><span class="spin"></span>Cargando…</div>';
   try {
     const r = await api({accion:'hoy'});
@@ -443,7 +464,7 @@ async function cargarHoy(silencio){
   } catch(e){
     if (!datos) $('#lista').innerHTML = '<div class="vacio">No hay conexión con la hoja. Pulsa «Actualizar».</div>';
     else toast('Sin conexión: lo de pantalla puede no estar al día.', true);
-  }
+  } finally { cargando(false); }
 }
 function fechaBonita(iso){
   const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12);
