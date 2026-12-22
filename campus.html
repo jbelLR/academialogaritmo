@@ -180,7 +180,41 @@
   .fam .zonas,.fam .soloAl,.fam #calVarias,.fam #lRes,.fam #calAcc,.fam .tg{display:none!important}
   .fam .dudas{grid-template-columns:1fr}
   .debC .falta{display:inline;font-size:14px;color:#f2a83b}
-  #fmAva .bar{grid-template-columns:118px 1fr 54px}
+  /* informe de progreso */
+  .inf{background:#fff;color:#1e2a47;border-radius:16px;padding:18px 16px 16px;margin:22px 0 10px}
+  .inf h2{font-size:24px;line-height:1.15}
+  .inf h3{font-size:18px;margin:24px 0 8px}
+  .inf .iS{font-size:14px;color:#5d6b82;line-height:1.4;margin-top:3px}
+  .iK{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .iK div{border:1px solid #d5deea;border-radius:12px;padding:11px 12px}
+  .iK .y{background:#E9A93A;border-color:#E9A93A;color:#20160A}
+  .iK b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .iK span{font-size:14px;line-height:1.25;display:block;margin-top:2px}
+  .iN{display:grid;grid-template-columns:92px 1fr 78px;gap:10px;align-items:center;font-size:14px;margin:9px 0}
+  .iN span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .iB{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#e3e8ee}
+  .iL{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:13px;color:#5d6b82;margin:8px 0 4px}
+  .iL i{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px}
+  .iT{border-top:1px solid #d5deea;padding:12px 0}
+  .iC{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px;margin-bottom:7px}
+  .iC b{font-size:16px;line-height:1.25}
+  .iC span{font-size:14px;color:#5d6b82;font-variant-numeric:tabular-nums}
+  .iC strong{color:#1e2a47}
+  .iG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .iG small{display:block;font-size:12px;color:#5d6b82;margin-bottom:3px}
+  .iM{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
+  .iM.i30{grid-template-columns:repeat(30,minmax(0,1fr))}
+  .iM i{aspect-ratio:1}
+  .iM i,.iL i{border-radius:2px;background:#e3e8ee}
+  .inf i.o{background:#11966a}
+  .inf i.x{background:#d92d20}
+  .inf i.n{background:#98a5b5}
+  .iR{border:1px solid #d5deea;border-radius:12px;padding:11px 13px;margin-top:8px}
+  .iR div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+  .iR b{font-size:16px;line-height:1.25}
+  .iR em{flex:none;font-style:normal;font-weight:800;font-size:13px;background:#d92d20;color:#fff;border-radius:7px;padding:2px 8px}
+  .iR p{font-size:15px;line-height:1.4;margin-top:4px}
+  @media(min-width:640px){.inf{padding:24px 24px 20px}.iK{grid-template-columns:repeat(4,1fr)}.iG{gap:18px}}
   .fmAviso{font-size:15px;line-height:1.4}
   .fmP{border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px;font-size:15px}
   .fmP b{display:block}
@@ -660,16 +694,25 @@ function pintaFamilia(){
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
   pintaFicha(); pintaCal();
 }
-/** Cómo va: por asignatura, lo hecho y lo corregido de cada tema, y qué tiene que trabajar. */
+/** Cómo va: un informe por asignatura, con el mapa de ejercicios de cada tema y lo que tiene que trabajar. */
+const NIVELES = ['Fáciles', 'Medios', 'Tipo examen'];
 function pintaAvance(){
-  const p = datos.progreso || [], suma = (l, k) => l.reduce((s, x) => s + x[k], 0);
+  const p = datos.progreso || [], suma = (l, k) => l.reduce((s, x) => s + x[k], 0), pc = (x, y) => Math.round(100 * x / y) + ' %';
+  const cas = t => [...t].map(c => '<i' + (/[oxn]/.test(c) ? ' class="' + c + '"' : '') + '></i>').join(''), cuenta = (t, c) => t.split(c).length - 1;
+  const trozos = (o, x, n, de) => '<div class="iB">' + [['o', o], ['x', x], ['n', n]].map(q => q[1] ? '<i class="' + q[0] + '" style="width:' + 100 * q[1] / de + '%"></i>' : '').join('') + '</div>';
   $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i).map(a => {
-    const l = p.filter(x => x.asig === a), h = suma(l, 'hechos'), b = suma(l, 'bien'), m = suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
-    return '<div class="tanda"><span>Cómo va' + (a ? ' · ' + esc(a) : '') + '</span></div>' +
-      '<div class="resumen"><div><b>' + h + '</b><span>ejercicios hechos</span></div><div><b>' + (b + m ? Math.round(100 * b / (b + m)) + ' %' : '—') + '</b><span>bien, de los corregidos</span></div></div>' +
-      '<div class="barras">' + l.map(x => '<div class="bar"><div class="bl"><b>' + esc(x.tema) + '</b><span>' + (x.hechos ? x.bien + ' bien · ' + x.mal + ' mal' + (x.hechos > x.bien + x.mal ? ' · ' + (x.hechos - x.bien - x.mal) + ' sin corregir' : '') : 'Sin empezar') + '</span></div>' +
-        '<div class="bt"><i style="width:' + (x.de ? Math.min(100, 100 * x.hechos / x.de) : 0) + '%"></i></div><em>' + x.hechos + (x.de ? '/' + x.de : '') + '</em></div>').join('') + (f ? '<p>Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '.</p>' : '') + '</div>' +
-      (tr.length ? '<div class="caja prog"><b>Lo que tiene que trabajar</b><ul>' + tr.map(x => '<li>' + esc(x.trabajar) + '</li>').join('') + '</ul></div>' : '');
+    const l = p.filter(x => x.asig === a), h = suma(l, 'hechos'), de = suma(l, 'de'), b = suma(l, 'bien'), m = suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
+    const mapas = l.map(x => (x.mapa || '').split('|')).filter(x => x.length === 3), niv = mapas.length === l.length ? NIVELES.map((n, i) => [n, mapas.map(x => x[i]).join('')]) : [];
+    const cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
+    return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2><p class="iS">' + esc(datos.nombre + ' · ' + datos.curso) + (f ? '<br>Corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) : '') + '</p>' +
+      '<div class="iK">' + cifra(h, 'ejercicios hechos' + (de ? ' de ' + de : ''), 'y') + cifra(b + m ? pc(b, b + m) : '—', 'bien, de los corregidos') + cifra(l.filter(x => x.hechos).length + ' de ' + l.length, 'temas empezados') + cifra(m, m === 1 ? 'fallo para repasar' : 'fallos para repasar') + '</div>' +
+      (niv.length ? '<h3>Por dificultad</h3>' + niv.map(q => { const n = q[1].length, o = cuenta(q[1], 'o'), x = cuenta(q[1], 'x'), s = cuenta(q[1], 'n'); return '<div class="iN"><b>' + q[0] + '</b>' + trozos(o, x, s, n) + '<span>' + (o + x + s) + ' de ' + n + '</span></div>'; }).join('') : '') +
+      '<h3>Tema a tema</h3><p class="iS">Cada casilla es un ejercicio.</p><div class="iL"><span><i class="o"></i>Bien</span><span><i class="x"></i>Mal</span><span><i class="n"></i>Hecho, sin corregir</span><span><i></i>Sin hacer</span></div>' +
+      l.map(x => { const g = (x.mapa || '').split('|'), sin = Math.max(0, x.hechos - x.bien - x.mal), c = x.bien + x.mal;
+        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + (x.hechos ? x.hechos + (x.de ? ' de ' + x.de : ' hechos') + (c ? ' · <strong>' + pc(x.bien, c) + ' bien</strong>' : '') : 'Sin empezar') + '</span></div>' +
+          (g.length === 3 ? '<div class="iG">' + g.map((t, i) => '<div><small>' + NIVELES[i] + '</small><div class="iM">' + cas(t) + '</div></div>').join('') + '</div>'
+            : x.de && x.de <= 120 ? '<div class="iM i30">' + cas('o'.repeat(x.bien) + 'x'.repeat(x.mal) + 'n'.repeat(sin) + '.'.repeat(Math.max(0, x.de - x.bien - x.mal - sin))) + '</div>' : x.de ? trozos(x.bien, x.mal, sin, x.de) : '') + '</div>'; }).join('') +
+      (tr.length ? '<h3>Lo que tiene que trabajar</h3>' + tr.map(x => '<div class="iR"><div><b>' + esc(x.tema) + '</b>' + (x.mal ? '<em>' + x.mal + (x.mal === 1 ? ' fallo' : ' fallos') + '</em>' : '') + '</div><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
   }).join('');
 }
 /** Solo informa: avisos, importes, formas de pago y datos de la academia. */
@@ -1278,7 +1321,7 @@ function entrarEjemplo(){
   real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia){ mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.informacion = [{tipo: 'aviso', titulo: 'Navidad.', texto: 'Aquí salen los avisos de la academia.'}, {tipo: 'pago', titulo: 'Transferencia', texto: 'Aquí sale el número de cuenta y el concepto.'}, {tipo: 'pago', titulo: 'Bizum, tarjeta o efectivo', texto: 'Aquí se explica cómo.'}, {tipo: 'academia', titulo: 'Horario', texto: 'Cuándo abre la academia.'}, {tipo: 'opción', titulo: 'Avisos por Telegram', texto: 'Un mensaje cuando entra y otro cuando sale de la academia. Aquí sale el precio.'}];
     datos.documentos = [{que: 'Hoja de matrícula', esta: true}, {que: 'Protección de datos', esta: false}];
     datos.importes = [{mes: 'Diciembre de 2026', concepto: '8 horas', importe: '00,00 €', estado: 'ejemplo'}];
-    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos'], ['Discusión de sistemas', 0, 20, 0, 0, '']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], hasta: iso(mas(-3))})); } sesion(true); empezar();
+    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices', 'oooooooooo|oooox|ooxox'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos', 'ooooooxn..|x....|.....'], ['Discusión de sistemas', 0, 20, 0, 0, '', '..........|.....|.....']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], mapa: x[6], hasta: iso(mas(-3))})); } sesion(true); empezar();
 }
 /* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
