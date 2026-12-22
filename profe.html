@@ -17,6 +17,8 @@
       alumno dijo en la tablet que iba a ver, sus próximos exámenes y lo que Javier le dice.
     · Toca a uno y apunta: qué ha trabajado, cómo se ha portado, cómo ha trabajado, una nota,
       fotos del trabajo y un audio. Va a la pestaña «Seguimiento» y a Drive.
+    · 22 dic 2026: arriba, sus alumnos en barras por hora; debajo «Para hacer ahora» y «Para hacer
+      después». Las mesas salen por su nombre (pestaña «Mesas»).
   No hay ningún dato de alumnos en este archivo: todo llega de la hoja y solo con clave.
   Habla con el MISMO Apps Script que el scanner (la dirección de abajo), por POST.
 -->
@@ -66,6 +68,36 @@
   .javier{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:6px 10px;font-size:15px}
   .hecho{font-size:14px;color:#7fe0b0;font-weight:700}
   .quien{font-size:13px;opacity:.65;font-weight:700}
+
+  /* la tarde en barras, «ahora» y «después» (22 dic 2026) */
+  .caja{background:rgba(255,255,255,.07);border-radius:18px;padding:14px 16px;margin-bottom:16px}
+  .caja h2{font-size:19px;margin-bottom:10px}
+  .caja.ya{background:rgba(233,169,58,.16);border:2px solid rgba(233,169,58,.55)}
+  .caja.ya h2{font-size:24px}
+  .fr{display:grid;grid-template-columns:230px 1fr;gap:4px 16px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);cursor:pointer}
+  .fr.horas{border:0;padding:0 0 4px;cursor:default;font-size:13px;font-weight:700;opacity:.7;font-variant-numeric:tabular-nums}
+  .fr .qn b{display:block;font-size:18px;line-height:1.2}
+  .fr .qn span{display:block;font-size:14px;opacity:.75;line-height:1.3}
+  .fr .qn em{font-style:normal;font-size:14px;font-weight:700}
+  .fr .qn em.am{color:#ffd58a}
+  .pista{position:relative;height:28px}
+  .fr.horas .pista{height:18px}
+  .pista u{position:absolute;top:0;text-decoration:none;transform:translateX(-50%)}
+  .pista u:first-child{transform:none} .pista u.fin{transform:translateX(-100%)}
+  .pista s{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.16)}
+  .pista i{position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff}
+  .pista b{position:absolute;top:3px;bottom:3px;min-width:8px;border-radius:7px;background:rgba(255,255,255,.26)}
+  .pista b.esta{background:#2e9e6a} .pista b.sale{background:#E9A93A}
+  .pista b.duda{background:#0F3A4D;border:2px solid #E9A93A} .pista b.fue{background:none;border:2px solid rgba(255,255,255,.3)}
+  .lu{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.35}
+  .lu time{font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+  @media (max-width:640px){
+    .fr{grid-template-columns:1fr}
+    .fr.horas>:first-child{display:none}
+    .fr .qn{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:baseline}
+    .fr .qn span{grid-column:1/-1;grid-row:2}
+    .cab{flex-wrap:wrap} .cab h1{flex:1 1 100%}
+  }
 
   /* ficha */
   .bloque{background:rgba(255,255,255,.07);border-radius:18px;padding:14px;margin-bottom:14px}
@@ -430,8 +462,8 @@ function tarjeta(a, i, grupo){
             : '⚪ Aún no ha llegado' + (a.espera ? ' · le esperamos a las ' + esc(a.espera) + (a.prevista ? ' hasta las ' + esc(a.prevista) : '') : '');
   const exs = (a.examenes || []).map(e => '📅 ' + esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' · <b>' + diasA(e.fecha) + '</b>').join('<br>');
   return '<div class="al ' + a.estado + '" data-g="' + grupo + '" data-i="' + i + '">' +
-    '<div class="fila"><b>' + esc(a.nombre) + '</b>' + (a.estado === 'fuera' ? (a.mesa ? '<span class="mesa">Mesa ' + a.mesa + '</span>' : '')
-       : '<span class="mesa toca' + (a.mesa ? '' : ' sin') + '" data-m="1">' + (a.mesa ? 'Mesa ' + a.mesa : 'Sin mesa') + '</span>') + '</div>' +
+    '<div class="fila"><b>' + esc(a.nombre) + '</b>' + (a.estado === 'fuera' ? (a.mesa ? '<span class="mesa">' + esc(mesaTxt(a.mesa)) + '</span>' : '')
+       : '<span class="mesa toca' + (a.mesa ? '' : ' sin') + '" data-m="1">' + (a.mesa ? esc(mesaTxt(a.mesa)) : 'Sin mesa') + '</span>') + '</div>' +
     (datos.todos && a.profe ? '<div class="quien">Con ' + esc(a.profe) + '</div>' : '') +
     '<div class="est">' + est + '</div>' +
     (a.estado === 'dentro' && a.prevista ? '<div class="crono" data-ent="' + esc(a.entrada) + '" data-fin="' + esc(a.prevista) + '">' +
@@ -454,7 +486,7 @@ function quitados(){ try { const q = JSON.parse(localStorage.getItem('avisosQuit
 function quitar(k){ const q = quitados(); q.k[k] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); pintarHoy(); }
 function avisos(){
   const out = [], q = quitados().k, ahora = ahoraMin();
-  datos.alumnos.forEach((a, i) => {
+  mios().forEach((a, i) => {
     const n = a.nombre.split(' ')[0];
     if (a.estado === 'dentro' && a.prevista && ahora >= minutos(a.prevista) && !q['sal' + a.id]){
       // Javier: primero «se fue a su hora / más tarde / se va ahora / sigue»; si elige «más tarde» o
@@ -485,21 +517,86 @@ function avisos(){
     if (a.estado === 'dentro' && !(a.examenes || []).length && !q['sinex' + a.id])
       out.push({k: 'sinex' + a.id, tipo: '', i: i, q: '🗓️ ¿Sabes cuándo tiene ' + esc(n) + ' los exámenes?<small>Faltan las fechas concretas. Pregúntaselo y apúntalas aquí.</small>',
                 bs: [['📅 Apuntar un examen', 'examen'], ['Se lo pregunto luego', 'x'], ['No tiene exámenes cerca', 'x']]});
-    if (a.estado === 'dentro' && !a.hechos && ahora - minutos(a.entrada) >= 30 && !q['foto' + a.id])
+    if (a.estado === 'dentro' && !a.hechos && ahora - minutos(a.entrada) >= 30 && (!a.prevista || ahora < minutos(a.prevista) - SE_VA) && !q['foto' + a.id])
       out.push({k: 'foto' + a.id, tipo: '', i: i, q: '📷 Haz una foto del cuaderno de ' + esc(n) + '.<small>Lleva ' + lleva(a.entrada) + ' y aún no tiene seguimiento hoy.</small>', bs: [['Abrir su ficha', 'ficha']]});
   });
+  // quien se va en 10 minutos: despedirle y foto de lo último que ha hecho
+  mios().forEach((a, i) => {
+    if (a.estado !== 'dentro' || !a.prevista || q['adios' + a.id]) return;
+    const m = minutos(a.prevista) - ahora;
+    if (m > 0 && m <= SE_VA) out.unshift({k: 'adios' + a.id, tipo: '', i: i, q: '👋 ' + esc(corto(a)) + ' se va a las ' + esc(a.prevista) +
+      '.<small>Despídele, foto del último ejercicio y que fiche la salida.</small>', bs: [['📷 Foto y seguimiento', 'ficha']]});
+  });
+  // los que tenían que estar ya y no han fichado: una sola línea para todos
+  const sin = datos.alumnos.filter(a => sinFichar(a) && !q['nofi' + a.id]);
+  if (sin.length) out.unshift({k: 'nofi', tipo: 'pregunta', i: -1, ids: sin.map(a => a.id),
+    q: '✋ ' + (sin.length > 1 ? 'Estos ' + sin.length + ' no han fichado: ' : 'No ha fichado: ') + sin.map(a => esc(corto(a)) + ' (' + esc(a.espera) + ')').join(', ') +
+       '.<small>Si ' + (sin.length > 1 ? 'están' : 'está') + ' en el aula, que pase' + (sin.length > 1 ? 'n' : '') + ' por la tablet.</small>', bs: [['Visto', 'nofi']]});
   // primero las preguntas de salida
   return out.sort((x, y) => (y.tipo === 'pregunta') - (x.tipo === 'pregunta'));
+}
+/* ───────── la tarde en barras (22 dic 2026) ─────────
+   Javier: «como el tablero, en barritas horizontales, pero solo con sus alumnos». Cada profe ve los
+   suyos; quien «ve todo», también los demás que están dentro. Al tocar una fila se abre su ficha. */
+const SE_VA = 10, SIN_FICHAR = 5;
+/* De quién le salen avisos: los suyos; a quien «ve todo», también los que están dentro sin reparto. */
+function mios(){ return datos.todos ? datos.alumnos.concat(datos.otros) : datos.alumnos; }
+function sinFichar(a){ return a.estado === 'falta' && !!a.espera && ahoraMin() >= minutos(a.espera) + SIN_FICHAR; }
+function htmlFranja(){
+  const ahora = ahoraMin();
+  const l = datos.alumnos.map((a, i) => [a, 'a', i]).concat(datos.todos ? datos.otros.map((a, i) => [a, 'o', i]) : [])
+    .filter(x => x[0].entrada || x[0].espera).map(x => {
+      const a = x[0], ini = minutos(a.entrada || a.espera);
+      let fin = a.estado === 'fuera' && a.salida ? minutos(a.salida) : a.prevista ? minutos(a.prevista) : ini + 60;
+      if (a.estado === 'dentro' && !a.prevista) fin = Math.max(fin, ahora);
+      let c, tx, am = '';
+      if (a.estado === 'fuera'){ c = 'fue'; tx = 'Se fue a las ' + a.salida; }
+      else if (a.estado === 'dentro'){
+        if (!a.prevista){ c = 'esta'; tx = 'Desde las ' + a.entrada; }
+        else if (ahora >= fin){ c = 'duda'; tx = '¿Sigue?'; am = 'am'; }
+        else if (ahora >= fin - SE_VA){ c = 'sale'; tx = 'Se va a las ' + a.prevista; am = 'am'; }
+        else { c = 'esta'; tx = 'Sale a las ' + a.prevista; }
+      }
+      else if (sinFichar(a)){ c = 'duda'; tx = 'No ha fichado'; am = 'am'; }
+      else { c = 'espera'; tx = 'Llega a las ' + a.espera; }
+      return {a: a, g: x[1], i: x[2], ini: ini, fin: Math.max(fin, ini + 10), c: c, tx: tx, am: am};
+    }).sort((x, y) => x.ini - y.ini);
+  if (!l.length) return '';
+  const de = Math.floor(Math.min.apply(null, l.map(x => x.ini)) / 60) * 60;
+  const a_ = Math.max(de + 120, Math.ceil(Math.max.apply(null, l.map(x => x.fin)) / 60) * 60);
+  const pc = m => ((m - de) / (a_ - de) * 100).toFixed(2) + '%', paso = a_ - de > 360 ? 120 : 60;
+  let hs = '', rs = '';
+  for (let m = de; m <= a_; m += paso){ hs += '<u' + (m === a_ ? ' class="fin"' : '') + ' style="left:' + pc(m) + '">' + hmDe(m) + '</u>'; rs += '<s style="left:' + pc(m) + '"></s>'; }
+  const raya = ahora >= de && ahora <= a_ ? '<i style="left:' + pc(ahora) + '"></i>' : '';
+  return '<div class="caja"><h2>' + (datos.todos ? 'Hoy' : 'Tus alumnos de hoy') + '</h2><div class="fr horas"><span></span><div class="pista">' + hs + '</div></div>' +
+    l.map(x => '<div class="fr" data-g="' + x.g + '" data-i="' + x.i + '"><div class="qn"><b>' + esc(corto(x.a)) + '</b><span>' +
+      esc([x.a.mesa ? mesaTxt(x.a.mesa) : '', x.a.dice || ''].filter(Boolean).join(' · ')) + '</span><em class="' + x.am + '">' + esc(x.tx) + '</em></div>' +
+      '<div class="pista">' + rs + raya + '<b class="' + x.c + '" style="left:' + pc(x.ini) + ';width:calc(' + pc(x.fin) + ' - ' + pc(x.ini) + ')"></b></div></div>').join('') + '</div>';
+}
+/* Lo que tocará más tarde: sube solo a «Para hacer ahora» cuando llega su hora. */
+function htmlDespues(){
+  const ahora = ahoraMin(), l = [];
+  mios().forEach(a => {
+    if (a.estado === 'falta' && a.espera && !sinFichar(a))
+      l.push([minutos(a.espera), a, 'Llega.' + (a.dice ? ' Viene a ver ' + a.dice + '.' : '') + ((a.examenes || []).length ? '' : ' Pregúntale qué exámenes tiene.')]);
+    if (a.estado !== 'dentro') return;
+    const foto = minutos(a.entrada) + 30;
+    if (!a.hechos && foto > ahora && (!a.prevista || foto < minutos(a.prevista) - SE_VA)) l.push([foto, a, 'Foto del cuaderno.']);
+    if (a.prevista && minutos(a.prevista) - SE_VA > ahora) l.push([minutos(a.prevista) - SE_VA, a, 'Se va a las ' + a.prevista + ': despídele y foto del último ejercicio.']);
+  });
+  if (!l.length) return '';
+  return '<div class="caja"><h2>Para hacer después</h2>' + l.sort((x, y) => x[0] - y[0]).map(x =>
+    '<div class="lu"><time>' + hmDe(x[0]) + '</time><div><b>' + esc(corto(x[1])) + '</b><br>' + esc(x[2]) + '</div></div>').join('') + '</div>';
 }
 function htmlAvisos(){
   const l = avisos();
   (datos.urgentes || []).slice().reverse().forEach(u => l.unshift({k: 'urg' + u.fila, tipo: 'urgente', i: -1, fila: u.fila,
     q: '🚨 ' + esc(u.profe) + (u.alumno ? ' · ' + esc(u.alumno) : '') + ' (' + esc(u.hora) + ')<small>' + esc(u.que) + '</small>', bs: [['Visto', 'visto']]}));
-  if (!l.length) return '';
-  return '<div class="tanda">Para ti</div><div class="avs">' + l.map(v =>
+  if (!l.length) return mios().length ? '<div class="caja ya"><h2>Para hacer ahora</h2>Nada pendiente ahora mismo.</div>' : '';
+  return '<div class="caja ya"><h2>Para hacer ahora</h2><div class="avs">' + l.map(v =>
     '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div><div class="bs">' +
     (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
-    '<button class="x" data-a="x">✕</button></div></div>').join('') + '</div>';
+    (v.k === 'nofi' ? '' : '<button class="x" data-a="x" aria-label="Quitar">✕</button>') + '</div></div>').join('') + '</div></div>';
 }
 /* El profe apunta un examen del alumno (asignatura + día). Va a la pestaña «Exámenes», como los de la tablet. */
 function apuntarExamen(a, k){
@@ -517,16 +614,18 @@ function apuntarExamen(a, k){
          const r = await api({accion:'examen', id: a.id, asig: asig, fecha: fecha, tema: tema});
          if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
          a.examenes = r.examenes || a.examenes; toast('✔ Examen apuntado: ' + asig + ' · ' + fecha.split('-').reverse().join('/'));
-         pintarHoy();
+         pintarHoy(); if (ficha && actual === a) pintarContexto(a);
        } catch(e){ toast('Sin conexión: no se ha guardado.', true); }
      }, true], ['Cancelar', null]]);
 }
 async function responderAviso(el, accion){
-  const a = datos.alumnos[+el.dataset.i], k = el.dataset.k;
+  const a = mios()[+el.dataset.i], k = el.dataset.k;
   if (accion === 'visto'){
     datos.urgentes = (datos.urgentes || []).filter(u => String(u.fila) !== el.dataset.fila); pintarHoy();
     api({accion:'urgenteVisto', fila: el.dataset.fila}).catch(() => {}); return;
   }
+  if (accion === 'nofi'){ const q = quitados(); datos.alumnos.filter(sinFichar).forEach(x => q.k['nofi' + x.id] = 1);
+    guardaLocal('avisosQuitados', JSON.stringify(q)); pintarHoy(); return; }
   if (accion === 'x') return quitar(k);
   if (accion.indexOf('abrir:') === 0){ abiertoSal[k] = accion.slice(6); pintarHoy(); return; }
   if (accion === 'ficha') return abrirFicha(a);
@@ -545,13 +644,14 @@ async function responderAviso(el, accion){
 
 function pintarHoy(){
   $('#hola').innerHTML = 'Hola, ' + esc(datos.profe) + '<small>' + esc(fechaBonita(datos.fecha)) + ' · ' + esc(datos.hora) + '</small>';
-  let h = htmlAvisos() + '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
+  let h = htmlFranja() + htmlAvisos() + htmlDespues() + '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
   h += datos.alumnos.length ? '<div class="als">' + datos.alumnos.map((a, i) => tarjeta(a, i, 'a')).join('') + '</div>'
                             : '<div class="vacio">Hoy no tienes alumnos asignados en el reparto.</div>';
   if (datos.otros.length)
     h += '<div class="tanda">Otros que están dentro</div><div class="als">' + datos.otros.map((a, i) => tarjeta(a, i, 'o')).join('') + '</div>';
   $('#lista').innerHTML = h;
   relojes();
+  $('#lista').querySelectorAll('.fr[data-g]').forEach(el => el.onclick = () => abrirFicha((el.dataset.g === 'a' ? datos.alumnos : datos.otros)[+el.dataset.i]));
   $('#lista').querySelectorAll('.av button[data-a]').forEach(b => b.onclick = () => responderAviso(b.closest('.av'), b.dataset.a));
   $('#lista').querySelectorAll('.al').forEach(el => el.onclick = e => {
     const a = (el.dataset.g === 'a' ? datos.alumnos : datos.otros)[+el.dataset.i];
@@ -583,6 +683,8 @@ function enMesa(n){ return todos().find(a => a.estado === 'dentro' && a.mesa ===
    arrastrado ahí) sale en esa silla en gris: «reservada». Si llega otro y se sienta, manda el que está. */
 function reservada(n){ return datos.alumnos.concat(datos.otros).find(a => a.estado === 'falta' && a.mesa === n); }
 function corto(a){ const p = String(a.nombre).split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); }
+/* La mesa por su personaje (pestaña «Mesas»): el número no le dice nada a nadie. */
+function mesaTxt(n){ const m = ((datos && datos.mesas) || []).find(x => +x[0] === +n); return m && m[1] ? m[1] : 'Mesa ' + n; }
 function esMio(a){ return datos.alumnos.indexOf(a) >= 0; }
 
 function abrirAula(id){
@@ -596,7 +698,7 @@ function chipAula(a, dentroPlano){
                           '<span class="h">' + esc(a.prevista || '') + '</span></div>';
   return '<div class="' + cls + '" data-id="' + esc(a.id) + '">' + esc(a.nombre) +
          '<small>' + (a.estado === 'dentro' ? 'desde ' + esc(a.entrada) : (a.espera ? 'a las ' + esc(a.espera) : 'sin hora')) +
-         (a.mesa && a.estado !== 'dentro' ? ' · mesa ' + a.mesa : '') + '</small></div>';
+         (a.mesa && a.estado !== 'dentro' ? ' · ' + esc(mesaTxt(a.mesa)) : '') + '</small></div>';
 }
 function pintarAula(){
   const nombres = {}; (datos.mesas || []).forEach(m => nombres[m[0]] = m[1]);
@@ -662,7 +764,7 @@ $('#pAula').addEventListener('click', e => {
   }
   if (silla && selAula){ moverA(selAula, +silla.dataset.n); return; }
 });
-$('#aVolver').onclick = () => { selAula = null; if (vueltaAula === 'pFicha' && actual) $('#fNombre').textContent = actual.nombre + (actual.mesa ? ' · Mesa ' + actual.mesa : ''); ver(vueltaAula); if (vueltaAula === 'pHoy') pintarHoy(); };
+$('#aVolver').onclick = () => { selAula = null; if (vueltaAula === 'pFicha' && actual) $('#fNombre').textContent = actual.nombre + (actual.mesa ? ' · ' + mesaTxt(actual.mesa) : ''); ver(vueltaAula); if (vueltaAula === 'pHoy') pintarHoy(); };
 
 function preguntar(html, botones){
   const p = $('#pregunta');
@@ -675,15 +777,15 @@ function moverA(id, n, cambiar){
   if (a.mesa === n && a.estado === 'dentro'){ selAula = null; pintarAula(); return; }
   const otro = enMesa(n);
   if (otro && otro.id !== a.id && !cambiar){
-    if (a.estado !== 'dentro'){ toast('La mesa ' + n + ' la tiene ' + otro.nombre + '. Elige otra.', true); return; }
-    preguntar('La mesa ' + n + ' la tiene <b>' + esc(otro.nombre) + '</b>.', [['Intercambiar', () => moverA(id, n, true), true], ['Cancelar', null]]);
+    if (a.estado !== 'dentro'){ toast('La mesa ' + mesaTxt(n) + ' la tiene ' + otro.nombre + '. Elige otra.', true); return; }
+    preguntar('La mesa ' + esc(mesaTxt(n)) + ' la tiene <b>' + esc(otro.nombre) + '</b>.', [['Intercambiar', () => moverA(id, n, true), true], ['Cancelar', null]]);
     return;
   }
   const antes = a.mesa;
   if (otro && otro.id !== a.id) otro.mesa = antes;
   a.mesa = n; selAula = null; pintarAula();
   api({accion:'mesa', id: a.id, n: n, cambiar: cambiar ? 1 : 0}).then(r => {
-    if (r.ok){ toast('✔ ' + corto(a) + ' → mesa ' + n + (otro && cambiar ? ' · ' + corto(otro) + ' → mesa ' + antes : '')); return; }
+    if (r.ok){ toast('✔ ' + corto(a) + ' → ' + mesaTxt(n) + (otro && cambiar ? ' · ' + corto(otro) + ' → ' + mesaTxt(antes) : '')); return; }
     if (r.clave) return salir();
     a.mesa = antes; if (otro && cambiar) otro.mesa = n; pintarAula(); toast(r.error || 'No se ha cambiado.', true);
     cargarHoy(true);
@@ -701,8 +803,8 @@ function abrirFicha(a){
     ficha.asig[as] = 1;
     (p[1] || '').split(',').map(x => x.trim()).filter(Boolean).forEach(t => ficha.temas[as + '|' + t] = 1);
   });
-  $('#fNombre').textContent = a.nombre + (a.curso ? ' · ' + a.curso : '') + (a.mesa ? ' · Mesa ' + a.mesa : '');
-  $('#fContexto').innerHTML = (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
+  $('#fNombre').textContent = a.nombre + (a.curso ? ' · ' + a.curso : '') + (a.mesa ? ' · ' + mesaTxt(a.mesa) : '');
+  pintarContexto(a);
   $('#fNota').value = ''; $('#fNota').hidden = true; $('#fEscribir').hidden = false;
   $('#fMas').hidden = true; $('#fMasBtn').hidden = false;
   $('#fSensacion').innerHTML = Array.from({length: 11}, (_, i) => '<button data-s="' + i + '">' + i + '</button>').join('');
@@ -710,6 +812,14 @@ function abrirFicha(a){
   document.querySelectorAll('.caras button').forEach(b => b.classList.remove('on'));
   pintarAsig(); pintarFotos(); pintarAudio();
   ver('pFicha');
+}
+/* Lo que hay que saber del alumno: a qué viene, sus exámenes y lo que dice Javier. */
+function pintarContexto(a){
+  const exs = (a.examenes || []).map(e => esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' · <b>' + diasA(e.fecha) + '</b>').join('<br>');
+  $('#fContexto').innerHTML = '<div class="bloque" style="font-size:17px;line-height:1.45">' + (a.dice ? '<div>📖 Viene a ver: <b>' + esc(a.dice) + '</b></div>' : '') +
+    '<div>📅 ' + (exs || 'Sin exámenes apuntados. Pregúntale.') + '</div>' +
+    '<button class="sec" id="fExamen" style="margin-top:10px;padding:10px 16px;font-size:16px">＋ Apuntar un examen</button></div>' + (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
+  $('#fExamen').onclick = () => apuntarExamen(a);
 }
 function pintarAsig(){
   $('#fAsig').innerHTML = ASIGNATURAS.map(a => '<button data-a="' + a + '"' + (ficha.asig[a] ? ' class="on"' : '') + '>' + a + '</button>').join('');
@@ -820,6 +930,7 @@ async function guardar(){
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
     toast('✔ Guardado: ' + actual.nombre);
     actual.hechos = (actual.hechos || 0) + 1;
+    if (p.fotos.length && actual.prevista && minutos(actual.prevista) - ahoraMin() <= SE_VA){ const q = quitados(); q.k['adios' + actual.id] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); }
     if (ficha.audio) URL.revokeObjectURL(ficha.audio.url);
     ficha = null; pintarHoy(); ver('pHoy');
     cargarHoy(true);
