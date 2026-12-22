@@ -248,6 +248,7 @@
     });
   }
   document.querySelectorAll(".logo-mark").forEach(bindLogo);
+  window.animaLogo = playLogo;
 
   /* ---------- scroll reveals, in the pacing of a quiet editorial site ---------- */
   function splitWords(el) {
