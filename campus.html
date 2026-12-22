@@ -180,6 +180,7 @@
   .fam .zonas,.fam .soloAl,.fam #calVarias,.fam #lRes,.fam #calAcc,.fam .tg{display:none!important}
   .fam .dudas{grid-template-columns:1fr}
   .debC .falta{display:inline;font-size:14px;color:#f2a83b}
+  #fmAva .bar{grid-template-columns:118px 1fr 54px}
   .fmAviso{font-size:15px;line-height:1.4}
   .fmP{border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px;font-size:15px}
   .fmP b{display:block}
@@ -331,6 +332,7 @@
   <!-- Familia: informa y pide papeles -->
   <div id="zFamilia" hidden>
     <div id="fmProx" style="margin-top:14px"></div>
+    <div id="fmAva"></div>
     <div class="tanda"><span>Deberes</span></div>
     <div id="fmDeb"></div>
     <div class="tanda"><span>Pedir a la academia</span></div>
@@ -640,6 +642,7 @@ function pintaFamilia(){
   const sig = proximaClase(), nv = sig && mio.novoy[sig], ve = (datos.programa || []).filter(x => x.fecha === sig && !x.visto);
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
     (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : ve.length ? '<ul>' + ve.map(x => '<li>' + (x.asig ? '<b>' + esc(x.asig) + ':</b> ' : '') + esc(x.que) + '</li>').join('') + '</ul>' : '') + '</div>' : '<div class="vacio">Ahora mismo no tiene ninguna clase puesta.</div>';
+  pintaAvance();
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS);
   $('#fmDeb').innerHTML = (deb.map(d => { const ya = loMandado(d.que), tarde = !ya && d.para && diasA(d.para) < 0;
     return '<div class="debC"><span class="txt"><b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + (ya ? '' : (d.para ? ' · ' : '') + (tarde ? '<b class="falta">Sin mandar</b>' : 'Aún no lo ha mandado')) + '</span></span>' + ya + '</div>'; }).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + '</div>' : '');
@@ -648,6 +651,18 @@ function pintaFamilia(){
   $('#fmPedidos').innerHTML = peticiones.filter(p => p.tipo === 'pdf' || p.tipo === 'factura').slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + (p.tipo === 'pdf' ? 'PDF de las clases' : 'Factura') + ' · ' + esc(p.detalle) + '</b>' +
     (p.estado === 'si' ? '✔ Enviado por WhatsApp' : p.estado === 'no' ? 'No ha podido ser' : '⏳ Pedido. Lo estamos preparando') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
   pintaFicha(); pintaCal();
+}
+/** Cómo va: por asignatura, lo hecho y lo corregido de cada tema, y qué tiene que trabajar. */
+function pintaAvance(){
+  const p = datos.progreso || [], suma = (l, k) => l.reduce((s, x) => s + x[k], 0);
+  $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i).map(a => {
+    const l = p.filter(x => x.asig === a), h = suma(l, 'hechos'), b = suma(l, 'bien'), m = suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
+    return '<div class="tanda"><span>Cómo va' + (a ? ' · ' + esc(a) : '') + '</span></div>' +
+      '<div class="resumen"><div><b>' + h + '</b><span>ejercicios hechos</span></div><div><b>' + (b + m ? Math.round(100 * b / (b + m)) + ' %' : '—') + '</b><span>bien, de los corregidos</span></div></div>' +
+      '<div class="barras">' + l.map(x => '<div class="bar"><div class="bl"><b>' + esc(x.tema) + '</b><span>' + (x.hechos ? x.bien + ' bien · ' + x.mal + ' mal' + (x.hechos > x.bien + x.mal ? ' · ' + (x.hechos - x.bien - x.mal) + ' sin corregir' : '') : 'Sin empezar') + '</span></div>' +
+        '<div class="bt"><i style="width:' + (x.de ? Math.min(100, 100 * x.hechos / x.de) : 0) + '%"></i></div><em>' + x.hechos + (x.de ? '/' + x.de : '') + '</em></div>').join('') + (f ? '<p>Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '.</p>' : '') + '</div>' +
+      (tr.length ? '<div class="caja prog"><b>Lo que tiene que trabajar</b><ul>' + tr.map(x => '<li>' + esc(x.trabajar) + '</li>').join('') + '</ul></div>' : '');
+  }).join('');
 }
 function pidePapel(que){
   const h = hoy(), l = []; for (let y = h.getFullYear(), m = h.getMonth(); y * 12 + m >= 2026 * 12 + 8 && l.length < 12; m ? m-- : (m = 11, y--)) l.push([y + '-' + String(m + 1).padStart(2, '0'), MESES_L[m] + ' de ' + y]);
@@ -1228,7 +1243,7 @@ function empezar(){
   pintar(); if (familia){ Object.keys(ZONAS).forEach(k => $('#' + ZONAS[k]).classList.toggle('on', k === 'clases')); } else verZona(zonaGuardada()); ver('pCampus');
 }
 function entrarEjemplo(){
-  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia) mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; sesion(true); empezar();
+  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia) mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos'], ['Discusión de sistemas', 0, 20, 0, 0, '']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], hasta: iso(mas(-3))})); sesion(true); empezar();
 }
 /* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
@@ -1245,7 +1260,7 @@ async function entrarClave(c){
   real = true; familia = !!r.familia; guardaClave(c); sesion(false); $('#clave').value = '';
   cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio();
   if (familia){
-    datos = Object.assign({}, r.alumno, {clases: r.clases, examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
+    datos = Object.assign({}, r.alumno, {clases: r.clases, examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
     version = r.version; fichaEnHoja = false; ponPeticiones(r.delAlumno); peticiones = r.peticiones; mio.entregas = r.entregas || []; return empezar();
   }
   const asigs = r.examenes.concat(r.programa).map(x => x.asig).filter((a, i, l) => a && l.indexOf(a) === i);
