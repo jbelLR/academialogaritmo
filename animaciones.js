@@ -44,12 +44,16 @@
     })(t0);
   };
 
-  /* ---------- logo: the mark is drawn as a technical construction ---------- */
+  /* ---------- logo: one curve unfolds through logarithmic forms, then the mark ---------- */
   var CX = 874, CY = 133.5, LA = 539.1533290846429, LB = -0.31;
   var T_IN = 8.73058406949642, T_OUT = -0.12237672170707943;
-  var NS = 280;
+  var FCX = 1046.5, FCY = 242;
+  var NS = 220;
   var FRAME = { x: 662.5, y: 3.5, w: 769, h: 478 };
   var NSURI = "http://www.w3.org/2000/svg";
+  var A_LIFT = 18;
+  var A_NOD = -2.6;
+  var easeSettle = bezier(0.18, 0.72, 0.22, 1);
 
   function clamp01(t) { return t < 0 ? 0 : t > 1 ? 1 : t; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -72,24 +76,11 @@
   var easeDraw = bezier(0.45, 0.02, 0.18, 1);
   var easeOut = bezier(0.22, 1, 0.36, 1);
   var easeInOut = bezier(0.65, 0, 0.35, 1);
+  var easeMorph = bezier(0.55, 0.02, 0.2, 1);
   function span(t, a, b) { return clamp01((t - a) / (b - a)); }
-
-  function logPoint(th, b) {
-    var r = LA * Math.exp((b == null ? LB : b) * th);
-    return [CX + r * Math.cos(th), CY + r * Math.sin(th)];
+  function gate(u, center, width) {
+    return Math.max(0, 1 - Math.abs(u - center) / width);
   }
-  function spiralPath(b, t0, t1) {
-    var d = "", i, th, p;
-    t0 = t0 == null ? T_IN : t0;
-    t1 = t1 == null ? T_OUT : t1;
-    for (i = 0; i <= NS; i++) {
-      th = t0 + (t1 - t0) * (i / NS);
-      p = logPoint(th, b);
-      d += (i ? "L" : "M") + p[0].toFixed(2) + " " + p[1].toFixed(2);
-    }
-    return d;
-  }
-  var HOME_D = spiralPath(LB);
 
   function svgEl(name, attrs) {
     var n = document.createElementNS(NSURI, name), k;
@@ -97,41 +88,90 @@
     return n;
   }
 
-  /* Prefer the original logo path so the drawn mark resolves onto the same curve. */
-  function originalCurve() {
-    var node = document.querySelector("#logoSpiralStatic path");
-    var d = node && node.getAttribute("d");
-    return d || HOME_D;
+  function logPts(cx, cy, a, b, rot, t0, t1) {
+    var pts = new Array(NS + 1), i, th, r;
+    for (i = 0; i <= NS; i++) {
+      th = t0 + (t1 - t0) * (i / NS);
+      r = a * Math.exp(b * th);
+      pts[i] = [cx + r * Math.cos(th + rot), cy + r * Math.sin(th + rot)];
+    }
+    return pts;
+  }
+  function fermatPts(cx, cy, k, rot, tmax) {
+    var pts = new Array(NS + 1), i, th, r;
+    for (i = 0; i <= NS; i++) {
+      th = 0.35 + (tmax - 0.35) * (i / NS);
+      r = k * Math.sqrt(th);
+      pts[i] = [cx + r * Math.cos(th + rot), cy + r * Math.sin(th + rot)];
+    }
+    return pts;
+  }
+  function mixPts(A, B, t) {
+    var o = new Array(A.length), i;
+    for (i = 0; i < A.length; i++) o[i] = [lerp(A[i][0], B[i][0], t), lerp(A[i][1], B[i][1], t)];
+    return o;
+  }
+  function dOf(pts, frac) {
+    var m = Math.max(2, Math.round((pts.length - 1) * frac) + 1);
+    var d = "M" + pts[0][0].toFixed(2) + " " + pts[0][1].toFixed(2), i;
+    for (i = 1; i < m; i++) d += "L" + pts[i][0].toFixed(2) + " " + pts[i][1].toFixed(2);
+    return d;
+  }
+  function parsePoly(d) {
+    var pts = [], re = /[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, m;
+    while ((m = re.exec(d))) pts.push([+m[1], +m[2]]);
+    return pts;
+  }
+  function resample(pts, n) {
+    if (!pts.length) return pts;
+    if (pts.length === n) return pts;
+    var out = new Array(n), i, x, i0, i1, f;
+    for (i = 0; i < n; i++) {
+      x = (pts.length - 1) * (i / (n - 1));
+      i0 = Math.floor(x);
+      i1 = Math.min(pts.length - 1, i0 + 1);
+      f = x - i0;
+      out[i] = [lerp(pts[i0][0], pts[i1][0], f), lerp(pts[i0][1], pts[i1][1], f)];
+    }
+    return out;
   }
 
-  /* Layout marks: golden cut of the frame, pole of the spiral, and a pencil of the true curve. */
-  function construction(curve) {
-    var x = FRAME.x, y = FRAME.y, h = FRAME.h;
-    var xCut = x + h;
-    var g = svgEl("g", { "class": "logo-construct", fill: "none", "stroke-linecap": "round" });
-    g.appendChild(svgEl("line", {
-      x1: xCut, y1: y + 14, x2: xCut, y2: y + h - 14,
-      stroke: "#f0c56a", "stroke-width": "1.15", "vector-effect": "non-scaling-stroke",
-      opacity: "0", "data-role": "cut"
-    }));
-    var tick = 26;
-    g.appendChild(svgEl("line", {
-      x1: CX - tick, y1: CY, x2: CX + tick, y2: CY,
-      stroke: "#f0c56a", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke",
-      opacity: "0", "data-role": "tick"
-    }));
-    g.appendChild(svgEl("line", {
-      x1: CX, y1: CY - tick, x2: CX, y2: CY + tick,
-      stroke: "#f0c56a", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke",
-      opacity: "0", "data-role": "tick"
-    }));
-    var pencil = svgEl("path", {
-      d: curve || originalCurve(), fill: "none", stroke: "#f3d7a4",
-      "stroke-width": "4.4", "stroke-linecap": "round", "stroke-linejoin": "round",
-      opacity: "0", "data-role": "pencil"
-    });
-    g.appendChild(pencil);
-    return g;
+  function originalCurve() {
+    var node = document.querySelector("#logoSpiralStatic path");
+    return (node && node.getAttribute("d")) || "";
+  }
+  function logoPts() {
+    var parsed = parsePoly(originalCurve());
+    if (parsed.length >= 2) return resample(parsed, NS + 1);
+    return logPts(CX, CY, LA, LB, 0, T_IN, T_OUT);
+  }
+
+  var OPEN = logPts(FCX, FCY, 22, 0.205, -0.9, 0.28, 10.2);
+  var NAUT = logPts(FCX, FCY, 12.2, 0.168, -0.32, 0.38, 13.4);
+  var SUN = fermatPts(FCX, FCY, 32, -0.5, 16.8);
+  var GAL = logPts(FCX, FCY, 24, 0.255, 0.32, 0.2, 7.55);
+  var GAL2 = logPts(FCX, FCY, 24, 0.255, 0.32 + Math.PI, 0.2, 7.55);
+  var HUR = logPts(FCX, FCY, 16, 0.33, 1.12, 0.18, 6.55);
+
+  function formAt(u, home) {
+    var stops = [
+      [0.00, OPEN], [0.17, OPEN],
+      [0.27, NAUT], [0.37, NAUT],
+      [0.46, SUN], [0.56, SUN],
+      [0.64, GAL], [0.74, GAL],
+      [0.81, HUR], [0.87, HUR],
+      [0.935, home], [1, home]
+    ];
+    var i, spanU, e;
+    for (i = 0; i < stops.length - 1; i++) {
+      if (u <= stops[i + 1][0] || i === stops.length - 2) {
+        spanU = stops[i + 1][0] - stops[i][0];
+        e = spanU ? easeMorph(span(u, stops[i][0], stops[i + 1][0])) : 0;
+        if (stops[i][1] === stops[i + 1][1]) return stops[i][1];
+        return mixPts(stops[i][1], stops[i + 1][1], e);
+      }
+    }
+    return home;
   }
 
   function restFrame(frameEl) {
@@ -141,13 +181,109 @@
     frameEl.style.filter = "";
   }
 
-  /* Swap the drawn scene for the real static mark, still inside the hold. */
+  function splitLoga(d) {
+    var cut = d.lastIndexOf("M");
+    if (cut <= 0) return null;
+    return { stem: d.slice(0, cut), base: d.slice(cut) };
+  }
+
+  function glyph(d, fill, shadow) {
+    var outer = svgEl("g", shadow ? { transform: "translate(12 13)" } : {});
+    var inner = svgEl("g", { transform: "translate(0,486) scale(0.1,-0.1)" });
+    inner.appendChild(svgEl("path", { d: d, fill: fill }));
+    outer.appendChild(inner);
+    return outer;
+  }
+
+  function clearWordStage(svg) {
+    var word = svg.querySelector(".logo-word");
+    var extras, i, uses;
+    if (!word) return;
+    uses = word.querySelectorAll("use");
+    for (i = 0; i < uses.length; i++) uses[i].style.opacity = "";
+    extras = [];
+    for (i = 0; i < word.childNodes.length; i++) {
+      if (word.childNodes[i].getAttribute && word.childNodes[i].getAttribute("data-logo-stage")) extras.push(word.childNodes[i]);
+    }
+    for (i = 0; i < extras.length; i++) word.removeChild(extras[i]);
+    word.style.opacity = "";
+    word.style.transform = "";
+  }
+
+  /* Temporary split of loga so the subscript a can settle without changing the static mark. */
+  function stageWord(svg) {
+    var word = svg.querySelector(".logo-word");
+    var gold = document.querySelector("#logoLoga path");
+    var shade = document.querySelector("#logoLogaS path");
+    var goldSplit, shadeSplit, uses, i, aShade, aGold;
+    clearWordStage(svg);
+    if (!word || !gold || !shade) return null;
+    goldSplit = splitLoga(gold.getAttribute("d") || "");
+    shadeSplit = splitLoga(shade.getAttribute("d") || "");
+    if (!goldSplit || !shadeSplit) return null;
+    uses = word.querySelectorAll("use");
+    for (i = 0; i < uses.length; i++) {
+      if ((uses[i].getAttribute("href") || "").indexOf("logoLoga") !== -1) uses[i].style.opacity = "0";
+    }
+    var shadeStem = glyph(shadeSplit.stem, "#6c6e47", true);
+    var goldStem = glyph(goldSplit.stem, "#f7b733", false);
+    shadeStem.setAttribute("data-logo-stage", "1");
+    goldStem.setAttribute("data-logo-stage", "1");
+    word.insertBefore(shadeStem, word.firstChild);
+    word.insertBefore(goldStem, shadeStem.nextSibling);
+    aShade = svgEl("g", { "data-logo-stage": "1", "data-logo-a": "1" });
+    aShade.appendChild(glyph(shadeSplit.base, "#6c6e47", true));
+    aGold = svgEl("g", { "data-logo-stage": "1", "data-logo-a": "1" });
+    aGold.appendChild(glyph(goldSplit.base, "#f7b733", false));
+    var ritmo = word.querySelector('use[href="#logoRitmoS"]');
+    word.insertBefore(aShade, ritmo);
+    word.insertBefore(aGold, ritmo);
+    return {
+      shade: aShade,
+      gold: aGold,
+      shadePivot: pivotOf(aShade),
+      goldPivot: pivotOf(aGold)
+    };
+  }
+
+  function pivotOf(group) {
+    var path = group.querySelector("path");
+    var svg = group.ownerSVGElement;
+    var box, frame, vb;
+    if (!path || !svg || !svg.viewBox) return { x: 550, y: 300 };
+    box = path.getBoundingClientRect();
+    frame = svg.getBoundingClientRect();
+    vb = svg.viewBox.baseVal;
+    if (!frame.width || !frame.height || !box.width) return { x: 550, y: 300 };
+    return {
+      x: (box.left + box.width / 2 - frame.left) * vb.width / frame.width,
+      y: (box.top + box.height * 0.62 - frame.top) * vb.height / frame.height
+    };
+  }
+
+  function placeBase(group, pivot, lift, nod) {
+    if (!group || !pivot) return;
+    group.setAttribute(
+      "transform",
+      "translate(0 " + lift.toFixed(2) + ") translate(" + pivot.x.toFixed(2) + " " + pivot.y.toFixed(2) +
+        ") rotate(" + nod.toFixed(2) + ") translate(" + (-pivot.x).toFixed(2) + " " + (-pivot.y).toFixed(2) + ")"
+    );
+  }
+
+  /* remain=1 keeps the base a raised and slightly tipped; remain=0 is the exact subscript pose. */
+  function setBaseDrop(stage, remain) {
+    if (!stage) return;
+    placeBase(stage.shade, stage.shadePivot, -A_LIFT * remain, A_NOD * remain);
+    placeBase(stage.gold, stage.goldPivot, -A_LIFT * remain, A_NOD * remain);
+  }
+
   function holdOriginal(svg) {
     var wordEl = svg.querySelector(".logo-word");
     var frameEl = svg.querySelector(".logo-frame");
     var stat = svg.querySelector(".logo-static");
     var scene = svg.querySelector(".logo-scene");
     restFrame(frameEl);
+    clearWordStage(svg);
     if (wordEl) {
       wordEl.style.opacity = "1";
       wordEl.style.transform = "none";
@@ -172,6 +308,7 @@
     }
     svg.classList.add("is-word");
     svg.classList.remove("is-playing");
+    clearWordStage(svg);
     if (wordEl) {
       wordEl.style.opacity = "";
       wordEl.style.transform = "";
@@ -190,18 +327,28 @@
     svg._playing = false;
     svg._held = false;
     svg._ghost = 0;
+    svg._stage = null;
   }
 
-  function roleOpacity(role, pencil, cut, tick) {
-    if (role === "pencil") return pencil;
-    if (role === "cut") return cut;
-    return tick;
-  }
-
-  function setDash(path, drawn) {
-    var len = path._len || (path._len = path.getTotalLength());
-    path.setAttribute("stroke-dasharray", String(len));
-    path.setAttribute("stroke-dashoffset", String(len * (1 - drawn)));
+  function construction() {
+    var x = FRAME.x, y = FRAME.y, h = FRAME.h;
+    var g = svgEl("g", { "class": "logo-construct", fill: "none", "stroke-linecap": "round" });
+    g.appendChild(svgEl("line", {
+      x1: x + h, y1: y + 14, x2: x + h, y2: y + h - 14,
+      stroke: "#f0c56a", "stroke-width": "1.15", "vector-effect": "non-scaling-stroke",
+      opacity: "0", "data-role": "cut"
+    }));
+    g.appendChild(svgEl("line", {
+      x1: CX - 26, y1: CY, x2: CX + 26, y2: CY,
+      stroke: "#f0c56a", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke",
+      opacity: "0", "data-role": "tick"
+    }));
+    g.appendChild(svgEl("line", {
+      x1: CX, y1: CY - 26, x2: CX, y2: CY + 26,
+      stroke: "#f0c56a", "stroke-width": "1.2", "vector-effect": "non-scaling-stroke",
+      opacity: "0", "data-role": "tick"
+    }));
+    return g;
   }
 
   function playLogo(svg) {
@@ -211,6 +358,7 @@
     cancelAnimationFrame(svg._raf);
     cancelAnimationFrame(svg._hoverRaf);
     scene.textContent = "";
+    clearWordStage(svg);
     var gen = (svg._gen || 0) + 1;
     svg._gen = gen;
     svg._playing = true;
@@ -218,11 +366,15 @@
     svg._ghost = 0;
     svg.classList.add("is-playing");
     svg.classList.remove("is-word");
+
     var wordEl = svg.querySelector(".logo-word");
+    var stage = stageWord(svg);
+    svg._stage = stage;
     if (wordEl) {
       wordEl.style.opacity = "0";
-      wordEl.style.transform = "translateY(8px)";
+      wordEl.style.transform = "translateY(6px)";
     }
+    setBaseDrop(stage, 1);
 
     var frameEl = svg.querySelector(".logo-frame");
     if (frameEl) {
@@ -231,45 +383,114 @@
       frameEl.style.strokeDashoffset = String(frameEl._len);
     }
 
+    var home = logoPts();
     var curve = originalCurve();
-    var guides = construction(curve);
-    scene.appendChild(guides);
-    var pencil = guides.querySelector("[data-role='pencil']");
-    setDash(pencil, 0);
-
-    var spiral = svgEl("path", {
-      d: curve,
+    var main = svgEl("path", {
       fill: "none",
       stroke: "url(#logoSpiralGold)",
       "stroke-width": "8.5",
       "stroke-linecap": "round",
       "stroke-linejoin": "round"
     });
-    scene.appendChild(spiral);
-    setDash(spiral, 0);
+    scene.appendChild(main);
 
-    var nib = svgEl("circle", { r: "4.4", fill: "#f8e2b0", opacity: "0" });
-    scene.appendChild(nib);
+    var arm = svgEl("path", {
+      d: dOf(GAL2, 1),
+      fill: "none",
+      stroke: "url(#logoSpiralGold)",
+      "stroke-width": "6.2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      opacity: "0"
+    });
+    scene.appendChild(arm);
+
+    var chambers = svgEl("g", { fill: "none", stroke: "#f0c56a", "stroke-linecap": "round" });
+    scene.appendChild(chambers);
+    var seeds = svgEl("g", { fill: "#e2b15a" });
+    scene.appendChild(seeds);
+    var stars = svgEl("g", { fill: "#f6d7a4" });
+    scene.appendChild(stars);
+    var eye = svgEl("circle", {
+      cx: String(FCX), cy: String(FCY), r: "28",
+      fill: "none", stroke: "#f3d7a4", "stroke-width": "4.2",
+      opacity: "0"
+    });
+    scene.appendChild(eye);
 
     var shade = svgEl("circle", { cx: "889.5", cy: "159.6", r: "15.5", fill: "#6c6e47", opacity: "0" });
     var bead = svgEl("circle", { cx: "877.5", cy: "146.6", r: "15.5", fill: "#f7b733", opacity: "0" });
     scene.appendChild(shade);
     scene.appendChild(bead);
 
+    var motifKey = "";
+    function syncMotifs(u) {
+      var ch = gate(u, 0.32, 0.08);
+      var seed = gate(u, 0.51, 0.075);
+      var gal = Math.max(gate(u, 0.69, 0.08), gate(u, 0.80, 0.04) * 0.28);
+      var eyeOp = gate(u, 0.84, 0.05);
+      var key = [ch.toFixed(3), seed.toFixed(3), gal.toFixed(3), eyeOp.toFixed(3)].join("|");
+      var i, th, r1, r0, n, rr, p, q;
+      if (key === motifKey) return;
+      motifKey = key;
+      chambers.textContent = "";
+      seeds.textContent = "";
+      stars.textContent = "";
+      if (ch > 0.04) {
+        for (i = 0; i < 6; i++) {
+          th = 0.38 + (13.4 - 0.38) * (0.36 + 0.54 * i / 6);
+          r1 = 12.2 * Math.exp(0.168 * th);
+          r0 = 12.2 * Math.exp(0.168 * (th - Math.PI * 2));
+          if (r0 < 14) continue;
+          chambers.appendChild(svgEl("line", {
+            x1: (FCX + r0 * Math.cos(th - 0.32)).toFixed(2),
+            y1: (FCY + r0 * Math.sin(th - 0.32)).toFixed(2),
+            x2: (FCX + r1 * Math.cos(th - 0.32)).toFixed(2),
+            y2: (FCY + r1 * Math.sin(th - 0.32)).toFixed(2),
+            stroke: "#f0c56a",
+            "stroke-width": "4.4",
+            "stroke-linecap": "round",
+            opacity: (ch * 0.72).toFixed(3)
+          }));
+        }
+      }
+      if (seed > 0.04) {
+        for (n = 1; n <= 32; n++) {
+          rr = 19.2 * Math.sqrt(n);
+          if (rr > 152) break;
+          seeds.appendChild(svgEl("circle", {
+            cx: (FCX + rr * Math.cos(n * Math.PI * (3 - Math.sqrt(5)) - 0.5)).toFixed(2),
+            cy: (FCY + rr * Math.sin(n * Math.PI * (3 - Math.sqrt(5)) - 0.5)).toFixed(2),
+            r: (5.2 + n * 0.04).toFixed(2),
+            opacity: (seed * Math.min(1, 1.12 - n / 38)).toFixed(3)
+          }));
+        }
+      }
+      arm.setAttribute("opacity", (gal * 0.82).toFixed(3));
+      if (gal > 0.04) {
+        for (i = 0; i < 6; i++) {
+          p = GAL[28 + i * 28];
+          q = GAL2[36 + i * 26];
+          if (p) stars.appendChild(svgEl("circle", { cx: p[0].toFixed(2), cy: p[1].toFixed(2), r: "4.2", opacity: (gal * 0.85).toFixed(3) }));
+          if (q) stars.appendChild(svgEl("circle", { cx: q[0].toFixed(2), cy: q[1].toFixed(2), r: "3.4", opacity: (gal * 0.68).toFixed(3) }));
+        }
+      }
+      eye.setAttribute("opacity", (eyeOp * 0.88).toFixed(3));
+    }
+
     var t0 = performance.now();
-    var DUR = 4200;
+    var DUR = 5300;
 
     function frame(now) {
       if (svg._gen !== gen) return;
       var t = Math.min(DUR, now - t0);
       var u = t / DUR;
-      var i, node, appear, drawn, pt, len;
+      var pts, draw, dots, word, drop;
 
-      if (u >= 0.92) {
+      if (u >= 0.975) {
         if (!svg._held) holdOriginal(svg);
-        if (u < 1) {
-          svg._raf = requestAnimationFrame(frame);
-        } else {
+        if (u < 1) svg._raf = requestAnimationFrame(frame);
+        else {
           clearLogoMotion(svg);
           svg._gen = gen + 1;
         }
@@ -277,71 +498,46 @@
       }
 
       if (frameEl) {
-        var framed = easeInOut(span(u, 0.00, 0.17));
-        if (framed >= 1) {
-          restFrame(frameEl);
-        } else {
+        var framed = easeInOut(span(u, 0.00, 0.10));
+        if (framed >= 1) restFrame(frameEl);
+        else {
           frameEl.style.strokeDasharray = String(frameEl._len);
           frameEl.style.strokeDashoffset = String(frameEl._len * (1 - framed));
         }
       }
 
-      var cutIn = easeOut(span(u, 0.08, 0.18));
-      var tickIn = easeOut(span(u, 0.10, 0.20));
-      var layoutOut = 1 - easeInOut(span(u, 0.50, 0.64));
-      var pencilDraw = easeDraw(span(u, 0.12, 0.44));
-      setDash(pencil, pencilDraw);
-      pencil.setAttribute("opacity", (0.78 * layoutOut * (pencilDraw > 0 ? 1 : 0)).toFixed(3));
-      for (i = 0; i < guides.childNodes.length; i++) {
-        node = guides.childNodes[i];
-        if (node.getAttribute("data-role") === "pencil") continue;
-        appear = node.getAttribute("data-role") === "cut" ? cutIn : tickIn;
-        node.setAttribute("opacity", (appear * layoutOut * (node.getAttribute("data-role") === "cut" ? 0.62 : 0.74)).toFixed(3));
-      }
+      pts = formAt(u, home);
+      draw = u < 0.16 ? easeDraw(span(u, 0.04, 0.16)) : 1;
+      if (u >= 0.935 && curve) main.setAttribute("d", curve);
+      else main.setAttribute("d", dOf(pts, draw));
+      main.setAttribute("opacity", draw > 0 ? "1" : "0");
+      syncMotifs(u);
 
-      drawn = easeDraw(span(u, 0.28, 0.62));
-      if (u >= 0.62) drawn = 1;
-      if (drawn >= 1) {
-        spiral.removeAttribute("stroke-dasharray");
-        spiral.removeAttribute("stroke-dashoffset");
-      } else {
-        setDash(spiral, drawn);
-      }
-      spiral.setAttribute("opacity", drawn > 0 ? "1" : "0");
-      if (drawn > 0.002 && drawn < 0.998) {
-        len = spiral._len;
-        pt = spiral.getPointAtLength(len * drawn);
-        nib.setAttribute("cx", pt.x.toFixed(2));
-        nib.setAttribute("cy", pt.y.toFixed(2));
-        nib.setAttribute("opacity", (0.9 * Math.min(1, drawn * 14) * (1 - span(u, 0.60, 0.64))).toFixed(3));
-      } else {
-        nib.setAttribute("opacity", "0");
-      }
-
-      var dots = easeOut(span(u, 0.58, 0.70));
-      if (u >= 0.70) dots = 1;
+      dots = easeOut(span(u, 0.90, 0.955));
+      if (u >= 0.955) dots = 1;
       shade.setAttribute("opacity", dots.toFixed(3));
       bead.setAttribute("opacity", dots.toFixed(3));
-      shade.setAttribute("r", (15.5 * lerp(0.62, 1, dots)).toFixed(2));
-      bead.setAttribute("r", (15.5 * lerp(0.62, 1, dots)).toFixed(2));
+      shade.setAttribute("r", (15.5 * lerp(0.72, 1, dots)).toFixed(2));
+      bead.setAttribute("r", (15.5 * lerp(0.72, 1, dots)).toFixed(2));
       if (dots >= 1) {
         shade.setAttribute("r", "15.5");
         bead.setAttribute("r", "15.5");
-        shade.setAttribute("opacity", "1");
-        bead.setAttribute("opacity", "1");
       }
 
-      var word = easeOut(span(u, 0.68, 0.90));
-      if (u >= 0.90) word = 1;
+      word = easeOut(span(u, 0.875, 0.942));
+      if (u >= 0.942) word = 1;
       if (wordEl) {
         if (word >= 1) {
           wordEl.style.opacity = "1";
           wordEl.style.transform = "none";
         } else {
           wordEl.style.opacity = word.toFixed(3);
-          wordEl.style.transform = "translateY(" + ((1 - word) * 8).toFixed(2) + "px)";
+          wordEl.style.transform = "translateY(" + ((1 - word) * 6).toFixed(2) + "px)";
         }
       }
+      drop = easeSettle(span(u, 0.938, 0.970));
+      if (u >= 0.970) drop = 1;
+      setBaseDrop(stage, 1 - drop);
       if (word > 0.98) svg.classList.add("is-word");
 
       svg._raf = requestAnimationFrame(frame);
@@ -365,7 +561,7 @@
         if (g) {
           for (var i = 0; i < g.childNodes.length; i++) {
             var role = g.childNodes[i].getAttribute("data-role");
-            g.childNodes[i].setAttribute("opacity", (op * roleOpacity(role, 0, 0.48, 0.58)).toFixed(3));
+            g.childNodes[i].setAttribute("opacity", (op * (role === "cut" ? 0.42 : 0.5)).toFixed(3));
           }
         }
         if (p < 1) svg._hoverRaf = requestAnimationFrame(fade);
@@ -374,13 +570,8 @@
       return;
     }
     scene.textContent = "";
-    var guides = construction(originalCurve());
+    var guides = construction();
     scene.appendChild(guides);
-    var pencil = guides.querySelector("[data-role='pencil']");
-    if (pencil) {
-      setDash(pencil, 1);
-      pencil.setAttribute("opacity", "0");
-    }
     var t0 = performance.now();
     (function rise(now) {
       if (svg._playing) return;
@@ -388,13 +579,12 @@
       svg._ghost = p;
       for (var i = 0; i < guides.childNodes.length; i++) {
         var role = guides.childNodes[i].getAttribute("data-role");
-        guides.childNodes[i].setAttribute("opacity", (p * roleOpacity(role, 0, 0.48, 0.58)).toFixed(3));
+        guides.childNodes[i].setAttribute("opacity", (p * (role === "cut" ? 0.42 : 0.5)).toFixed(3));
       }
       if (p < 1) svg._hoverRaf = requestAnimationFrame(rise);
     })(t0);
   }
 
-  /* Intro plays once. Hover only ghosts the construction, and never on touch. */
   function bindLogo(svg) {
     if (reduce) {
       svg.classList.remove("is-playing");
