@@ -44,7 +44,7 @@
     })(t0);
   };
 
-  /* ---------- logo: one curve unfolds through logarithmic forms, then the mark ---------- */
+  /* ---------- logo: atom, salt lattice, solar system, then logarithmic forms ---------- */
   var CX = 874, CY = 133.5, LA = 539.1533290846429, LB = -0.31;
   var T_IN = 8.73058406949642, T_OUT = -0.12237672170707943;
   var FCX = 1046.5, FCY = 242;
@@ -148,19 +148,19 @@
 
   var OPEN = logPts(FCX, FCY, 22, 0.205, -0.9, 0.28, 10.2);
   var NAUT = logPts(FCX, FCY, 12.2, 0.168, -0.32, 0.38, 13.4);
-  var SUN = fermatPts(FCX, FCY, 32, -0.5, 16.8);
+  var SUNF = fermatPts(FCX, FCY, 32, -0.5, 16.8);
   var GAL = logPts(FCX, FCY, 24, 0.255, 0.32, 0.2, 7.55);
   var GAL2 = logPts(FCX, FCY, 24, 0.255, 0.32 + Math.PI, 0.2, 7.55);
   var HUR = logPts(FCX, FCY, 16, 0.33, 1.12, 0.18, 6.55);
 
   function formAt(u, home) {
     var stops = [
-      [0.00, OPEN], [0.17, OPEN],
-      [0.27, NAUT], [0.37, NAUT],
-      [0.46, SUN], [0.56, SUN],
-      [0.64, GAL], [0.74, GAL],
-      [0.81, HUR], [0.87, HUR],
-      [0.935, home], [1, home]
+      [0.492, OPEN], [0.545, OPEN],
+      [0.585, NAUT], [0.628, NAUT],
+      [0.668, SUNF], [0.712, SUNF],
+      [0.752, GAL], [0.798, GAL],
+      [0.832, HUR], [0.868, HUR],
+      [0.932, home], [1, home]
     ];
     var i, spanU, e;
     for (i = 0; i < stops.length - 1; i++) {
@@ -351,6 +351,154 @@
     return g;
   }
 
+  function orbitPoint(cx, cy, rx, ry, rot, ang) {
+    var x = rx * Math.cos(ang), y = ry * Math.sin(ang);
+    var c = Math.cos(rot), s = Math.sin(rot);
+    return [cx + x * c - y * s, cy + x * s + y * c];
+  }
+
+  function latticePoint(i, j, k, scale) {
+    var x = i - 1, y = j - 1, z = k - 0.5;
+    return [FCX + (x - z) * 58 * scale, FCY + (x + z) * 30 * scale - y * 62 * scale];
+  }
+
+  function buildScience(scene) {
+    var atom = svgEl("g", { fill: "none", opacity: "0" });
+    var lattice = svgEl("g", { opacity: "0" });
+    var solar = svgEl("g", { fill: "none", opacity: "0" });
+    var orbits = [], electrons = [], ions = [], bonds = [], planets = [], rings = [];
+    var i, j, k, n, a, b;
+    scene.appendChild(atom);
+    scene.appendChild(lattice);
+    scene.appendChild(solar);
+
+    atom.appendChild(svgEl("circle", {
+      cx: String(FCX), cy: String(FCY), r: "15",
+      fill: "#f7b733", stroke: "none"
+    }));
+    for (i = 0; i < 3; i++) {
+      orbits.push(svgEl("ellipse", {
+        cx: String(FCX), cy: String(FCY), rx: "148", ry: "54",
+        stroke: "url(#logoSpiralGold)", "stroke-width": "3.6",
+        transform: "rotate(" + (i * 60) + " " + FCX + " " + FCY + ")"
+      }));
+      atom.appendChild(orbits[i]);
+      electrons.push(svgEl("circle", { r: "7.2", fill: "#f6d7a4", stroke: "none" }));
+      atom.appendChild(electrons[i]);
+    }
+
+    for (k = 0; k < 2; k++) {
+      for (j = 0; j < 3; j++) {
+        for (i = 0; i < 3; i++) {
+          ions.push({ i: i, j: j, k: k, cl: ((i + j + k) % 2) === 0, node: null });
+        }
+      }
+    }
+    for (n = 0; n < ions.length; n++) {
+      a = ions[n];
+      for (b = n + 1; b < ions.length; b++) {
+        var d = Math.abs(a.i - ions[b].i) + Math.abs(a.j - ions[b].j) + Math.abs(a.k - ions[b].k);
+        if (d === 1) {
+          bonds.push({ a: n, b: b, node: svgEl("line", {
+            stroke: "#e2b15a", "stroke-width": "3.1", "stroke-linecap": "round"
+          }) });
+          lattice.appendChild(bonds[bonds.length - 1].node);
+        }
+      }
+    }
+    for (n = 0; n < ions.length; n++) {
+      ions[n].node = svgEl("circle", {
+        r: ions[n].cl ? "11.5" : "7.6",
+        fill: ions[n].cl ? "#f0c56a" : "#f7b733",
+        stroke: "none"
+      });
+      lattice.appendChild(ions[n].node);
+    }
+
+    solar.appendChild(svgEl("circle", {
+      cx: String(FCX), cy: String(FCY), r: "18",
+      fill: "#f7b733", stroke: "none", "data-sun": "1"
+    }));
+    for (i = 0; i < 3; i++) {
+      rings.push(svgEl("ellipse", {
+        cx: String(FCX), cy: String(FCY),
+        rx: String(62 + i * 42), ry: String(28 + i * 18),
+        stroke: "url(#logoSpiralGold)", "stroke-width": "3.2",
+        transform: "rotate(-18 " + FCX + " " + FCY + ")"
+      }));
+      solar.appendChild(rings[i]);
+      planets.push(svgEl("circle", {
+        r: String(5.4 + i * 0.8), fill: i === 1 ? "#f6d7a4" : "#f0c56a", stroke: "none"
+      }));
+      solar.appendChild(planets[i]);
+    }
+    return { atom: atom, lattice: lattice, solar: solar, electrons: electrons, ions: ions, bonds: bonds, planets: planets };
+  }
+
+  function paintScience(sci, u, t) {
+    var atomIn = easeOut(span(u, 0.04, 0.10));
+    var atomOut = easeInOut(span(u, 0.172, 0.208));
+    var latIn = easeInOut(span(u, 0.198, 0.242));
+    var latOut = easeInOut(span(u, 0.312, 0.348));
+    var solIn = easeInOut(span(u, 0.338, 0.388));
+    var solOut = easeInOut(span(u, 0.458, 0.508));
+    var atomOp = atomIn * (1 - atomOut);
+    var latOp = latIn * (1 - latOut);
+    var solOp = solIn * (1 - solOut);
+    var i, p, ang, pt, home, dest, fade, scale;
+    sci.atom.setAttribute("opacity", atomOp.toFixed(3));
+    sci.lattice.setAttribute("opacity", latOp.toFixed(3));
+    sci.solar.setAttribute("opacity", solOp.toFixed(3));
+
+    for (i = 0; i < 3; i++) {
+      ang = t * (0.0024 + i * 0.0007) + i * 1.7;
+      p = orbitPoint(FCX, FCY, 148, 54, i * Math.PI / 3, ang);
+      if (atomOut > 0) {
+        p = [lerp(p[0], FCX, atomOut * 0.55), lerp(p[1], FCY, atomOut * 0.55)];
+      }
+      sci.electrons[i].setAttribute("cx", p[0].toFixed(2));
+      sci.electrons[i].setAttribute("cy", p[1].toFixed(2));
+    }
+
+    scale = 0.78 + 0.22 * latIn;
+    if (latOut > 0) scale = lerp(scale, 0.22, latOut);
+    for (i = 0; i < sci.ions.length; i++) {
+      home = latticePoint(sci.ions[i].i, sci.ions[i].j, sci.ions[i].k, scale);
+      dest = home;
+      fade = 1;
+      if (latOut > 0) {
+        if (sci.ions[i].i === 1 && sci.ions[i].j === 1 && sci.ions[i].k === 0) dest = [FCX, FCY];
+        else if (i < 3) {
+          dest = orbitPoint(FCX, FCY, 62 + i * 42, 28 + i * 18, -18 * Math.PI / 180, t * 0.0011 + i * 2.1);
+        } else {
+          dest = [FCX, FCY];
+          fade = 1 - latOut;
+        }
+        home = [lerp(home[0], dest[0], latOut), lerp(home[1], dest[1], latOut)];
+      }
+      sci.ions[i].node.setAttribute("cx", home[0].toFixed(2));
+      sci.ions[i].node.setAttribute("cy", home[1].toFixed(2));
+      sci.ions[i].node.setAttribute("opacity", fade.toFixed(3));
+    }
+    for (i = 0; i < sci.bonds.length; i++) {
+      p = sci.ions[sci.bonds[i].a].node;
+      pt = sci.ions[sci.bonds[i].b].node;
+      sci.bonds[i].node.setAttribute("x1", p.getAttribute("cx"));
+      sci.bonds[i].node.setAttribute("y1", p.getAttribute("cy"));
+      sci.bonds[i].node.setAttribute("x2", pt.getAttribute("cx"));
+      sci.bonds[i].node.setAttribute("y2", pt.getAttribute("cy"));
+      sci.bonds[i].node.setAttribute("opacity", (1 - latOut).toFixed(3));
+    }
+
+    for (i = 0; i < 3; i++) {
+      ang = t * (0.00115 - i * 0.00018) + i * 2.1;
+      p = orbitPoint(FCX, FCY, 62 + i * 42, 28 + i * 18, -18 * Math.PI / 180, ang);
+      sci.planets[i].setAttribute("cx", p[0].toFixed(2));
+      sci.planets[i].setAttribute("cy", p[1].toFixed(2));
+    }
+    return solOut;
+  }
+
   function playLogo(svg) {
     if (reduce) return;
     var scene = svg.querySelector(".logo-scene");
@@ -422,13 +570,14 @@
     var bead = svgEl("circle", { cx: "877.5", cy: "146.6", r: "15.5", fill: "#f7b733", opacity: "0" });
     scene.appendChild(shade);
     scene.appendChild(bead);
+    var science = buildScience(scene);
 
     var motifKey = "";
     function syncMotifs(u) {
-      var ch = gate(u, 0.32, 0.08);
-      var seed = gate(u, 0.51, 0.075);
-      var gal = Math.max(gate(u, 0.69, 0.08), gate(u, 0.80, 0.04) * 0.28);
-      var eyeOp = gate(u, 0.84, 0.05);
+      var ch = gate(u, 0.606, 0.055);
+      var seed = gate(u, 0.690, 0.055);
+      var gal = Math.max(gate(u, 0.775, 0.055), gate(u, 0.825, 0.03) * 0.22);
+      var eyeOp = gate(u, 0.850, 0.04);
       var key = [ch.toFixed(3), seed.toFixed(3), gal.toFixed(3), eyeOp.toFixed(3)].join("|");
       var i, th, r1, r0, n, rr, p, q;
       if (key === motifKey) return;
@@ -479,7 +628,7 @@
     }
 
     var t0 = performance.now();
-    var DUR = 5300;
+    var DUR = 5500;
 
     function frame(now) {
       if (svg._gen !== gen) return;
@@ -506,15 +655,16 @@
         }
       }
 
+      paintScience(science, u, t);
       pts = formAt(u, home);
-      draw = u < 0.16 ? easeDraw(span(u, 0.04, 0.16)) : 1;
-      if (u >= 0.935 && curve) main.setAttribute("d", curve);
-      else main.setAttribute("d", dOf(pts, draw));
+      draw = u < 0.492 ? 0 : (u < 0.545 ? easeDraw(span(u, 0.492, 0.545)) : 1);
+      if (u >= 0.932 && curve) main.setAttribute("d", curve);
+      else main.setAttribute("d", dOf(pts, Math.max(draw, 0.02)));
       main.setAttribute("opacity", draw > 0 ? "1" : "0");
       syncMotifs(u);
 
-      dots = easeOut(span(u, 0.90, 0.955));
-      if (u >= 0.955) dots = 1;
+      dots = easeOut(span(u, 0.905, 0.952));
+      if (u >= 0.952) dots = 1;
       shade.setAttribute("opacity", dots.toFixed(3));
       bead.setAttribute("opacity", dots.toFixed(3));
       shade.setAttribute("r", (15.5 * lerp(0.72, 1, dots)).toFixed(2));
@@ -524,8 +674,8 @@
         bead.setAttribute("r", "15.5");
       }
 
-      word = easeOut(span(u, 0.875, 0.942));
-      if (u >= 0.942) word = 1;
+      word = easeOut(span(u, 0.888, 0.946));
+      if (u >= 0.946) word = 1;
       if (wordEl) {
         if (word >= 1) {
           wordEl.style.opacity = "1";
@@ -535,8 +685,8 @@
           wordEl.style.transform = "translateY(" + ((1 - word) * 6).toFixed(2) + "px)";
         }
       }
-      drop = easeSettle(span(u, 0.938, 0.970));
-      if (u >= 0.970) drop = 1;
+      drop = easeSettle(span(u, 0.942, 0.972));
+      if (u >= 0.972) drop = 1;
       setBaseDrop(stage, 1 - drop);
       if (word > 0.98) svg.classList.add("is-word");
 
