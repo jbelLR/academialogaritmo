@@ -184,6 +184,9 @@
   .fmAviso{font-size:15px;line-height:1.4}
   .fmP{border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px;font-size:15px}
   .fmP b{display:block}
+  .fmL .fmP:first-child{border-top:0;margin-top:0;padding-top:0}
+  .fmI{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .fmI em{font-style:normal;font-weight:800;font-size:19px;white-space:nowrap}
   .debC{background:rgba(255,255,255,.08);border-radius:16px;padding:13px 15px;margin-bottom:10px}
   .debC .deb{display:flex;gap:13px;align-items:flex-start;cursor:pointer}
   .debC .deb input{flex:none;width:26px;height:26px;margin:0;accent-color:#E9A93A}
@@ -331,7 +334,8 @@
 
   <!-- Familia: informa y pide papeles -->
   <div id="zFamilia" hidden>
-    <div id="fmProx" style="margin-top:14px"></div>
+    <div id="fmAvisos" style="margin-top:14px"></div>
+    <div id="fmProx" style="margin-top:10px"></div>
     <div id="fmAva"></div>
     <div class="tanda"><span>Deberes</span></div>
     <div id="fmDeb"></div>
@@ -341,8 +345,10 @@
       <div class="debB"><button data-papel="pdf">📄 PDF de las clases</button><button class="sec" data-papel="factura">🧾 Factura</button></div>
       <div id="fmPedidos"></div>
     </div>
+    <div id="fmOpcion"></div>
     <div class="tanda"><span>Próximos exámenes</span><button id="fmMasEx">＋ Apuntar examen</button></div>
     <div id="fmEx"></div>
+    <div id="fmPago"></div>
   </div>
 
   <div class="zona" id="zClases" role="tabpanel">
@@ -637,20 +643,21 @@ function sabidos(e){ return temario(e).filter((t, i) => mio.sabe[e.id + ':' + i]
 /* ───────── familia ───────── */
 const MIRA_PADRES = /[?&]padres/.test(location.search);
 const MESES_L = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+const PAPELES = {pdf: 'PDF de las clases', factura: 'Factura', telegram: 'Avisos por Telegram'};
 function pintaFamilia(){
   $('#hola').innerHTML = 'Hola<small>Familia de ' + esc(datos.nombre) + ' · ' + esc(datos.curso) + '</small>';
   const sig = proximaClase(), nv = sig && mio.novoy[sig], ve = (datos.programa || []).filter(x => x.fecha === sig && !x.visto);
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
     (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : ve.length ? '<ul>' + ve.map(x => '<li>' + (x.asig ? '<b>' + esc(x.asig) + ':</b> ' : '') + esc(x.que) + '</li>').join('') + '</ul>' : '') + '</div>' : '<div class="vacio">Ahora mismo no tiene ninguna clase puesta.</div>';
-  pintaAvance();
+  pintaAvance(); pintaInformacion();
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS);
   $('#fmDeb').innerHTML = (deb.map(d => { const ya = loMandado(d.que), tarde = !ya && d.para && diasA(d.para) < 0;
     return '<div class="debC"><span class="txt"><b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + (ya ? '' : (d.para ? ' · ' : '') + (tarde ? '<b class="falta">Sin mandar</b>' : 'Aún no lo ha mandado')) + '</span></span>' + ya + '</div>'; }).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + '</div>' : '');
   $('#fmMasEx').hidden = real && version < 9;
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
   $('#fmEx').innerHTML = ex.length ? ex.map(e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>').join('') : '<div class="vacio">No hay ningún examen apuntado.</div>';
-  $('#fmPedidos').innerHTML = peticiones.filter(p => p.tipo === 'pdf' || p.tipo === 'factura').slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + (p.tipo === 'pdf' ? 'PDF de las clases' : 'Factura') + ' · ' + esc(p.detalle) + '</b>' +
-    (p.estado === 'si' ? '✔ Enviado por WhatsApp' : p.estado === 'no' ? 'No ha podido ser' : '⏳ Pedido. Lo estamos preparando') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
+  $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
+    (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
   pintaFicha(); pintaCal();
 }
 /** Cómo va: por asignatura, lo hecho y lo corregido de cada tema, y qué tiene que trabajar. */
@@ -665,7 +672,29 @@ function pintaAvance(){
       (tr.length ? '<div class="caja prog"><b>Lo que tiene que trabajar</b><ul>' + tr.map(x => '<li>' + esc(x.trabajar) + '</li>').join('') + '</ul></div>' : '');
   }).join('');
 }
+/** Solo informa: avisos, importes, formas de pago y datos de la academia. */
+function pintaInformacion(){
+  const inf = datos.informacion || [], de = t => inf.filter(x => x.tipo.indexOf(t) === 0), imp = datos.importes || [];
+  const linea = x => { const c = (x.texto.match(/ES\d{2}(?: ?\d{4}){5}/) || [''])[0];
+    return '<div class="fmP">' + (x.titulo ? '<b>' + esc(x.titulo) + '</b>' : '') + esc(x.texto).replace(/\n/g, '<br>') + (c ? '<div class="debB"><button class="sec" data-copia="' + c.replace(/ /g, '') + '">Copiar el número de cuenta</button></div>' : '') + '</div>'; };
+  const caja = (t, l) => l.length ? '<div class="tanda"><span>' + t + '</span></div><div class="caja fmL">' + l.join('') + '</div>' : '';
+  $('#fmAvisos').innerHTML = de('aviso').map(x => '<div class="ojo">' + (x.titulo ? '<b>' + esc(x.titulo) + '</b> ' : '') + esc(x.texto) + '</div>').join('');
+  const doc = datos.documentos || [], faltan = doc.filter(x => !x.esta).map(x => x.que.charAt(0).toLowerCase() + x.que.slice(1));
+  if (faltan.length) $('#fmAvisos').innerHTML = '<div class="ojo"><b>Nos falta por recibir:</b> ' + esc(faltan.join(', ')) + '. Traedlo firmado a la academia. Si no lo tenéis, pedidlo por WhatsApp.</div>' + $('#fmAvisos').innerHTML;
+  $('#fmPago').innerHTML = caja('Documentos', doc.map(x => '<div class="fmP"><b>' + esc(x.que) + '</b>' + (x.esta ? '✔ Entregado. Se conserva en papel en la academia.' : '⚠️ Falta') + '</div>')) + caja('Importes', imp.map(x => '<div class="fmP fmI"><span><b>' + esc(x.mes) + '</b>' + esc([x.concepto, x.estado].filter(Boolean).join(' · ')) + '</span><em>' + esc(x.importe) + '</em></div>')) +
+    caja('Formas de pago', de('pago').map(linea)) + caja('La academia', de('academia').map(linea));
+  const ya = peticiones.some(p => p.tipo === 'telegram' && p.estado !== 'no');
+  $('#fmOpcion').innerHTML = de('opci').map(x => '<div class="caja" style="margin-top:12px"><b>' + esc(x.titulo) + '</b><p class="fmAviso" style="margin-top:4px">' + esc(x.texto) + '</p>' + (ya ? '' : '<div class="debB"><button data-papel="telegram">Lo quiero</button></div>') + '</div>').join('');
+}
+function pideTelegram(){
+  const o = (datos.informacion || []).find(x => x.tipo.indexOf('opci') === 0) || {titulo: '', texto: ''};
+  abrir('<h2>' + esc(o.titulo) + '</h2><p>' + esc(o.texto) + '</p><div class="ojo">Al pedirlo no se activa ni se cobra nada. La academia os lo confirma antes por WhatsApp.</div>', async () => {
+    if (real){ const mal = await pedir({accion: 'papel', que: 'telegram'}); if (mal) return mal; if (!datos) return; } else peticiones.push({tipo: 'telegram', detalle: '', estado: ''});
+    pintaFamilia(); toast('✔ Pedido. Os lo confirmamos por WhatsApp.');
+  }, 'Pedirlo');
+}
 function pidePapel(que){
+  if (que === 'telegram') return pideTelegram();
   const h = hoy(), l = []; for (let y = h.getFullYear(), m = h.getMonth(); y * 12 + m >= 2026 * 12 + 8 && l.length < 12; m ? m-- : (m = 11, y--)) l.push([y + '-' + String(m + 1).padStart(2, '0'), MESES_L[m] + ' de ' + y]);
   abrir('<h2>' + (que === 'pdf' ? 'PDF de las clases' : 'Factura') + '</h2><label for="ppM">¿De qué mes?</label><select id="ppM">' + l.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>' +
     '<div class="ojo">Esto no se hace solo. Lo prepara la academia y te llega por WhatsApp en cuanto haya un hueco.' + (que === 'factura' ? ' Si aún no nos has dado los datos para la factura, mándalos por WhatsApp, no aquí.' : '') + '</div>',
@@ -1246,7 +1275,10 @@ function empezar(){
   pintar(); if (familia){ Object.keys(ZONAS).forEach(k => $('#' + ZONAS[k]).classList.toggle('on', k === 'clases')); } else verZona(zonaGuardada()); ver('pCampus');
 }
 function entrarEjemplo(){
-  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia) mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos'], ['Discusión de sistemas', 0, 20, 0, 0, '']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], hasta: iso(mas(-3))})); sesion(true); empezar();
+  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia){ mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.informacion = [{tipo: 'aviso', titulo: 'Navidad.', texto: 'Aquí salen los avisos de la academia.'}, {tipo: 'pago', titulo: 'Transferencia', texto: 'Aquí sale el número de cuenta y el concepto.'}, {tipo: 'pago', titulo: 'Bizum, tarjeta o efectivo', texto: 'Aquí se explica cómo.'}, {tipo: 'academia', titulo: 'Horario', texto: 'Cuándo abre la academia.'}, {tipo: 'opción', titulo: 'Avisos por Telegram', texto: 'Un mensaje cuando entra y otro cuando sale de la academia. Aquí sale el precio.'}];
+    datos.documentos = [{que: 'Hoja de matrícula', esta: true}, {que: 'Protección de datos', esta: false}];
+    datos.importes = [{mes: 'Diciembre de 2026', concepto: '8 horas', importe: '00,00 €', estado: 'ejemplo'}];
+    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos'], ['Discusión de sistemas', 0, 20, 0, 0, '']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], hasta: iso(mas(-3))})); } sesion(true); empezar();
 }
 /* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
@@ -1263,7 +1295,7 @@ async function entrarClave(c){
   real = true; familia = !!r.familia; guardaClave(c); sesion(false); $('#clave').value = '';
   cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio();
   if (familia){
-    datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
+    datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], informacion: r.informacion || [], importes: r.importes || [], documentos: r.documentos || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
     version = r.version; fichaEnHoja = false; ponPeticiones(r.delAlumno); peticiones = r.peticiones; mio.entregas = r.entregas || []; return empezar();
   }
   const asigs = r.examenes.concat(r.programa).map(x => x.asig).filter((a, i, l) => a && l.indexOf(a) === i);
@@ -1298,6 +1330,7 @@ $('#pCampus').addEventListener('click', ev => {
   if (b.dataset.viene) b.dataset.viene === 'si' ? siVengo(b.dataset.f, b) : noPuedo(b.dataset.f);
   if (b.dataset.ex) abrirExamen(b.dataset.ex);
   if (b.dataset.papel) pidePapel(b.dataset.papel);
+  if (b.dataset.copia) navigator.clipboard.writeText(b.dataset.copia).then(() => toast('✔ Copiado'), () => toast('No se ha podido copiar. Mantén pulsado el número.'));
   if (b.dataset.fotos) eligeFotos(b.dataset.fotos);
   if (b.dataset.dice) escribeMensaje(b.dataset.dice);
   if (b.dataset.nada){ mio.nada[b.dataset.nada] = 1; guardaMio(); pintaPrograma(); }
