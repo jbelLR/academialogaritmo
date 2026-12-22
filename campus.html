@@ -444,7 +444,7 @@ function lectivo(n){
 const FESTIVOS = {'2026-10-12':'Fiesta Nacional','2026-11-02':'Todos los Santos (trasladado)','2026-11-09':'La Almudena',
   '2026-12-07':'Día de la Constitución (trasladado)','2026-12-08':'La Inmaculada','2026-12-25':'Navidad','2027-01-01':'Año Nuevo',
   '2027-01-06':'Reyes','2027-03-19':'San José','2027-03-25':'Jueves Santo','2027-03-26':'Viernes Santo'};
-function festivo(s){ return FESTIVOS[s] || (s >= '2026-12-24' && s <= '2027-01-01' ? 'Academia cerrada por Navidad' : ''); }
+function festivo(s){ return FESTIVOS[s] || (s >= '2026-12-24' && s <= '2027-01-01' ? 'Academia cerrada por Navidad' : deIso(s).getDay() === 0 ? 'academia cerrada' : ''); }
 /* Horario de apertura, en minutos desde medianoche. */
 const SOLO_MANANA = {'2027-01-02':1,'2027-01-04':1,'2027-01-05':1,'2027-01-07':1,'2027-01-08':1,'2027-01-09':1};
 function tramos(s){
