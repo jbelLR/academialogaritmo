@@ -220,6 +220,7 @@ nav a:hover::after, nav a.active::after { transform: scaleX(1); }
 .header-acciones { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .header-campus { color: #fff; border: 2px solid rgba(255,255,255,0.55); font-weight: 800; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; padding: 9px 18px; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: color .2s ease, border-color .2s ease; }
 .header-campus:hover { color: var(--amarillo); border-color: var(--amarillo); background: transparent; }
+@media (min-width: 901px) and (max-width: 1320px) { .header-campus .pal { display: none; } }
 @media (min-width: 901px) and (max-width: 1120px) {
   header { padding: 15px 22px; }
   nav ul { gap: 16px; }
@@ -1255,7 +1256,8 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 </ul>
 </nav>
 <div class="header-acciones">
-<a class="header-campus" href="campus.html">Acceso alumnos</a>
+<a class="header-campus" href="campus.html"><span class="pal">Acceso </span>alumnos</a>
+<a class="header-campus" href="campus.html?padres"><span class="pal">Acceso </span>padres</a>
 <a class="header-cta" href="tel:+34684790506">Contáctanos</a>
 </div>
 </header>
