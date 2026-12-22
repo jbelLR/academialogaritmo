@@ -388,7 +388,7 @@
     <div data-f="tramites">
       <div class="tanda" style="margin-top:14px"><span>Pedir a la academia</span></div>
       <div class="caja">
-        <p class="fmAviso">No es automático: lo prepara la academia y <b>te llega por WhatsApp</b> en cuanto haya un hueco.</p>
+        <p class="fmAviso">Lo prepara la academia a mano y <b>os llega por WhatsApp en un máximo de 48 horas</b>, sin contar los días que está cerrada.</p>
         <div class="debB"><button data-papel="pdf">📄 PDF de las clases</button><button class="sec" data-papel="factura">🧾 Factura</button></div>
         <div id="fmPedidos"></div>
       </div>
@@ -737,7 +737,7 @@ function pintaFamilia(){
   $('#fmNav').innerHTML = nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y horario', ' p') + nav('tramites', 'La academia', 'PDF de las clases, factura, pagos y documentos', ' peq');
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
-    (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
+    (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Os llega por WhatsApp en un máximo de 48 horas')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
   pintaFicha(); pintaCal();
 }
 const tituloCorto = t => String(t).split(/\.\s+(?=[A-ZÁÉÍÓÚÑ])/)[0];
@@ -854,7 +854,7 @@ function pintaInformacion(){
   $('#fmAvisos').innerHTML = de('aviso').map(x => '<div class="ojo">' + (x.titulo ? '<b>' + esc(x.titulo) + '</b> ' : '') + esc(x.texto) + '</div>').join('');
   const doc = datos.documentos || [], faltan = doc.filter(x => !x.esta).map(x => x.que.charAt(0).toLowerCase() + x.que.slice(1));
   if (faltan.length) $('#fmAvisos').innerHTML = '<div class="ojo"><b>Nos falta por recibir:</b> ' + esc(faltan.join(', ')) + '. Traedlo firmado a la academia. Si no lo tenéis, pedidlo por WhatsApp.</div>' + $('#fmAvisos').innerHTML;
-  $('#fmPago').innerHTML = caja('Documentos', doc.map(x => '<div class="fmP"><b>' + esc(x.que) + '</b>' + (x.esta ? '✔ Entregado. Se conserva en papel en la academia.' : '⚠️ Falta') + '</div>')) + caja('Importes', imp.map(x => '<div class="fmP fmI"><span><b>' + esc(x.mes) + '</b>' + esc([x.concepto, x.estado].filter(Boolean).join(' · ')) + '</span><em>' + esc(x.importe) + '</em></div>')) +
+  $('#fmPago').innerHTML = caja('Documentos', doc.map(x => '<div class="fmP"><b>' + esc(x.que) + '</b>' + (x.esta ? '✔ Entregado. Se conserva en papel en la academia.' : '⚠️ Falta') + '</div>')) + caja('Importes', imp.map(x => '<div class="fmP fmI"><span><b>' + esc(x.mes) + '</b>' + esc(x.estado) + '</span><em>' + esc(x.importe) + '</em></div>')) +
     caja('Formas de pago', de('pago').map(linea)) + caja('La academia', de('academia').map(linea)).replace('caja fmL', 'caja fmL chico');
   const ya = peticiones.some(p => p.tipo === 'telegram' && p.estado !== 'no');
   $('#fmOpcion').innerHTML = de('opci').map(x => '<div class="caja" style="margin-top:12px"><b>' + esc(x.titulo) + '</b><p class="fmAviso" style="margin-top:4px">' + esc(x.texto) + '</p>' + (ya ? '' : '<div class="debB"><button data-papel="telegram">Lo quiero</button></div>') + '</div>').join('');
@@ -870,12 +870,12 @@ function pidePapel(que){
   if (que === 'telegram') return pideTelegram();
   const h = hoy(), l = []; for (let y = h.getFullYear(), m = h.getMonth(); y * 12 + m >= 2026 * 12 + 8 && l.length < 12; m ? m-- : (m = 11, y--)) l.push([y + '-' + String(m + 1).padStart(2, '0'), MESES_L[m] + ' de ' + y]);
   abrir('<h2>' + (que === 'pdf' ? 'PDF de las clases' : 'Factura') + '</h2><label for="ppM">¿De qué mes?</label><select id="ppM">' + l.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select>' +
-    '<div class="ojo">Esto no se hace solo. Lo prepara la academia y te llega por WhatsApp en cuanto haya un hueco.' + (que === 'factura' ? ' Si aún no nos has dado los datos para la factura, mándalos por WhatsApp, no aquí.' : '') + '</div>',
+    '<div class="ojo">Lo prepara la academia a mano. Os llega por WhatsApp en un máximo de 48 horas, sin contar los días que está cerrada.' + (que === 'factura' ? ' Si aún no nos has dado los datos para la factura, mándalos por WhatsApp, no aquí.' : '') + '</div>',
     async () => {
       const mes = $('#ppM').value, dice = l.find(x => x[0] === mes)[1];
       if (real){ const mal = await pedir({accion: 'papel', que: que, mes: mes}); if (mal) return mal; if (!datos) return; }
       else { if (peticiones.some(p => p.tipo === que && p.detalle === dice)) return 'Ya está pedido.'; peticiones.push({tipo: que, detalle: dice, estado: ''}); }
-      pintaFamilia(); toast('✔ Pedido. Te llegará por WhatsApp.');
+      pintaFamilia(); toast('✔ Pedido. En 48 horas como máximo, por WhatsApp.');
     }, 'Pedir');
 }
 
