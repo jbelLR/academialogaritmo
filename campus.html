@@ -18,7 +18,8 @@
       «Mis clases» (lo administrativo: asistencia y calendario).
     · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
       ejercicios»), deberes con su hoja o su simulador, material, notas con estadísticas y calendario de clases
-      (asistencia confirmada, en revisión la última semana, clases previstas, faltas y festivos).
+      (asistencia confirmada, en revisión la última semana, clases previstas, faltas y festivos). El calendario
+      es interactivo: se toca un día para reservar una clase suelta o para avisar de que no se viene.
     · La versión de verdad irá como profe.html: cada alumno mete SU clave, la clave va al Apps
       Script y la hoja devuelve solo lo suyo. En este archivo no habrá nunca datos de alumnos.
 -->
@@ -130,6 +131,11 @@
   .calG button.pr{border:2px dashed rgba(255,255,255,.6)}
   .calG button.fa{border:2px solid #ff8a80;color:#ffb3ad;text-decoration:line-through}
   .calG button.fe{background:rgba(255,255,255,.05);color:#ff9d94}
+  /* calendario interactivo (22 dic 2026): reservas del alumno y avisos de «no voy» */
+  .calG button.re{border:2px solid #E9A93A;background:rgba(233,169,58,.2);font-weight:800}
+  .calG button.nv{border:2px dashed rgba(255,255,255,.35);opacity:.55;text-decoration:line-through}
+  #calAcc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  #calAcc button{padding:11px 16px;font-size:16px}
   .calG button.ex::after{content:'';position:absolute;left:50%;bottom:5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
     background:#E9A93A;box-shadow:0 0 0 2px #0F3A4D}
   .calG button.hoy{outline:2px solid #fff;outline-offset:2px}
@@ -216,7 +222,7 @@
   </div>
 
   <div class="zona" id="zClases" role="tabpanel">
-    <p class="zonaQue">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra.</p>
+    <p class="zonaQue">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra. <b>Toca un día</b> para reservar una clase o avisar de que no vienes.</p>
     <div class="tanda" style="margin-top:14px"><span>Asistencia</span></div>
     <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
     <div class="calMas" id="calMas"></div>
@@ -227,14 +233,18 @@
         <span><i style="background:#2e9e6a"></i>Viniste (confirmado)</span>
         <span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.45) 0 3px,rgba(255,255,255,.12) 3px 6px)"></i>En revisión</span>
         <span><i style="border:2px dashed rgba(255,255,255,.7)"></i>Clase prevista</span>
+        <span><i style="border:2px solid #E9A93A;background:rgba(233,169,58,.25)"></i>Reservada por ti</span>
+        <span><i style="border:2px dashed rgba(255,255,255,.4)"></i>Avisaste: no vienes</span>
         <span><i style="border:2px solid #ff8a80"></i>Falta</span>
         <span><i style="background:rgba(255,255,255,.08);color:#ff9d94;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:13px">F</i>Festivo o cerrado</span>
         <span><i style="background:#E9A93A;border-radius:50%"></i>Examen</span>
         <span><i style="outline:2px solid #fff;outline-offset:-2px"></i>Hoy</span>
       </div>
       <div id="calInfo" role="status"></div>
+      <div id="calAcc"></div>
       <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
     </div>
+    <div id="lRes"></div>
   </div>
 
   <div class="pie">Academia Logaritmo · campus de prueba<br><button id="reiniciar">Borrar lo que he apuntado en la prueba</button></div>
@@ -302,6 +312,17 @@ const FESTIVOS = {'2026-10-12':'Fiesta Nacional','2026-11-02':'Todos los Santos 
   '2026-12-07':'Día de la Constitución (trasladado)','2026-12-08':'La Inmaculada','2026-12-25':'Navidad','2027-01-01':'Año Nuevo',
   '2027-01-06':'Reyes','2027-03-19':'San José','2027-03-25':'Jueves Santo','2027-03-26':'Viernes Santo'};
 function festivo(s){ return FESTIVOS[s] || (s >= '2026-12-24' && s <= '2027-01-01' ? 'Academia cerrada por Navidad' : ''); }
+/* Cuándo abre la academia, en minutos desde medianoche. De lunes a viernes, de 11 a 13 y de 16 a 20:30; sábados
+   de 10 a 14; domingos y festivos, cerrado. Del 2 al 9 de enero de 2027, solo mañanas de 10 a 14.
+   En la versión de verdad esto saldrá de la hoja, y las horas libres, del reparto de mesas. */
+const SOLO_MANANA = {'2027-01-02':1,'2027-01-04':1,'2027-01-05':1,'2027-01-07':1,'2027-01-08':1,'2027-01-09':1};
+function tramos(s){
+  const w = deIso(s).getDay();
+  if (festivo(s) || w === 0) return [];
+  if (SOLO_MANANA[s] || w === 6) return [[600, 840]];
+  return [[660, 780], [960, 1230]];
+}
+function hhmm(m){ return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 const REVISION = 7;   // días que la asistencia está «en revisión» antes de darse por buena
 function ejemplo(){
   const clases = [];
@@ -340,7 +361,7 @@ function ejemplo(){
 }
 
 /* Lo que se apunta en la prueba: se queda en este navegador (y si no deja guardar, en memoria). */
-const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}});
+const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}, reservas: {}, novoy: {}});
 let mio = VACIO();
 function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba2') || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
 function guardaMio(){ try { localStorage.setItem('campusPrueba2', JSON.stringify(mio)); } catch(e){} }
@@ -427,10 +448,13 @@ function pintaNotas(hechos){
 /* ───────── calendario de clases ───────── */
 /** Qué es cada día para el alumno:
     fe = festivo o academia cerrada · pr = clase prevista (hoy o más adelante) · rv = en revisión (últimos 7 días)
+    re = clase que ha reservado él (por confirmar) · nv = avisó de que no venía
     cl = vino, ya confirmado · fa = tenía clase y no vino · '' = sin clase. */
 function tipoDia(s, porDia){
   if (festivo(s)) return 'fe';
   const toca = datos.horario.indexOf(deIso(s).getDay()) >= 0, n = diasA(s);
+  if (toca && mio.novoy[s]) return 'nv';                 // avisó de que no venía
+  if (n >= 0 && !toca && mio.reservas[s]) return 're';   // clase suelta que ha reservado
   if (!toca && !porDia[s]) return '';
   if (n >= 0) return toca ? 'pr' : '';
   if (n >= -REVISION) return 'rv';
@@ -442,9 +466,9 @@ function pintaCal(){
   const ult = new Date(calY, calM + 1, 0).getDate(), hueco = (new Date(calY, calM, 1).getDay() + 6) % 7, hoyI = iso(hoy());
   const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
   $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
-  const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada'};
+  const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase reservada por ti', nv:'avisaste de que no vienes'};
   let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + '<i style="grid-column:span ' + hueco + '"></i>'.repeat(hueco ? 1 : 0);
-  const cuenta = {cl:0, rv:0, pr:0, fa:0}; let min = 0;
+  const cuenta = {cl:0, rv:0, pr:0, fa:0, re:0, nv:0}; let min = 0;
   for (let d = 1; d <= ult; d++){
     const s = iso(new Date(calY, calM, d, 12)), t = tipoDia(s, porDia), e = exDia[s];
     if (t in cuenta) cuenta[t]++;
@@ -454,23 +478,64 @@ function pintaCal(){
   }
   $('#calG').innerHTML = h;
   $('#nClases').textContent = cuenta.cl; $('#nClasesT').textContent = (cuenta.cl === 1 ? 'clase confirmada' : 'clases confirmadas'); $('#nHoras').textContent = horas(min);
-  $('#calMas').textContent = [[cuenta.rv, 'en revisión'], [cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
+  $('#calMas').textContent = [[cuenta.rv, 'en revisión'], [cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.re, cuenta.re === 1 ? 'reservada' : 'reservadas'],
+      [cuenta.nv, cuenta.nv === 1 ? 'aviso de que no vienes' : 'avisos de que no vienes'], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
     .filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha), [hoyI, iso(mas(45))]).sort();
   const k = calY * 12 + calM, a = deIso(ms[0]), b = deIso(ms[ms.length - 1]);
   $('#calAnt').disabled = k <= a.getFullYear() * 12 + a.getMonth();
   $('#calSig').disabled = k >= b.getFullYear() * 12 + b.getMonth();
-  let txt = '';
+  let txt = '', acc = '';
   if (calSel){
     const c = porDia[calSel], e = exDia[calSel] || [], t = tipoDia(calSel, porDia);
     const que = t === 'fe' ? festivo(calSel)
       : t === 'cl' ? 'en la academia de ' + c.entra + ' a ' + c.sale + ' (' + horas(c.min) + ')'
       : t === 'rv' ? 'en revisión; se confirma el ' + fechaLarga(iso(new Date(deIso(calSel).getTime() + (REVISION + 1) * 86400000))).toLowerCase()
       : t === 'pr' ? (calSel === hoyI ? 'hoy tienes clase' : 'clase prevista')
-      : t === 'fa' ? 'tenías clase y no consta que vinieras' : '';
-    txt = fechaLarga(calSel) + ': ' + ([que].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ') || 'sin clase');
+      : t === 'fa' ? 'tenías clase y no consta que vinieras'
+      : t === 're' ? 'clase reservada a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '), pendiente de que la academia la confirme'
+      : t === 'nv' ? 'has avisado de que no vienes' : '';
+    const n = diasA(calSel), libre = t === '' && n >= 1 && tramos(calSel).length > 0;
+    txt = fechaLarga(calSel) + ': ' + ([que].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ')
+      || (libre ? 'sin clase. Puedes reservar una.' : (n >= 0 && !tramos(calSel).length ? 'la academia no abre' : 'sin clase')));
+    // qué se puede hacer con ese día
+    acc = t === 'pr' ? '<button data-acc="novoy">No puedo venir</button>'
+        : t === 'nv' && n >= 0 ? '<button class="sec" data-acc="sivoy">Al final sí voy</button>'
+        : t === 're' ? '<button class="sec" data-acc="quitar">Quitar la reserva</button>'
+        : libre ? '<button data-acc="reservar">＋ Reservar clase este día</button>' : '';
   }
   $('#calInfo').textContent = txt;
+  $('#calAcc').innerHTML = acc;
+  pintaReservas();
+}
+/** Debajo del calendario: lo que el alumno ha pedido y aún no está confirmado. */
+function pintaReservas(){
+  const hoyI = iso(hoy());
+  const r = Object.keys(mio.reservas).filter(s => s >= hoyI).map(s => ({s: s, t: 'Reserva', d: mio.reservas[s].hora + ' · ' + horas(mio.reservas[s].min) + ' · pendiente de confirmar', k: 'res'}));
+  const v = Object.keys(mio.novoy).filter(s => s >= hoyI).map(s => ({s: s, t: 'No vienes', d: 'Aviso apuntado', k: 'nv'}));
+  const l = r.concat(v).sort((a, b) => a.s < b.s ? -1 : 1);
+  $('#lRes').innerHTML = l.length ? '<div class="tanda"><span>Tus reservas y avisos</span></div>' + l.map(x =>
+    '<div class="tj"><div class="txt"><b>' + x.t + ' · ' + esc(fechaLarga(x.s).toLowerCase()) + '</b><div class="lin">' + esc(x.d) + '</div></div>' +
+    '<button class="sec" data-deshacer="' + x.k + ':' + x.s + '">' + (x.k === 'res' ? 'Quitar' : 'Deshacer') + '</button></div>').join('') : '';
+}
+function accionDia(a){
+  const s = calSel; if (!s) return;
+  if (a === 'novoy'){ mio.novoy[s] = 1; guardaMio(); pintaCal(); toast('✔ Aviso apuntado. En la prueba no le llega a nadie.'); }
+  if (a === 'sivoy'){ delete mio.novoy[s]; guardaMio(); pintaCal(); }
+  if (a === 'quitar'){ delete mio.reservas[s]; guardaMio(); pintaCal(); toast('Reserva quitada'); }
+  if (a === 'reservar'){
+    const tr = tramos(s), ini = [];
+    tr.forEach(t => { for (let m = t[0]; m + 60 <= t[1]; m += 30) ini.push(m); });
+    abrir('<h2>Reservar clase</h2><p>' + esc(fechaLarga(s)) + '</p>' +
+      '<label for="rsH">¿A qué hora empiezas?</label><select id="rsH">' + ini.map(m => '<option value="' + m + '">' + hhmm(m) + '</option>').join('') + '</select>' +
+      '<label for="rsD">¿Cuánto tiempo?</label><select id="rsD"><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select>',
+      () => {
+        const m = +$('#rsH').value, d = +$('#rsD').value, t = tr.filter(x => m >= x[0] && m < x[1])[0];
+        if (!t || m + d > t[1]) return 'A esa hora la academia cierra a las ' + hhmm(t ? t[1] : 0) + '. Elige menos tiempo u otra hora.';
+        mio.reservas[s] = {hora: hhmm(m), min: d}; guardaMio(); pintaCal();
+        toast('✔ Reserva apuntada. En la prueba no le llega a nadie.');
+      }, 'Reservar');
+  }
 }
 function mueveMes(n){ const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); calSel = ''; pintaCal(); }
 
@@ -568,6 +633,8 @@ $('#pCampus').addEventListener('click', ev => {
   if (b.dataset.ex) abrirExamen(b.dataset.ex);
   if (b.dataset.nota) ponerNota(b.dataset.nota);
   if (b.dataset.dia){ calSel = calSel === b.dataset.dia ? '' : b.dataset.dia; pintaCal(); }
+  if (b.dataset.acc) accionDia(b.dataset.acc);
+  if (b.dataset.deshacer){ const p = b.dataset.deshacer.split(':'); delete (p[0] === 'res' ? mio.reservas : mio.novoy)[p[1]]; guardaMio(); pintaCal(); }
   if (b.id === 'verHechos'){ todosHechos = !todosHechos; pintar(); }
 });
 $('#pCampus').addEventListener('change', ev => {
