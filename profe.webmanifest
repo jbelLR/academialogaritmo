@@ -1,0 +1,29 @@
+{
+ "name": "Profes · Academia Logaritmo",
+ "short_name": "Profes",
+ "id": "/profe.html",
+ "start_url": "/profe.html",
+ "scope": "/",
+ "display": "standalone",
+ "background_color": "#0F3A4D",
+ "theme_color": "#0F3A4D",
+ "lang": "es",
+ "icons": [
+  {
+   "src": "/icono-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "/icono-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "/icono-redondo-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

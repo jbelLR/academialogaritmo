@@ -7,6 +7,10 @@
 <meta name="theme-color" content="#0F3A4D">
 <title>Profes · Academia Logaritmo</title>
 <link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="profe.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Profes">
 <!-- PÁGINA DE PROFES — Academia Logaritmo
   Alumnos del día, tareas y seguimiento. Se entra con clave. En este archivo no hay datos de alumnos. -->
 <style>
@@ -18,6 +22,9 @@
   button{font:inherit;font-weight:800;border:0;border-radius:16px;cursor:pointer;touch-action:manipulation;
     background:#E9A93A;color:#20160A;padding:16px 24px;font-size:20px}
   button.sec{background:rgba(255,255,255,.14);color:#fff}
+  .ponIcono{margin-top:26px;text-align:center}
+  .ponIcono button{font-size:16px;padding:11px 18px}
+  .ponIcono p{font-size:16px;line-height:1.45;margin:10px auto 0;max-width:420px}
   button.ok{background:#2e9e6a;color:#fff}
   button:active{transform:scale(.97)}
   button:disabled{opacity:.45}
@@ -224,6 +231,7 @@
   <input id="clave" type="password" inputmode="numeric" autocomplete="off" placeholder="Clave">
   <div class="error" id="errClave"></div>
   <button id="entrar" style="min-width:220px;font-size:24px">Entrar</button>
+  <div class="ponIcono" hidden><button class="sec">📌 Poner el icono en la pantalla</button><p hidden></p></div>
 </div>
 
 <!-- 2 · mis alumnos de hoy -->
@@ -236,6 +244,7 @@
     <button class="sec" id="salir">Salir</button>
   </div>
   <div id="lista"></div>
+  <div class="ponIcono" hidden><button class="sec">📌 Poner el icono en la pantalla</button><p hidden></p></div>
 </div>
 
 <!-- 3 · ficha de un alumno -->
@@ -1061,6 +1070,22 @@ function confirmarSalida(){
 $('#entrar').onclick = entrar;
 $('#clave').addEventListener('keydown', e => { if (e.key === 'Enter') entrar(); });
 $('#salir').onclick = salir;
+
+/* Icono en la pantalla de inicio. Si el navegador no lo pone solo, se explica cómo. Dentro del icono no se enseña. */
+let ponerIcono = null;
+const conIcono = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ponerIcono = ev; });
+window.addEventListener('appinstalled', () => document.querySelectorAll('.ponIcono').forEach(x => x.hidden = true));
+document.querySelectorAll('.ponIcono').forEach(x => {
+  x.hidden = conIcono;
+  x.querySelector('button').onclick = () => {
+    if (ponerIcono){ ponerIcono.prompt(); ponerIcono = null; return; }
+    const apple = /iPad|iPhone/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), p = x.querySelector('p');
+    p.textContent = apple ? 'Ábrela en Safari, toca el botón de compartir (el cuadrado con la flecha hacia arriba) y elige «Añadir a pantalla de inicio».'
+      : 'Toca los tres puntos del navegador y elige «Añadir a pantalla de inicio» o «Instalar aplicación».';
+    p.hidden = false;
+  };
+});
 $('#recargar').onclick = () => cargarHoy();
 $('#volver').onclick = volver;
 $('#guardar').onclick = guardar;
