@@ -142,6 +142,13 @@
   .prog ul{margin:6px 0 0;padding-left:20px;font-size:16px;line-height:1.45}
   .prog .cuando{display:block;font-weight:800;font-size:18px;color:#E9A93A}
   .prog + .prog{margin-top:10px}
+  .calG button.pick{background:#E9A93A;color:#12303d;font-weight:800;border:2px solid #fff}
+  .varD{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 0;border-top:1px solid rgba(255,255,255,.14)}
+  .varD b{flex:1 1 100%;font-size:16px}
+  .varD select{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 10px;border-radius:10px;border:0;background:#fff;color:#12303d}
+  .varD button{flex:none;padding:9px 13px;font-size:15px}
+  #calVar .bs{display:flex;gap:10px;margin-top:10px}
+  #calVar .bs button{flex:1}
   .calG button.re{border:2px solid #E9A93A;background:rgba(233,169,58,.2);font-weight:800}
   .calG button.nv{border:2px dashed rgba(255,255,255,.35);opacity:.55;text-decoration:line-through}
   #calAcc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -305,6 +312,7 @@
     <div class="tanda" style="margin-top:14px"><span>Asistencia</span></div>
     <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
     <div class="calMas" id="calMas"></div>
+    <button class="ancho" id="calVarias" style="margin-bottom:12px">＋ Pedir varias clases</button>
     <div class="cal">
       <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="calG" id="calG"></div>
@@ -321,6 +329,7 @@
       </div>
       <div id="calInfo" role="status"></div>
       <div id="calAcc"></div>
+      <div id="calVar"></div>
       <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
     </div>
     <div id="lRes"></div>
@@ -541,6 +550,7 @@ function guardaMio(){
 }
 
 /* ───────── la ficha, a la hoja: se manda sola unos segundos después del último cambio ───────── */
+let version = 0;                                          // la del Apps Script que ha contestado
 let fichaEnHoja = false, mandado = '', relojFicha = 0;     // fichaEnHoja = el Apps Script ya sabe guardarla (versión 2)
 function retrato(){ return JSON.stringify([mio.ficha, mio.visto]); }
 function diceFicha(t){ $('#fGuardado').textContent = t; }
@@ -732,7 +742,7 @@ function pintaCal(){
     const s = iso(new Date(calY, calM, d, 12)), t = tipoDia(s, porDia), e = exDia[s];
     if (t in cuenta) cuenta[t]++;
     if (t === 'cl') min += porDia[s].min;
-    h += '<button data-dia="' + s + '" class="' + t + (e ? ' ex' : '') + (s === hoyI ? ' hoy' : '') + (s === calSel ? ' sel' : '') + '"' +
+    h += '<button data-dia="' + s + '" class="' + t + (e ? ' ex' : '') + (s === hoyI ? ' hoy' : '') + (s === calSel ? ' sel' : '') + (varias && varias[s] ? ' pick' : '') + '"' +
       ' aria-label="' + esc(fechaLarga(s) + (t ? ', ' + DICE[t] : '') + (e ? ', examen' : '')) + '">' + d + '</button>';
   }
   $('#calG').innerHTML = h;
@@ -754,7 +764,7 @@ function pintaCal(){
       : t === 'fa' ? 'tenías clase y no consta que vinieras'
       : t === 're' ? 'clase reservada a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '), ' + (mio.reservas[calSel].si ? 'confirmada por la academia' : 'pendiente de que la academia la confirme')
       : t === 'nv' ? 'has avisado de que no vienes' : '';
-    const n = diasA(calSel), libre = t === '' && n >= 1 && tramos(calSel).length > 0;
+    const n = diasA(calSel), libre = t === '' && n >= 1 && n <= MAX_DIAS && tramos(calSel).length > 0;
     txt = fechaLarga(calSel) + ': ' + ([que].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ')
       || (libre ? 'sin clase. Puedes reservar una.' : (n >= 0 && !tramos(calSel).length ? 'la academia no abre' : 'sin clase')));
     // qué se puede hacer con ese día
@@ -763,11 +773,74 @@ function pintaCal(){
         : t === 're' && !mio.reservas[calSel].si ? '<button class="sec" data-acc="quitar">Quitar la reserva</button>'
         : libre ? '<button data-acc="reservar">＋ Reservar clase este día</button>' : '';
   }
-  $('#calInfo').textContent = txt;
-  $('#calAcc').innerHTML = acc;
+  $('#calInfo').textContent = varias ? '' : txt;
+  $('#calAcc').innerHTML = varias ? '' : acc;
+  pintaVarias();
   pintaReservas();
   pintaHechos();
 }
+/* ───────── pedir varias clases de una vez (Javier, 22 dic 2026: «que no las pidas de una en una») ───────── */
+const MAX_DIAS = 60, MAX_DE_GOLPE = 20;       // los mismos topes que tiene el Apps Script
+const TIEMPOS = [[60, '1 hora'], [90, '1 hora y media'], [120, '2 horas']];
+let varias = null, ultima = null;             // varias = {fecha: {m: minuto en que empieza, d: duración}}; null = no está eligiendo
+/** Horas a las que se puede empezar ese día para estar d minutos. */
+function inicios(s, d){ const l = []; tramos(s).forEach(t => { for (let m = t[0]; m + d <= t[1]; m += 30) l.push(m); }); return l; }
+/** Pone esa hora si la academia abre; si no, la primera de ese día. */
+function encaja(s, x){ const d = x ? x.d : 60, l = inicios(s, d); return {m: x && l.indexOf(x.m) >= 0 ? x.m : l[0], d: d}; }
+function marcaDia(s){
+  if (varias[s]) delete varias[s];
+  else {
+    const porDia = {}; datos.clases.forEach(c => porDia[c.fecha] = c);
+    const n = diasA(s), t = tipoDia(s, porDia);
+    if (n < 1) return toast('Elige un día a partir de mañana');
+    if (t === 'fe' || !tramos(s).length) return toast('Ese día la academia no abre');
+    if (t) return toast(t === 're' ? 'Ese día ya lo tienes pedido' : 'Ese día ya tienes clase');
+    if (n > MAX_DIAS) return toast('Solo se puede pedir con ' + MAX_DIAS + ' días de antelación');
+    if (Object.keys(varias).length >= MAX_DE_GOLPE) return toast('Como mucho, ' + MAX_DE_GOLPE + ' de una vez');
+    varias[s] = encaja(s, ultima);
+  }
+  pintaCal();
+}
+function pintaVarias(){
+  $('#calVarias').hidden = !!varias;
+  if (!varias){ $('#calVar').innerHTML = ''; return; }
+  const l = Object.keys(varias).sort(), op = (v, t, x) => '<option value="' + v + '"' + (v === x ? ' selected' : '') + '>' + t + '</option>';
+  $('#calVar').innerHTML = '<p style="font-weight:700;margin:10px 0">' + (l.length ? 'Toca más días si quieres y pon la hora de cada uno.' : 'Toca en el calendario todos los días que quieras. Puedes cambiar de mes.') + '</p>' +
+    l.map(s => { const x = varias[s], f = esc(fechaLarga(s));
+      return '<div class="varD"><b>' + f + '</b><select data-vh="' + s + '" aria-label="Hora del ' + f + '">' + inicios(s, x.d).map(m => op(m, hhmm(m), x.m)).join('') + '</select>' +
+        '<select data-vd="' + s + '" aria-label="Tiempo del ' + f + '">' + TIEMPOS.map(t => op(t[0], t[1], x.d)).join('') + '</select><button class="sec" data-vx="' + s + '" aria-label="Quitar ' + f + '">✕</button></div>'; }).join('') +
+    (l.length > 1 ? '<button class="sec ancho" id="varIgual" style="font-size:15px;padding:10px">Poner en todas la hora de la primera</button>' : '') +
+    '<div class="bs"><button class="sec" id="varNo">Cancelar</button>' + (l.length ? '<button id="varSi">Pedir ' + (l.length === 1 ? '1 clase' : l.length + ' clases') + '</button>' : '') + '</div>';
+}
+async function pideVarias(b){
+  const l = Object.keys(varias).sort().map(s => ({fecha: s, hora: hhmm(varias[s].m), min: varias[s].d})), n = l.length;
+  if (!real){ l.forEach(x => mio.reservas[x.fecha] = {hora: x.hora, min: x.min}); guardaMio(); varias = null; pintaCal(); return toast('✔ ' + n + (n === 1 ? ' reserva apuntada' : ' reservas apuntadas') + '. En el ejemplo no le llega a nadie.'); }
+  b.disabled = true; b.textContent = 'Enviando…';
+  let mal;
+  if (version >= 3) mal = await pedir({accion: 'reservas', lista: l});
+  else for (const x of l){                          // con el Apps Script anterior van de una en una
+    mal = await pedir(Object.assign({accion: 'reserva'}, x));
+    if (mal) break;
+    if (varias) delete varias[x.fecha];
+  }
+  if (!datos) return;                               // ha salido mientras se enviaba
+  if (!mal) varias = null;
+  pintaCal(); toast(mal || '✔ ' + (n === 1 ? 'Pedida' : 'Pedidas ' + n + ' clases') + '. La academia te contestará aquí.');
+}
+$('#calVarias').onclick = () => { varias = {}; ultima = null; calSel = ''; pintaCal(); };
+$('#calVar').addEventListener('change', ev => {
+  const c = ev.target, s = c.dataset.vh || c.dataset.vd; if (!s || !varias[s]) return;
+  const x = c.dataset.vh ? {m: +c.value, d: varias[s].d} : {m: varias[s].m, d: +c.value};
+  varias[s] = encaja(s, x); ultima = varias[s]; pintaVarias();
+});
+$('#calVar').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.vx){ delete varias[b.dataset.vx]; pintaCal(); }
+  if (b.id === 'varNo'){ varias = null; pintaCal(); }
+  if (b.id === 'varIgual'){ const l = Object.keys(varias).sort(), p = varias[l[0]]; ultima = p; l.forEach(s => varias[s] = encaja(s, p));
+    pintaVarias(); if (l.some(s => varias[s].m !== p.m)) toast('Algún día no abre a esa hora. Revísalo.'); }
+  if (b.id === 'varSi') pideVarias(b);
+});
 /** Debajo del calendario: lo que el alumno ha pedido y aún no está confirmado. */
 function pintaReservas(){
   const hoyI = iso(hoy());
@@ -1013,7 +1086,7 @@ const AVISO_EJEMPLO = $('#avisoPrueba').innerHTML;
 function empezar(){
   $('#avisoPrueba').innerHTML = real ? '<b>En pruebas.</b> Las reservas, avisos, exámenes, notas y ejercicios que pidas le llegan a la academia. ' + (fichaEnHoja ? 'También tu ficha y el temario visto. Los deberes y temas de examen que taches se quedan en este móvil.' : 'Lo que taches y tu ficha se quedan solo en este móvil.') : AVISO_EJEMPLO;
   $('#reiniciar').hidden = real;
-  const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; todosHechos = false;
+  const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false;
   try { history.replaceState(null, ''); } catch(e){}
   pintar(); verZona(zonaGuardada()); ver('pCampus');
 }
@@ -1038,7 +1111,7 @@ async function entrarClave(c){
     material: r.recursos.concat(r.deberes.map(d => d.mat)).map(recurso).filter((k, i, l) => k && l.indexOf(k) === i),
     ficha: {centro: '', objetivo: 'Aprobar todo', extra: [], asigs: asigs.map(a => ({a: a, nota: '', cuad: '', vamos: '', cuesta: ''}))}
   });
-  fichaEnHoja = 'ficha' in r; mandado = '';
+  version = r.version || 1; fichaEnHoja = 'ficha' in r; mandado = '';
   if (r.ficha && !mio.pend){ mio.ficha = r.ficha.ficha; mio.visto = r.ficha.visto; }     // manda la hoja, salvo que aquí haya cambios sin enviar
   ficha(); visto(); if (!mio.pend) mandado = retrato();
   diceFicha('');
@@ -1065,7 +1138,8 @@ $('#pCampus').addEventListener('click', ev => {
   if (b.dataset.ex) abrirExamen(b.dataset.ex);
   if (b.dataset.cuad) abreCuad(b.dataset.cuad);
   if (b.dataset.nota) ponerNota(b.dataset.nota);
-  if (b.dataset.dia){ calSel = calSel === b.dataset.dia ? '' : b.dataset.dia; pintaCal(); }
+  if (b.dataset.dia && varias) marcaDia(b.dataset.dia);
+  else if (b.dataset.dia){ calSel = calSel === b.dataset.dia ? '' : b.dataset.dia; pintaCal(); }
   if (b.dataset.acc) accionDia(b.dataset.acc);
   if (b.dataset.deshacer){ const p = b.dataset.deshacer.split(':'); b.disabled = true; deshacer(p[0], p[1]); }
   if (b.id === 'verHechos'){ todosHechos = !todosHechos; pintar(); }
