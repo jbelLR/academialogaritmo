@@ -232,20 +232,13 @@
     svg._raf = requestAnimationFrame(frame);
   }
 
+  /* The logo plays once, when the page opens. Pointing at it or tapping it does nothing. */
   function bindLogo(svg) {
     if (reduce) {
       svg.classList.remove("is-playing");
       return;
     }
     if (svg.getAttribute("data-autoplay") === "1") playLogo(svg);
-    svg.addEventListener("pointerenter", function (e) {
-      if (e.pointerType && e.pointerType !== "mouse") return;
-      if (!svg._playing) playLogo(svg);
-    });
-    svg.addEventListener("pointerup", function (e) {
-      if (!e.pointerType || e.pointerType === "mouse") return;
-      if (!svg._playing) playLogo(svg);
-    });
   }
   document.querySelectorAll(".logo-mark").forEach(bindLogo);
   window.animaLogo = playLogo;
