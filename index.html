@@ -216,6 +216,24 @@ nav a:hover, nav a.active { background: transparent; color: var(--amarillo); }
 nav a:hover::after, nav a.active::after { transform: scaleX(1); }
 .header-cta { background: var(--amarillo); color: var(--azul-oscuro); font-weight: 800; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; padding: 11px 22px; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: transform .2s ease, box-shadow .2s ease; }
 .header-cta:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.22); }
+/* Acceso al campus de alumnos, al lado de «Contáctanos» (22 dic 2026) */
+.header-acciones { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.header-campus { color: #fff; border: 2px solid rgba(255,255,255,0.55); font-weight: 800; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; padding: 9px 18px; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: color .2s ease, border-color .2s ease; }
+.header-campus:hover { color: var(--amarillo); border-color: var(--amarillo); background: transparent; }
+@media (min-width: 901px) and (max-width: 1120px) {
+  header { padding: 15px 22px; }
+  nav ul { gap: 16px; }
+  nav a { letter-spacing: 1px; }
+  .header-acciones { gap: 8px; }
+  .header-cta { padding: 10px 14px; letter-spacing: .5px; }
+  .header-campus { padding: 8px 12px; letter-spacing: .5px; }
+}
+@media (min-width: 901px) and (max-width: 970px) {
+  header { padding: 15px 16px; }
+  nav ul { gap: 11px; }
+  nav a { font-size: 0.76rem; letter-spacing: .5px; }
+  .header-cta, .header-campus { font-size: 0.74rem; }
+}
 .footer-credito { margin-top: 14px; font-size: 0.82rem; color: rgba(255,255,255,0.55); display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; }
 .footer-credito a { color: rgba(255,255,255,0.72); text-decoration: none; display: inline-flex; align-items: center; gap: 5px; margin: 0; transition: color .2s ease; }
 .footer-credito a:hover { color: var(--amarillo); }
@@ -1236,7 +1254,10 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 <li><a href="#contacto">Contacto</a></li>
 </ul>
 </nav>
+<div class="header-acciones">
+<a class="header-campus" href="campus.html">Acceso alumnos</a>
 <a class="header-cta" href="tel:+34684790506">Contáctanos</a>
+</div>
 </header>
 <!-- HERO -->
 <section class="hero" id="inicio">
