@@ -7,58 +7,102 @@
 <meta name="theme-color" content="#0F3A4D">
 <title>Gravitación · Hoja de ejercicios · Academia Logaritmo</title>
 <link rel="icon" href="../favicon.png">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
 <!--
   HOJA DE EJERCICIOS — Gravitación (22 dic 2026) · MUESTRA para el campus
   Javier: «un botón que diga "ver deberes de gravitatorio" y que te enlace a algo… quizá en HTML».
     · El alumno escribe el resultado y la hoja le dice si está bien (margen del 2 %).
-    · La solución de cada ejercicio va plegada. Lo que escribe se queda en su navegador.
-    · Aquí no hay datos de ningún alumno: es solo la hoja.
+    · Fórmulas compuestas con KaTeX, como en el laboratorio (Javier: «bonito con KaTeX»).
+    · La solución de cada apartado está cerrada hasta que el alumno mete un número y lo comprueba
+      (Javier: «la solución una vez que se introduce algún número»).
+    · Cronómetro arriba para medirse (Javier: «un temporizador para cronometrarte»): arranca al
+      escribir el primer resultado, se puede pausar y se para solo al terminar la hoja.
+    · Al terminar dice cuánto se ha tardado y lo apunta en «Mis intentos»; con «Otro intento» se
+      repite la hoja y se compara (Javier: «que se registre. Luego: otro intento»). En esta muestra
+      el registro se queda en el navegador; en el campus de verdad iría a la hoja de Javier.
+    · Lo que escribe se queda en su navegador. Aquí no hay datos de ningún alumno: es solo la hoja.
 -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
   body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0F3A4D;color:#12303d;line-height:1.45;
     -webkit-tap-highlight-color:transparent}
   .hoja{max-width:760px;margin:0 auto;padding:16px 14px 50px}
   a.volver{display:inline-block;color:#fff;font-weight:700;text-decoration:none;padding:8px 2px;font-size:16px}
-  header{color:#fff;margin:6px 2px 16px}
+  header{color:#fff;margin:6px 2px 14px}
   header small{display:block;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:#E9A93A}
   header h1{font-size:30px;line-height:1.1;margin:4px 0 6px}
   header p{opacity:.85;font-size:16px}
-  .barra{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
-  .llevas{flex:1;color:#fff;font-weight:800;font-size:17px;min-width:150px}
-  .llevas i{display:block;height:8px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:6px;overflow:hidden}
-  .llevas i b{display:block;height:100%;width:0;background:#E9A93A;border-radius:99px;transition:width .3s}
   button{font:inherit;font-weight:800;border:0;border-radius:12px;cursor:pointer;touch-action:manipulation;
     background:#E9A93A;color:#20160A;padding:11px 16px;font-size:16px}
   button.sec{background:rgba(255,255,255,.14);color:#fff}
   button:active{transform:scale(.97)}
   button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #E9A93A;outline-offset:2px}
+
+  /* barra fija: cronómetro y cuántos llevas */
+  .barra{position:sticky;top:0;z-index:5;background:#0b2d3c;margin:0 -14px 14px;padding:10px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;
+    box-shadow:0 6px 16px rgba(0,0,0,.25)}
+  .crono{display:flex;align-items:center;gap:10px}
+  .crono b{font-size:28px;font-weight:800;color:#E9A93A;font-variant-numeric:tabular-nums;min-width:4.6ch}
+  .crono.parado b{color:#fff;opacity:.75}
+  .crono.fin b{color:#7fe0b0}
+  .crono button{padding:9px 13px;font-size:15px}
+  .llevas{flex:1;color:#fff;font-weight:800;font-size:15px;min-width:130px}
+  .llevas i{display:block;height:7px;border-radius:99px;background:rgba(255,255,255,.18);margin-top:5px;overflow:hidden}
+  .llevas i b{display:block;height:100%;width:0;background:#E9A93A;border-radius:99px;transition:width .3s}
+  .util{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .util button{padding:9px 13px;font-size:15px}
+
   .tj{background:#fff;border-radius:16px;padding:16px 16px 14px;margin-bottom:12px}
   .datos{border-left:8px solid #E9A93A}
   .datos h2{font-size:17px;margin-bottom:6px}
-  .datos ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:4px 16px;font-size:16px}
+  .datos ul{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 16px;font-size:16px}
   .ej h2{font-size:14px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:#8a6410;margin-bottom:6px}
   .ej p{font-size:17px;margin-bottom:8px}
+  .katex{font-size:1.08em}
   .resp{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #e1e8eb}
   .resp label{flex:1 1 100%;font-size:15px;font-weight:700}
   .resp input{font:inherit;font-size:19px;font-weight:700;width:112px;padding:10px 12px;border-radius:12px;border:2px solid #b8c7cd;color:#12303d;background:#fff}
-  .resp .ud{font-size:17px;font-weight:700;white-space:nowrap}
-  .resp button{margin-left:auto}
+  .resp .ud{font-size:17px;white-space:nowrap}
+  .resp>button{margin-left:auto}
   .dice{flex:1 1 100%;font-size:15px;font-weight:700;min-height:1.3em}
   .resp.bien input{border-color:#1f7a50;background:#e7f5ee}
   .resp.bien .dice{color:#1f7a50}
   .resp.mal input{border-color:#B3261E;background:#fdeceb}
   .resp.mal .dice{color:#B3261E}
-  details{margin-top:12px;border-radius:12px;background:#f1f5f6}
-  summary{cursor:pointer;font-weight:800;font-size:15px;padding:11px 14px;border-radius:12px}
-  details div{padding:2px 14px 13px;font-size:16px}
-  details p{margin:6px 0 0;font-size:16px}
-  .f{display:block;font-variant-numeric:tabular-nums;background:#fff;border-radius:8px;padding:7px 10px;margin-top:6px;overflow-wrap:anywhere}
+
+  /* solución: cerrada hasta que hay un intento */
+  details{flex:1 1 100%;min-width:0;max-width:100%;border-radius:12px;background:#f1f5f6}
+  summary{cursor:pointer;font-weight:800;font-size:15px;padding:11px 14px;border-radius:12px;list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:'▸ '}
+  details[open] summary::before{content:'▾ '}
+  details.cerrada{background:#f1f5f6}
+  details.cerrada summary{color:#6b7d86;font-weight:700;cursor:default}
+  details.cerrada summary::before{content:'🔒 '}
+  details .cuerpo{padding:2px 12px 13px;font-size:16px;min-width:0}
+  details p{margin:8px 0 0;font-size:16px}
+  .f{display:block;background:#fff;border-radius:8px;padding:8px 10px;margin-top:8px;overflow-x:auto}
+  .f .katex-display{margin:.2em 0;text-align:left}
+  .f .katex-display>.katex{text-align:left;white-space:nowrap}
+  @media(max-width:380px){.f .katex{font-size:.98em}}
   .pie{color:#fff;opacity:.6;text-align:center;font-size:13px;margin-top:22px}
+  .pie button{background:transparent;color:#fff;text-decoration:underline;font-weight:600;font-size:13px;padding:8px}
+  .final{border-left:8px solid #2e9e6a}
+  .final h2{font-size:24px;line-height:1.15;margin-bottom:4px}
+  .final p{font-size:16px;margin-bottom:12px}
+  #intentos{list-style:none;font-size:16px}
+  #intentos li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid #e1e8eb;flex-wrap:wrap}
+  #intentos li:first-child{border-top:0}
+  #intentos b{font-variant-numeric:tabular-nums;font-size:18px;min-width:5ch}
+  #intentos span{flex:1;min-width:120px}
+  #intentos em{font-style:normal;font-size:12px;font-weight:800;background:#e7f5ee;color:#1f7a50;border-radius:99px;padding:2px 9px}
+  .resp input:disabled{opacity:.75}
   @media print{
     body{background:#fff} .hoja{padding:0;max-width:none}
     header,.pie{color:#12303d} header small{color:#8a6410}
-    a.volver,.barra,.resp button,.dice,details:not([open]){display:none}
+    a.volver,.barra,.util,.final,#intentosCaja,.pie button,.resp>button,.dice,details:not([open]){display:none}
     .tj{border:1px solid #c5d0d5;break-inside:avoid;padding:12px}
     .resp input{border:0;border-bottom:2px solid #12303d;border-radius:0;background:#fff!important}
   }
@@ -70,79 +114,115 @@
   <header>
     <small>Física · 2.º de Bachillerato y PCE</small>
     <h1>Gravitación</h1>
-    <p>Hoja 1 · Fuerza, campo y satélites. Hazlos en el cuaderno y escribe aquí el resultado para comprobarlo.</p>
+    <p>Hoja 1 · Fuerza, campo y satélites. Hazlos en el cuaderno, escribe aquí cada resultado y compruébalo. La solución de cada apartado se abre cuando hayas metido tu número.</p>
   </header>
 
   <div class="barra">
+    <div class="crono parado" id="crono" role="timer" aria-label="Cronómetro">
+      <b id="cronoT">00:00</b>
+      <button class="sec" id="cronoBtn" type="button">▶ Empezar</button>
+    </div>
     <div class="llevas"><span id="llevas">0 de 8 bien</span><i><b id="llevasB"></b></i></div>
-    <button class="sec" id="imprimir">🖨️ Imprimir</button>
-    <button class="sec" id="borrar">Empezar de cero</button>
+  </div>
+
+  <div class="tj final" id="final" hidden>
+    <h2 id="finalT"></h2>
+    <p id="finalQ"></p>
+    <button id="otro" type="button">↻ Otro intento</button>
+  </div>
+
+  <div class="util">
+    <button class="sec" id="terminar" type="button" hidden>🏁 Terminar intento</button>
+    <button class="sec" id="imprimir" type="button">🖨️ Imprimir</button>
+  </div>
+
+  <div class="tj" id="intentosCaja" hidden>
+    <h2 style="font-size:17px;margin-bottom:8px">Mis intentos</h2>
+    <ol id="intentos"></ol>
   </div>
 
   <div class="tj datos">
     <h2>Datos</h2>
-    <ul>
-      <li>G = 6,67·10<sup>−11</sup> N·m²/kg²</li>
-      <li>Masa de la Tierra: M<sub>T</sub> = 5,97·10<sup>24</sup> kg</li>
-      <li>Radio de la Tierra: R<sub>T</sub> = 6 370 km</li>
-      <li>Un día: 24 h = 86 400 s</li>
-    </ul>
+    <ul id="datos"></ul>
   </div>
 
   <div id="ejs"></div>
-  <div class="pie">Academia Logaritmo · Lo que escribes se queda solo en este dispositivo.</div>
+  <div class="pie">Academia Logaritmo · Lo que escribes y tus tiempos se quedan solo en este dispositivo.<br><button id="borrar" type="button">Borrar mis intentos y empezar de cero</button></div>
 </div>
 
 <script>
-/* Cada ejercicio: enunciado, una o varias respuestas (valor en la unidad que se pide) y la solución.
-   Para hacer otra hoja basta con cambiar esta lista y el título. */
+/* Los textos llevan las fórmulas entre $…$ (en línea). En las soluciones, un renglón que empieza
+   por $$ es una fórmula centrada en su propia caja. Para hacer otra hoja basta con cambiar DATOS,
+   EJS y el título. Cada respuesta lleva su valor (en la unidad que se pide), una pista y su solución. */
 const HOJA = 'hoja-gravitacion-1';
+const DATOS = [
+  '$G = 6{,}67\\cdot10^{-11}\\ \\mathrm{N\\,m^{2}/kg^{2}}$',
+  'Masa de la Tierra: $M_T = 5{,}97\\cdot10^{24}\\ \\mathrm{kg}$',
+  'Radio de la Tierra: $R_T = 6370\\ \\mathrm{km}$',
+  'Un día: $24\\ \\mathrm{h} = 86\\,400\\ \\mathrm{s}$'
+];
 const EJS = [
-  { t: 'Dos bolas de <b>50 kg</b> y <b>80 kg</b> tienen sus centros separados <b>0,50 m</b>. ¿Con qué fuerza se atraen?',
-    r: [{id:'1', q:'Fuerza', v:1.067, ud:'·10<sup>−6</sup> N', pista:'La distancia va al cuadrado: 0,50² = 0,25 m².'}],
-    s: ['Ley de la gravitación universal:',
-        'F = G·m₁·m₂ / r² = 6,67·10⁻¹¹ · 50 · 80 / 0,50²',
-        'F = 1,07·10⁻⁶ N',
-        'Es una fuerza diminuta: por eso no notamos la atracción entre objetos pequeños.'] },
-  { t: 'Marte tiene una masa de <b>6,42·10<sup>23</sup> kg</b> y un radio de <b>3 390 km</b>. ¿Cuánto vale la gravedad en su superficie?',
-    r: [{id:'2', q:'Gravedad en Marte', v:3.726, ud:'m/s²', pista:'Pasa el radio a metros: 3 390 km = 3,39·10⁶ m.'}],
-    s: ['El campo en la superficie de un planeta:',
-        'g = G·M / R² = 6,67·10⁻¹¹ · 6,42·10²³ / (3,39·10⁶)²',
-        'g = 3,73 m/s²',
-        'Algo más de un tercio de la gravedad de la Tierra.'] },
-  { t: 'Una estación espacial orbita a <b>400 km</b> de altura sobre la superficie de la Tierra. ¿Cuánto vale la gravedad allí arriba?',
-    r: [{id:'3', q:'Gravedad a 400 km', v:8.688, ud:'m/s²', pista:'La distancia se mide hasta el centro de la Tierra: radio + altura = 6 770 km.'}],
-    s: ['La distancia se mide desde el centro: r = R<sub>T</sub> + h = 6,37·10⁶ + 0,40·10⁶ = 6,77·10⁶ m',
-        'g = G·M<sub>T</sub> / r² = 6,67·10⁻¹¹ · 5,97·10²⁴ / (6,77·10⁶)²',
-        'g = 8,69 m/s²',
-        'Casi el 90 % de la de la superficie: los astronautas flotan porque están en caída libre, no porque no haya gravedad.'] },
-  { t: 'Un satélite de <b>500 kg</b> describe una órbita circular a <b>600 km</b> de altura sobre la superficie de la Tierra. Calcula su velocidad, su periodo y su energía mecánica.',
-    r: [{id:'4a', q:'a) Velocidad orbital', v:7.558, ud:'km/s', pista:'Iguala la fuerza gravitatoria a la centrípeta, con r = radio de la Tierra + altura = 6,97·10⁶ m.'},
-        {id:'4b', q:'b) Periodo', v:96.57, ud:'minutos', pista:'T = 2πr / v sale en segundos: divide entre 60.'},
-        {id:'4c', q:'c) Energía mecánica', v:-1.428, ud:'·10<sup>10</sup> J', pista:'En una órbita circular E = −G·M·m / (2r).'}],
-    s: ['r = R<sub>T</sub> + h = 6,37·10⁶ + 0,60·10⁶ = 6,97·10⁶ m',
-        'a) G·M<sub>T</sub>·m / r² = m·v² / r  →  v = √(G·M<sub>T</sub> / r) = √(3,98·10¹⁴ / 6,97·10⁶) = 7 560 m/s = 7,56 km/s',
-        'b) T = 2πr / v = 2π · 6,97·10⁶ / 7 560 = 5 790 s ≈ 96,6 min',
-        'c) E = E<sub>c</sub> + E<sub>p</sub> = −G·M<sub>T</sub>·m / (2r) = −3,98·10¹⁴ · 500 / (2 · 6,97·10⁶) = −1,43·10¹⁰ J',
-        'La energía es negativa porque el satélite está ligado a la Tierra.'] },
+  { t: 'Dos bolas de $50\\ \\mathrm{kg}$ y $80\\ \\mathrm{kg}$ tienen sus centros separados $0{,}50\\ \\mathrm{m}$. ¿Con qué fuerza se atraen?',
+    r: [{id:'1', q:'Fuerza', v:1.067, ud:'\\cdot10^{-6}\\ \\mathrm{N}', pista:'La distancia va al cuadrado: $0{,}50^{2} = 0{,}25\\ \\mathrm{m^{2}}$.',
+         s: ['Ley de la gravitación universal:',
+             '$$\\begin{aligned} F &= G\\,\\frac{m_1\\,m_2}{r^{2}} = 6{,}67\\cdot10^{-11}\\cdot\\frac{50\\cdot 80}{0{,}50^{2}} \\\\ &= 1{,}07\\cdot10^{-6}\\ \\mathrm{N} \\end{aligned}$$',
+             'Es una fuerza diminuta: por eso no notamos la atracción entre objetos pequeños.'] }] },
+  { t: 'Marte tiene una masa de $6{,}42\\cdot10^{23}\\ \\mathrm{kg}$ y un radio de $3390\\ \\mathrm{km}$. ¿Cuánto vale la gravedad en su superficie?',
+    r: [{id:'2', q:'Gravedad en Marte', v:3.726, ud:'\\mathrm{m/s^{2}}', pista:'Pasa el radio a metros: $3390\\ \\mathrm{km} = 3{,}39\\cdot10^{6}\\ \\mathrm{m}$.',
+         s: ['El campo en la superficie de un planeta de masa $M$ y radio $R$:',
+             '$$\\begin{aligned} g &= G\\,\\frac{M}{R^{2}} = \\frac{6{,}67\\cdot10^{-11}\\cdot 6{,}42\\cdot10^{23}}{(3{,}39\\cdot10^{6})^{2}} \\\\ &= 3{,}73\\ \\mathrm{m/s^{2}} \\end{aligned}$$',
+             'Algo más de un tercio de la gravedad de la Tierra.'] }] },
+  { t: 'Una estación espacial orbita a $400\\ \\mathrm{km}$ de altura sobre la superficie de la Tierra. ¿Cuánto vale la gravedad allí arriba?',
+    r: [{id:'3', q:'Gravedad a 400 km', v:8.688, ud:'\\mathrm{m/s^{2}}', pista:'La distancia se mide hasta el centro de la Tierra: $r = R_T + h = 6770\\ \\mathrm{km}$.',
+         s: ['La distancia se mide desde el centro de la Tierra:',
+             '$$\\begin{aligned} r &= R_T + h = 6{,}37\\cdot10^{6} + 0{,}40\\cdot10^{6} \\\\ &= 6{,}77\\cdot10^{6}\\ \\mathrm{m} \\end{aligned}$$',
+             '$$\\begin{aligned} g &= G\\,\\frac{M_T}{r^{2}} = \\frac{6{,}67\\cdot10^{-11}\\cdot 5{,}97\\cdot10^{24}}{(6{,}77\\cdot10^{6})^{2}} \\\\ &= 8{,}69\\ \\mathrm{m/s^{2}} \\end{aligned}$$',
+             'Casi el 90 % de la de la superficie: los astronautas flotan porque están en caída libre, no porque no haya gravedad.'] }] },
+  { t: 'Un satélite de $500\\ \\mathrm{kg}$ describe una órbita circular a $600\\ \\mathrm{km}$ de altura sobre la superficie de la Tierra. Calcula su velocidad, su periodo y su energía mecánica.',
+    r: [{id:'4a', q:'a) Velocidad orbital', v:7.558, ud:'\\mathrm{km/s}', pista:'Iguala la fuerza gravitatoria a la centrípeta, con $r = R_T + h = 6{,}97\\cdot10^{6}\\ \\mathrm{m}$.',
+         s: ['El radio de la órbita, desde el centro de la Tierra:',
+             '$$\\begin{aligned} r &= R_T + h = 6{,}37\\cdot10^{6} + 0{,}60\\cdot10^{6} \\\\ &= 6{,}97\\cdot10^{6}\\ \\mathrm{m} \\end{aligned}$$',
+             'La gravedad hace de fuerza centrípeta:',
+             '$$\\begin{aligned} G\\,\\frac{M_T\\,m}{r^{2}} &= m\\,\\frac{v^{2}}{r} \\\\ v &= \\sqrt{\\frac{G\\,M_T}{r}} \\end{aligned}$$',
+             'Con $G\\,M_T = 3{,}98\\cdot10^{14}\\ \\mathrm{m^{3}/s^{2}}$:',
+             '$$\\begin{aligned} v &= \\sqrt{\\frac{3{,}98\\cdot10^{14}}{6{,}97\\cdot10^{6}}} = 7560\\ \\mathrm{m/s} \\\\ &= 7{,}56\\ \\mathrm{km/s} \\end{aligned}$$'] },
+        {id:'4b', q:'b) Periodo', v:96.57, ud:'\\text{minutos}', pista:'$T = 2\\pi r/v$ sale en segundos: divide entre 60.',
+         s: ['Una vuelta es la longitud de la circunferencia entre la velocidad:',
+             '$$\\begin{aligned} T &= \\frac{2\\pi\\,r}{v} = \\frac{2\\pi\\cdot 6{,}97\\cdot10^{6}}{7560} \\\\ &= 5790\\ \\mathrm{s} \\approx 96{,}6\\ \\mathrm{min} \\end{aligned}$$'] },
+        {id:'4c', q:'c) Energía mecánica', v:-1.428, ud:'\\cdot10^{10}\\ \\mathrm{J}', pista:'Suma la energía cinética y la potencial. Ojo: la potencial es negativa.',
+         s: ['Cinética más potencial; en una órbita circular se simplifica:',
+             '$$\\begin{aligned} E &= \\tfrac12\\,m\\,v^{2} - G\\,\\frac{M_T\\,m}{r} = -\\,G\\,\\frac{M_T\\,m}{2r} \\\\ &= -\\frac{3{,}98\\cdot10^{14}\\cdot 500}{2\\cdot 6{,}97\\cdot10^{6}} \\\\ &= -1{,}43\\cdot10^{10}\\ \\mathrm{J} \\end{aligned}$$',
+             'Es negativa porque el satélite está ligado a la Tierra.'] }] },
   { t: '¿Con qué velocidad mínima hay que lanzar un objeto desde la superficie de la Tierra para que escape de su atracción? (Sin rozamiento con el aire.)',
-    r: [{id:'5', q:'Velocidad de escape', v:11.18, ud:'km/s', pista:'Conservación de la energía: llega al infinito con energía cero.'}],
-    s: ['Energía mecánica en la superficie = energía en el infinito (cero):',
-        '½·m·v² − G·M<sub>T</sub>·m / R<sub>T</sub> = 0  →  v = √(2·G·M<sub>T</sub> / R<sub>T</sub>)',
-        'v = √(2 · 3,98·10¹⁴ / 6,37·10⁶) = 11 200 m/s = 11,2 km/s',
-        'No depende de la masa del objeto.'] },
-  { t: 'Un satélite geoestacionario da una vuelta cada <b>24 h</b>, así que se ve siempre sobre el mismo punto del ecuador. ¿A qué altura sobre la superficie está?',
-    r: [{id:'6', q:'Altura sobre la superficie', v:35857, ud:'km', pista:'Lo que sale de la tercera ley de Kepler es r, hasta el centro: réstale el radio de la Tierra.'}],
-    s: ['Tercera ley de Kepler, con T = 86 400 s:',
-        'r³ = G·M<sub>T</sub>·T² / (4π²) = 3,98·10¹⁴ · (86 400)² / (4π²) = 7,53·10²² m³',
-        'r = 4,22·10⁷ m = 42 200 km (hasta el centro de la Tierra)',
-        'h = r − R<sub>T</sub> = 42 200 − 6 370 ≈ 35 900 km'] }
+    r: [{id:'5', q:'Velocidad de escape', v:11.18, ud:'\\mathrm{km/s}', pista:'Conservación de la energía: llega al infinito con energía cero.',
+         s: ['La energía mecánica en la superficie es la misma que en el infinito, donde vale cero:',
+             '$$\\begin{aligned} \\tfrac12\\,m\\,v^{2} - G\\,\\frac{M_T\\,m}{R_T} &= 0 \\\\ v &= \\sqrt{\\frac{2\\,G\\,M_T}{R_T}} \\end{aligned}$$',
+             'Con $G\\,M_T = 3{,}98\\cdot10^{14}\\ \\mathrm{m^{3}/s^{2}}$:',
+             '$$\\begin{aligned} v &= \\sqrt{\\frac{2\\cdot 3{,}98\\cdot10^{14}}{6{,}37\\cdot10^{6}}} = 11\\,200\\ \\mathrm{m/s} \\\\ &= 11{,}2\\ \\mathrm{km/s} \\end{aligned}$$',
+             'No depende de la masa del objeto.'] }] },
+  { t: 'Un satélite geoestacionario da una vuelta cada $24\\ \\mathrm{h}$, así que se ve siempre sobre el mismo punto del ecuador. ¿A qué altura sobre la superficie está?',
+    r: [{id:'6', q:'Altura sobre la superficie', v:35857, ud:'\\mathrm{km}', pista:'Lo que sale de la tercera ley de Kepler es $r$, hasta el centro: réstale el radio de la Tierra.',
+         s: ['La gravedad hace de fuerza centrípeta, ahora escrita con el periodo (tercera ley de Kepler):',
+             '$$\\begin{aligned} G\\,\\frac{M_T\\,m}{r^{2}} &= m\\,\\frac{4\\pi^{2}}{T^{2}}\\,r \\\\ r^{3} &= \\frac{G\\,M_T\\,T^{2}}{4\\pi^{2}} \\end{aligned}$$',
+             'Con $G\\,M_T = 3{,}98\\cdot10^{14}\\ \\mathrm{m^{3}/s^{2}}$ y $T = 86\\,400\\ \\mathrm{s}$:',
+             '$$\\begin{aligned} r^{3} &= \\frac{3{,}98\\cdot10^{14}\\cdot(86\\,400)^{2}}{4\\pi^{2}} \\\\ &= 7{,}53\\cdot10^{22}\\ \\mathrm{m^{3}} \\\\ r &= 4{,}22\\cdot10^{7}\\ \\mathrm{m} = 42\\,200\\ \\mathrm{km} \\end{aligned}$$',
+             'Eso es hasta el centro de la Tierra. Sobre la superficie:',
+             '$$\\begin{aligned} h &= r - R_T = 42\\,200 - 6370 \\\\ &\\approx 35\\,900\\ \\mathrm{km} \\end{aligned}$$'] }] }
 ];
 const MARGEN = 0.02;   // se da por buena con un 2 % de diferencia (por los redondeos)
 
 const $ = s => document.querySelector(s);
-const nb = t => String(t).replace(/(\d) (?=\d{3}(\D|$))/g, '$1\u00a0');   // «3 390» no se parte al final de la línea
-let resp = {};
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+/* ───────── fórmulas ───────── */
+function tex(t, centrada){
+  try { if (window.katex) return katex.renderToString(t, {displayMode: !!centrada, throwOnError: false, strict: 'ignore'}); } catch(e){}
+  return esc(t);
+}
+function rico(t){ return String(t).split('$').map((x, i) => i % 2 ? tex(x) : esc(x)).join(''); }   // texto con $fórmulas$
+function renglon(x){ return x.indexOf('$$') === 0 ? '<div class="f">' + tex(x.slice(2, -2), true) + '</div>' : '<p>' + rico(x) + '</p>'; }
+
+/* ───────── lo guardado en este navegador ───────── */
+let resp = {};      // lo último que comprobó en cada respuesta
 try { resp = JSON.parse(localStorage.getItem(HOJA) || '{}') || {}; } catch(e){}
 function guarda(){ try { localStorage.setItem(HOJA, JSON.stringify(resp)); } catch(e){} }
 function num(t){ const n = parseFloat(String(t).replace(/\s/g, '').replace(',', '.').replace('−', '-')); return isNaN(n) ? null : n; }
@@ -151,44 +231,131 @@ function mira(r, t){
   if (n == null) return {ok: false, dice: ''};
   if (Math.abs(n - r.v) <= Math.abs(r.v) * MARGEN) return {ok: true, dice: '✔ Bien'};
   if (r.v < 0 && Math.abs(n + r.v) <= Math.abs(r.v) * MARGEN) return {ok: false, dice: '✘ El número está bien, pero ojo con el signo.'};
-  return {ok: false, dice: '✘ No es eso. Pista: ' + nb(r.pista)};
+  return {ok: false, dice: '✘ No es eso. Pista: ' + rico(r.pista)};
 }
 
+/* ───────── pintar ───────── */
+$('#datos').innerHTML = DATOS.map(d => '<li>' + rico(d) + '</li>').join('');
 $('#ejs').innerHTML = EJS.map((e, i) =>
-  '<section class="tj ej"><h2>Ejercicio ' + (i + 1) + '</h2><p>' + nb(e.t) + '</p>' +
-  e.r.map(r => '<div class="resp" data-id="' + r.id + '"><label for="r' + r.id + '">' + r.q + '</label>' +
+  '<section class="tj ej"><h2>Ejercicio ' + (i + 1) + '</h2><p>' + rico(e.t) + '</p>' +
+  e.r.map(r => '<div class="resp" data-id="' + r.id + '"><label for="r' + r.id + '">' + esc(r.q) + '</label>' +
     '<input id="r' + r.id + '" type="text" inputmode="decimal" autocomplete="off" placeholder="?">' +
-    '<span class="ud">' + r.ud + '</span><button type="button">Comprobar</button><div class="dice" role="status"></div></div>').join('') +
-  '<details><summary>Ver la solución</summary><div>' +
-    e.s.map((x, j) => j && j < e.s.length - (e.s.length > 3 ? 1 : 0) ? '<span class="f">' + nb(x) + '</span>' : '<p>' + nb(x) + '</p>').join('') +
-  '</div></details></section>').join('');
+    '<span class="ud">' + tex(r.ud) + '</span><button type="button">Comprobar</button><div class="dice" role="status"></div>' +
+    '<details class="cerrada"><summary>Solución: escribe tu resultado y compruébalo para abrirla</summary><div class="cuerpo"></div></details></div>').join('') +
+  '</section>').join('');
 
 const TODAS = {}; EJS.forEach(e => e.r.forEach(r => TODAS[r.id] = r));
+const TOTAL = Object.keys(TODAS).length;
+/** La solución se abre cuando hay un número comprobado en esa respuesta. Hasta entonces ni siquiera está en la página. */
+function abreSolucion(caja){
+  const d = caja.querySelector('details'); if (!d.classList.contains('cerrada')) return;
+  d.classList.remove('cerrada');
+  d.querySelector('summary').textContent = 'Ver la solución';
+  d.querySelector('.cuerpo').innerHTML = TODAS[caja.dataset.id].s.map(renglon).join('');
+}
+function cierraSolucion(caja){
+  const d = caja.querySelector('details'); d.open = false; d.classList.add('cerrada');
+  d.querySelector('summary').textContent = 'Solución: escribe tu resultado y compruébalo para abrirla';
+  d.querySelector('.cuerpo').innerHTML = '';
+}
 function comprueba(caja, alTocar){
   const r = TODAS[caja.dataset.id], t = caja.querySelector('input').value, m = mira(r, t);
   caja.classList.toggle('bien', m.ok); caja.classList.toggle('mal', !m.ok && !!m.dice);
-  caja.querySelector('.dice').textContent = m.dice || (alTocar ? 'Escribe el resultado como un número, por ejemplo 3,7' : '');
-  resp[r.id] = t; guarda(); cuenta();
+  caja.querySelector('.dice').innerHTML = m.dice || (alTocar ? 'Escribe el resultado como un número, por ejemplo 3,7' : '');
+  if (num(t) != null){ resp[r.id] = t; guarda(); abreSolucion(caja); }
+  cuenta();
 }
 function cuenta(){
-  const n = document.querySelectorAll('.resp.bien').length, tot = Object.keys(TODAS).length;
-  $('#llevas').textContent = n + ' de ' + tot + ' bien' + (n === tot ? ' · ¡Hoja terminada!' : '');
-  $('#llevasB').style.width = (100 * n / tot) + '%';
+  const n = document.querySelectorAll('.resp.bien').length;
+  $('#llevas').textContent = n + ' de ' + TOTAL + ' bien' + (n === TOTAL ? ' · ¡Hoja terminada!' : '');
+  $('#llevasB').style.width = (100 * n / TOTAL) + '%';
+  if (n === TOTAL) cronoFin();
 }
+
+/* ───────── cronómetro ─────────
+   acum: milisegundos ya contados · desde: cuándo se puso en marcha (o null si está parado) · fin: hoja terminada */
+let cr = {acum: 0, desde: null, fin: false};
+try { const j = JSON.parse(localStorage.getItem(HOJA + '-crono') || 'null'); if (j) cr = {acum: +j.acum || 0, desde: null, fin: !!j.fin}; } catch(e){}
+function guardaCr(){ try { localStorage.setItem(HOJA + '-crono', JSON.stringify({acum: cronoMs(), fin: cr.fin})); } catch(e){} }
+function cronoMs(){ return cr.acum + (cr.desde ? Date.now() - cr.desde : 0); }
+function cronoTexto(){
+  const s = Math.floor(cronoMs() / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, p = x => String(x).padStart(2, '0');
+  return (h ? h + ':' : '') + p(m) + ':' + p(s % 60);
+}
+function cronoPinta(){
+  $('#cronoT').textContent = cronoTexto();
+  const c = $('#crono'); c.classList.toggle('parado', !cr.desde && !cr.fin); c.classList.toggle('fin', cr.fin);
+  const b = $('#cronoBtn'); b.hidden = cr.fin;
+  b.textContent = cr.desde ? '⏸ Pausa' : (cr.acum ? '▶ Seguir' : '▶ Empezar');
+  pintaIntentos();
+}
+function cronoArranca(){ if (cr.fin || cr.desde) return; cr.desde = Date.now(); cronoPinta(); }
+function cronoPara(){ if (!cr.desde) return; cr.acum = cronoMs(); cr.desde = null; guardaCr(); cronoPinta(); }
+/** Fin del intento: se para el reloj, se dice cuánto se ha tardado y se apunta en «Mis intentos». */
+function cronoFin(){
+  if (cr.fin) return cronoPinta();
+  cr.acum = cronoMs(); cr.desde = null; cr.fin = true; guardaCr();
+  if (cr.acum >= 1000){ intentos.push({t: cr.acum, bien: document.querySelectorAll('.resp.bien').length, de: TOTAL, cuando: Date.now()}); guardaIntentos(); }
+  cronoPinta();
+}
+let intentos = [];
+try { intentos = JSON.parse(localStorage.getItem(HOJA + '-intentos') || '[]') || []; } catch(e){}
+function guardaIntentos(){ try { localStorage.setItem(HOJA + '-intentos', JSON.stringify(intentos)); } catch(e){} }
+function reloj(ms){ const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), p = x => String(x).padStart(2, '0'); return (h ? h + ':' : '') + p(Math.floor(s / 60) % 60) + ':' + p(s % 60); }
+function hablado(ms){ const s = Math.round(ms / 1000), m = Math.floor(s / 60); return (m ? m + ' min ' : '') + (s % 60) + ' s'; }
+function pintaIntentos(){
+  $('#intentosCaja').hidden = !intentos.length;
+  const completos = intentos.filter(x => x.bien === x.de), mejor = completos.length ? Math.min.apply(null, completos.map(x => x.t)) : -1;
+  $('#intentos').innerHTML = intentos.map((x, i) =>
+    '<li><b>' + reloj(x.t) + '</b><span>Intento ' + (i + 1) + ' · ' + new Date(x.cuando).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}) +
+    ' · ' + x.bien + ' de ' + x.de + ' bien</span>' + (x.t === mejor && completos.length > 1 && x.bien === x.de ? '<em>tu mejor tiempo</em>' : '') + '</li>').join('');
+  const n = document.querySelectorAll('.resp.bien').length;
+  $('#final').hidden = !cr.fin;
+  if (cr.fin){
+    const ant = intentos.length > 1 ? intentos[intentos.length - 2] : null, dif = ant ? cr.acum - ant.t : 0;
+    $('#finalT').textContent = cr.acum >= 1000 ? 'Has tardado ' + hablado(cr.acum) : 'Hoja terminada';
+    $('#finalQ').textContent = n + ' de ' + TOTAL + ' bien.' + (n < TOTAL ? ' Mira las soluciones de los que te faltan y repítela.' : '') +
+      (ant && cr.acum >= 1000 && Math.abs(dif) >= 1000 ? ' ' + hablado(Math.abs(dif)) + (dif < 0 ? ' menos' : ' más') + ' que en el intento anterior.' : '');
+  }
+  $('#terminar').hidden = cr.fin || !(cr.desde || cr.acum);
+  if (cr.fin) document.querySelectorAll('.resp').forEach(abreSolucion);   // terminado el intento, se pueden ver todas las soluciones
+  document.querySelectorAll('.resp input').forEach(i => i.disabled = cr.fin);
+  document.querySelectorAll('.resp>button').forEach(b => b.hidden = cr.fin);
+}
+$('#cronoBtn').onclick = () => cr.desde ? cronoPara() : cronoArranca();
+setInterval(() => { if (cr.desde){ $('#cronoT').textContent = cronoTexto(); } }, 500);
+setInterval(() => { if (cr.desde) guardaCr(); }, 10000);
+/* Si se va de la página, el cronómetro se pausa: no cuenta el tiempo que no está delante. */
+window.addEventListener('pagehide', cronoPara);
+document.addEventListener('visibilitychange', () => { if (document.hidden) cronoPara(); });
+
+/* ───────── eventos ───────── */
 document.querySelectorAll('.resp').forEach(caja => {
   const inp = caja.querySelector('input');
   if (resp[caja.dataset.id]){ inp.value = resp[caja.dataset.id]; comprueba(caja); }
   caja.querySelector('button').onclick = () => comprueba(caja, true);
   inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') comprueba(caja, true); });
-  inp.addEventListener('input', () => { caja.classList.remove('bien', 'mal'); caja.querySelector('.dice').textContent = ''; cuenta(); });
+  inp.addEventListener('input', () => { cronoArranca(); caja.classList.remove('bien', 'mal'); caja.querySelector('.dice').textContent = ''; cuenta(); });
+  caja.querySelector('summary').addEventListener('click', ev => {
+    if (!caja.querySelector('details').classList.contains('cerrada')) return;
+    ev.preventDefault();
+    caja.querySelector('.dice').textContent = 'Primero escribe tu resultado y pulsa «Comprobar». Aunque no te salga, mete lo que tengas.';
+    inp.focus();
+  });
 });
-cuenta();
+cuenta(); cronoPinta();
 $('#imprimir').onclick = () => window.print();
-$('#borrar').onclick = () => {
-  resp = {}; try { localStorage.removeItem(HOJA); } catch(e){}
-  document.querySelectorAll('.resp').forEach(c => { c.querySelector('input').value = ''; c.classList.remove('bien', 'mal'); c.querySelector('.dice').textContent = ''; });
-  document.querySelectorAll('details').forEach(d => d.open = false); cuenta();
-};
+$('#terminar').onclick = cronoFin;
+/** Otro intento: hoja en blanco y reloj a cero. Los intentos anteriores se quedan apuntados. */
+function limpia(todo){
+  resp = {}; cr = {acum: 0, desde: null, fin: false};
+  if (todo) intentos = [];
+  try { localStorage.removeItem(HOJA); localStorage.removeItem(HOJA + '-crono'); if (todo) localStorage.removeItem(HOJA + '-intentos'); } catch(e){}
+  document.querySelectorAll('.resp').forEach(c => { c.querySelector('input').value = ''; c.classList.remove('bien', 'mal'); c.querySelector('.dice').textContent = ''; cierraSolucion(c); });
+  cuenta(); cronoPinta(); window.scrollTo(0, 0);
+}
+$('#otro').onclick = () => limpia(false);
+$('#borrar').onclick = () => limpia(true);
 </script>
 </body>
 </html>
