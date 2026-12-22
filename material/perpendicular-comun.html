@@ -11,7 +11,11 @@
   Javier: «un simulador de geometría analítica para el caso en concreto de recta perpendicular común a
   dos rectas dadas, cuando esas dos rectas te las dan en paramétricas».
     · Se escriben las dos rectas (punto y vector director) y se ven en 3D; el dibujo se gira con el dedo.
-    · Explica el método del punto genérico: P en r, Q en s, y las dos condiciones PQ·u = 0 y PQ·v = 0.
+    · MÉTODO DE LOS DOS PLANOS (el de Javier, el que sale por defecto): se fabrica el vector perpendicular
+      w = u × v; el plano π₁ que contiene a r y a w; el plano π₂ que contiene a s y a w; y la perpendicular
+      común es la intersección de los dos planos (sistema compatible indeterminado). El dibujo enseña la
+      construcción por fases: vector, plano π₁, plano π₂, intersección.
+    · También está el método del punto genérico (P en r, Q en s, PQ·u = 0 y PQ·v = 0), para quien lo use.
       Todo con fracciones exactas, como se hace a mano, y con las fórmulas compuestas con KaTeX.
     · Distingue los casos: se cruzan, se cortan, paralelas o la misma recta.
     · Modo práctica: esconde la solución hasta que el alumno mete su distancia.
@@ -192,6 +196,7 @@ footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBra
 /* ---------- propio de la perpendicular común ---------- */
 .presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
 .presets .chip{font-family:'Sora',system-ui,sans-serif;font-size:12.5px}
+.eq{overflow-x:auto}
 .row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .sublab{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-faint);margin:10px 0 5px}
 .sublab:first-of-type{margin-top:0}
@@ -217,7 +222,7 @@ canvas{cursor:grab}
     <div class="title-block">
       <div class="eyebrow">Geometría analítica · 2.º de Bachillerato</div>
       <h1>Perpendicular <em>común</em></h1>
-      <p class="sub">Dos rectas en paramétricas. Escribe su punto y su vector, gira el dibujo con el dedo y mira, paso a paso, cómo sale la recta que corta a las dos formando ángulo recto, y la distancia entre ellas.</p>
+      <p class="sub">Dos rectas en paramétricas. Escribe su punto y su vector, gira el dibujo con el dedo y mira cómo se fabrica el vector perpendicular, los dos planos que lo contienen y su intersección: la recta que corta a las dos formando ángulo recto.</p>
     </div>
     <div class="head-tools">
       <button class="btn" id="themeBtn" type="button">☀ Modo claro</button>
@@ -228,6 +233,12 @@ canvas{cursor:grab}
     <!-- ============ IZQUIERDA: el dibujo ============ -->
     <div class="card stage">
       <div class="canvas-shell"><canvas id="cv" aria-label="Dibujo en tres dimensiones de las dos rectas y su perpendicular común"></canvas></div>
+      <div class="presets hidden" id="fases" style="margin:12px 0 0">
+        <span class="chip" data-f="1">1 · Vector w</span>
+        <span class="chip" data-f="2">2 · Plano π₁</span>
+        <span class="chip" data-f="3">3 · Plano π₂</span>
+        <span class="chip" data-f="4">4 · Intersección</span>
+      </div>
       <div class="stage-foot">
         <div class="toggles" id="toggles">
           <span class="chip on" data-tg="caja"><span class="sw"></span>Caja y ejes</span>
@@ -237,7 +248,7 @@ canvas{cursor:grab}
         <button class="btn" id="vistaBtn" type="button">↺ Vista inicial</button>
       </div>
       <div class="legend" id="legend"></div>
-      <div class="context-banner">Arrastra el dibujo para girarlo. Cuando lo pongas de forma que una de las rectas se vea <b>de punta</b>, la perpendicular común se ve en su tamaño real.</div>
+      <div class="context-banner">Arrastra el dibujo para girarlo. Con los botones de arriba ves la construcción por partes: el vector perpendicular, el plano que lleva a r, el plano que lleva a s y, donde se cortan los dos, la perpendicular común.</div>
     </div>
 
     <!-- ============ DERECHA: datos y explicación ============ -->
@@ -270,11 +281,15 @@ canvas{cursor:grab}
         </div>
       </div>
 
-      <div class="steps" id="steps" style="margin-top:14px"></div>
+      <div class="presets" id="metodo" style="margin:14px 0 10px">
+        <span class="chip" data-m="planos">Método de los dos planos</span>
+        <span class="chip" data-m="generico">Método del punto genérico</span>
+      </div>
+      <div class="steps" id="steps"></div>
     </div>
   </div>
 
-  <footer>Hecho para entender, no solo para aprobar · método del punto genérico · comprobado con d = |[AB, u, v]| / |u × v|</footer>
+  <footer>Hecho para entender, no solo para aprobar · método de los dos planos y del punto genérico · comprobado con d = |[AB, u, v]| / |u × v|</footer>
 </div>
 
 <script>
@@ -299,6 +314,9 @@ function lee(t){
 const vsum=(a,b)=>a.map((x,i)=>fa(x,b[i])), vres=(a,b)=>a.map((x,i)=>fs(x,b[i])), vesc=(k,a)=>a.map(x=>fm(k,x)),
       punto=(a,b)=>a.reduce((s,x,i)=>fa(s,fm(x,b[i])), F(0)), vnum=a=>a.map(fv), vcero=a=>a.every(f0);
 function cruz(a,b){ return [fs(fm(a[1],b[2]),fm(a[2],b[1])), fs(fm(a[2],b[0]),fm(a[0],b[2])), fs(fm(a[0],b[1]),fm(a[1],b[0]))]; }
+const op=x=>F(-x.n,x.d);
+/** Mismo vector con el primer número distinto de cero en positivo (para escribir el plano como se suele). */
+function signo(a){ const k=a.find(x=>!f0(x)); return k && k.n<0 ? a.map(op) : a; }
 /** El vector más sencillo con la misma dirección: enteros sin factor común. */
 function primitivo(a){
   let m=1; a.forEach(x=>{ m=m*x.d/mcd(m,x.d); });
@@ -318,7 +336,8 @@ const CASOS = [
 const S = {
   A:CASOS[0].A.slice(), u:CASOS[0].u.slice(), B:CASOS[0].B.slice(), v:CASOS[0].v.slice(),
   show:{caja:true, gira:false, practica:false},
-  yaw:0.62, pit:0.36, revelado:true, intento:false
+  yaw:0.62, pit:0.36, revelado:true, intento:false,
+  metodo:'planos', fase:4          // fase: hasta dónde se enseña la construcción en el dibujo (1 a 4)
 };
 let R = null;   // lo calculado
 
@@ -360,7 +379,24 @@ function calcula(){
   }
   o.w = primitivo(vcero(o.PQ) ? o.uxv : o.PQ);    // dirección de la perpendicular común
   o.d2 = punto(o.PQ,o.PQ); o.dist=Math.sqrt(fv(o.d2));
-  o.mixto = punto(d,o.uxv); o.n2 = punto(o.uxv,o.uxv);
+  o.mixto = punto(d,o.uxv); o.nn = punto(o.uxv,o.uxv);
+  if (o.tipo==='cruzan' || o.tipo==='secantes'){
+    // MÉTODO DE LOS DOS PLANOS.  w = u × v (simplificado).
+    //   π₁: pasa por A y lleva u y w  →  normal u × w.     π₂: pasa por B y lleva v y w  →  normal v × w.
+    //   Cada plano queda  n·X = c.  La perpendicular común es π₁ ∩ π₂.
+    o.wp = primitivo(o.uxv);
+    // (se simplifican juntos los cuatro números del plano, para que no queden fracciones en la ecuación)
+    const plano4=(m,C)=>{ const q=signo(primitivo(m.concat([punto(m,C)]))); return [q.slice(0,3), q[3]]; };
+    o.m1 = cruz(u,o.wp); [o.n1,o.c1] = plano4(o.m1,A);
+    o.m2 = cruz(v,o.wp); [o.n2,o.c2] = plano4(o.m2,B);
+    // Sistema compatible indeterminado: la incógnita i pasa a ser el parámetro t (z si se puede) y se despejan las otras dos.
+    const i = !f0(o.wp[2]) ? 2 : !f0(o.wp[1]) ? 1 : 0, j=(i+1)%3, k=(i+2)%3;
+    const D = fs(fm(o.n1[j],o.n2[k]), fm(o.n1[k],o.n2[j]));
+    const base=[F(0),F(0),F(0)], dir=[F(0),F(0),F(0)];
+    base[j]=fd(fs(fm(o.c1,o.n2[k]),fm(o.c2,o.n1[k])),D); base[k]=fd(fs(fm(o.n1[j],o.c2),fm(o.n2[j],o.c1)),D);
+    dir[i]=F(1); dir[j]=fd(fs(fm(o.n2[i],o.n1[k]),fm(o.n1[i],o.n2[k])),D); dir[k]=fd(fs(fm(o.n1[i],o.n2[j]),fm(o.n1[j],o.n2[i])),D);
+    o.sci={i,base,dir};
+  }
   return o;
 }
 
@@ -385,6 +421,18 @@ function lin(c0, terms){
   pon(c0,''); terms.forEach(t=>pon(t[0],t[1]));
   return s || '0';
 }
+/** Suma de términos en el orden dado: [[coeficiente, letra]], con letra '' para el número suelto. */
+function suma(items){
+  let s='';
+  items.forEach(([coef,sym])=>{
+    if (f0(coef)) return;
+    const menos=coef.n<0, ab=F(Math.abs(coef.n),coef.d), cuerpo=(sym && ab.n===1 && ab.d===1 ? '' : ft(ab))+(sym||'');
+    s += s ? (menos?' - ':' + ')+cuerpo : (menos?'-':'')+cuerpo;
+  });
+  return s || '0';
+}
+/** «x + 2y − z − 3 = 0» a partir de  n·X = c. */
+function ecPlano(n,c){ return suma([[n[0],'x'],[n[1],'y'],[n[2],'z'],[op(c),'']])+' = 0'; }
 function simp(n){ let k=1; for (let i=2;i*i<=n;i++){ while(n%(i*i)===0){ n/=i*i; k*=i; } } return [k,n]; }
 /** Raíz exacta de una fracción: «\frac{2\sqrt{3}}{3}». */
 function raiz(q){
@@ -414,7 +462,7 @@ function encuadre(){
   if (!R || !R.P){ MID=[0,0,0]; RAD=5; return; }
   const pts=[vnum(R.A),vnum(R.B),vnum(R.P),vnum(R.Q)];
   MID=[0,1,2].map(i=>(Math.min.apply(null,pts.map(p=>p[i]))+Math.max.apply(null,pts.map(p=>p[i])))/2);
-  RAD=Math.max(3, Math.max.apply(null,pts.map(p=>Math.hypot(p[0]-MID[0],p[1]-MID[1],p[2]-MID[2])))*1.45+1.2);
+  RAD=Math.max(3, Math.max.apply(null,pts.map(p=>Math.hypot(p[0]-MID[0],p[1]-MID[1],p[2]-MID[2])))*1.45+1.2) * (S.metodo==='planos' && R.wp ? 1.12 : 1);
 }
 function pr(X){
   const x=X[0]-MID[0], y=X[1]-MID[1], z=X[2]-MID[2];
@@ -442,11 +490,23 @@ function tramo(C,w){
 }
 function unit(w){ const n=Math.hypot(w[0],w[1],w[2])||1; return [w[0]/n,w[1]/n,w[2]/n]; }
 function mas3(a,b,k){ return [a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]]; }
-function flecha(a,w,color){            // puntita en el sentido del vector director
-  const u=unit(w), L=RAD*0.16, b=mas3(a,u,L), p=pr(a), q=pr(b), ang=Math.atan2(q.y-p.y,q.x-p.x);
+function flecha(a,w,color,L,label){            // puntita en el sentido del vector
+  const u=unit(w), b=mas3(a,u,L||RAD*0.16), p=pr(a), q=pr(b), ang=Math.atan2(q.y-p.y,q.x-p.x);
   seg(a,b,color,4);
   ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(q.x+9*Math.cos(ang),q.y+9*Math.sin(ang));
   ctx.lineTo(q.x-7*Math.cos(ang-0.9),q.y-7*Math.sin(ang-0.9)); ctx.lineTo(q.x-7*Math.cos(ang+0.9),q.y-7*Math.sin(ang+0.9)); ctx.closePath(); ctx.fill();
+  if (label){ ctx.font="italic 600 15px 'Fraunces',serif"; ctx.fillText(label,q.x+10,q.y-8); }
+}
+function esc3(a,b){ return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]; }
+/** Un trozo de plano: sale de «base», va de t0 a t1 a lo largo de e1 y de s0 a s1 a lo largo de e2. */
+function plano(base,e1,t0,t1,e2,s0,s1,color,nombre){
+  const c=(t,s)=>mas3(mas3(base,e1,t),e2,s), q=[c(t0,s0),c(t1,s0),c(t1,s1),c(t0,s1)].map(pr);
+  ctx.beginPath(); q.forEach((p,i)=>{ if(i) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }); ctx.closePath();
+  ctx.fillStyle=hexA(color, isLight()?.17:.14); ctx.fill();
+  for (let i=1;i<6;i++){ const t=t0+(t1-t0)*i/6, z=s0+(s1-s0)*i/6; seg(c(t,s0),c(t,s1),hexA(color,.17),1); seg(c(t0,z),c(t1,z),hexA(color,.17),1); }
+  ctx.strokeStyle=hexA(color,.6); ctx.lineWidth=1.3; ctx.beginPath(); q.forEach((p,i)=>{ if(i) ctx.lineTo(p.x,p.y); else ctx.moveTo(p.x,p.y); }); ctx.closePath(); ctx.stroke();
+  const arriba=q.reduce((a,b)=>b.y<a.y?b:a);
+  ctx.fillStyle=color; ctx.font="600 16px 'Sora',system-ui,sans-serif"; ctx.fillText(nombre,arriba.x+6,arriba.y-7);
 }
 function escuadra(P,a,b,color){        // la marca del ángulo recto
   const s=RAD*0.07, ua=unit(a), ub=unit(b);
@@ -478,13 +538,25 @@ function draw(){
   }
   const A=vnum(R.A), B=vnum(R.B), u=vnum(R.u), v=vnum(R.v), P=vnum(R.P), Q=vnum(R.Q);
   const tr=tramo(A,u), ts=tramo(B,v), ver=!S.show.practica || S.revelado;
+  // Método de los dos planos: π₁ lleva a r y a w; π₂ lleva a s y a w. Se cortan justo en la perpendicular común.
+  const conPlanos = ver && S.metodo==='planos' && !!R.wp, fase = conPlanos ? S.fase : 4, m=RAD*0.36;
+  let wn=null;
+  if (conPlanos){
+    wn=unit(vnum(R.wp));
+    const sQ=esc3(vres3(Q,P),wn), Lp=RAD*0.46, un=unit(u), vn=unit(v), tA=esc3(vres3(A,P),un), tB=esc3(vres3(B,Q),vn);
+    if (fase>=2) plano(P,un,Math.min(0,tA)-Lp,Math.max(0,tA)+Lp,wn,Math.min(0,sQ)-m,Math.max(0,sQ)+m,c1,'π₁');
+    if (fase>=3) plano(Q,vn,Math.min(0,tB)-Lp,Math.max(0,tB)+Lp,wn,Math.min(0,-sQ)-m,Math.max(0,-sQ)+m,c2,'π₂');
+  }
   if (tr){ seg(tr[0],tr[1],c1,2.6); const q=pr(tr[1]); ctx.fillStyle=c1; ctx.font="600 15px 'Fraunces',serif"; ctx.fillText('r',q.x+6,q.y+4); }
   if (ts && R.tipo!=='misma'){ seg(ts[0],ts[1],c2,2.6); const q=pr(ts[1]); ctx.fillStyle=c2; ctx.font="600 15px 'Fraunces',serif"; ctx.fillText('s',q.x+6,q.y+4); }
   flecha(A,u,c1); if (R.tipo!=='misma') flecha(B,v,c2);
   ctx.fillStyle=c1; dot(A,c1,4,'A'); ctx.fillStyle=c2; if (R.tipo!=='misma') dot(B,c2,4,'B');
-  if (ver){
+  if (conPlanos && fase<4){ flecha(A,wn,cr,m*0.7,'w'); flecha(B,wn,cr,m*0.7,'w'); }   // el vector perpendicular, puesto en cada recta
+  if (ver && fase===4){
     if (R.tipo==='cruzan' || R.tipo==='paralelas'){
-      const t=tramo(P,vnum(R.w)); if (t) seg(t[0],t[1],hexA(cr,.45),1.4,[5,5]);     // la recta entera, fina
+      const t=tramo(P,vnum(R.w));                                                     // la recta entera: fina, o bien marcada si es el corte de los planos
+      if (t && conPlanos){ seg(t[0],t[1],cr,2.2); const q=pr(t[1]); ctx.fillStyle=cr; ctx.font="600 15px 'Fraunces',serif"; ctx.fillText('p',q.x+6,q.y+4); }
+      else if (t) seg(t[0],t[1],hexA(cr,.45),1.4,[5,5]);
       seg(P,Q,cr,4);
       escuadra(P,vnum(R.PQ),u,cr); escuadra(Q,vres3(P,Q),v,cr);
       ctx.fillStyle=cr; dot(P,cr,5.5,'P'); ctx.fillStyle=cr; dot(Q,cr,5.5,'Q');
@@ -497,6 +569,20 @@ function draw(){
 }
 function vres3(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
 
+/** Vista de partida. Con los dos planos: se mira casi a lo largo de la recta donde se cortan, un poco de lado,
+    para que se vean abiertos como un libro y cruzándose en la perpendicular común. */
+function vistaInicial(){
+  S.yaw=0.62; S.pit=0.36;
+  if (!(R && R.wp && S.metodo==='planos')) return;
+  const n1=unit(vnum(R.n1)), n2=unit(vnum(R.n2)), w=unit(vnum(R.wp)), k=esc3(n1,n2)>=0 ? 1 : -1;
+  const b=unit([n1[0]+k*n2[0], n1[1]+k*n2[1], n1[2]+k*n2[2]]), f=55*Math.PI/180;
+  let mejor=null;
+  [1,-1].forEach(sw=>[1,-1].forEach(sb=>{
+    const e=[0,1,2].map(i=>sw*Math.cos(f)*w[i]+sb*Math.sin(f)*b[i]), lejos=Math.abs(e[2]-0.4);   // mejor mirando un poco desde arriba
+    if (!mejor || lejos<mejor.lejos) mejor={e,lejos};
+  }));
+  S.pit=Math.max(-1.3,Math.min(1.3,Math.asin(mejor.e[2]))); S.yaw=Math.atan2(-mejor.e[1],mejor.e[0]);
+}
 /* ---------- girar con el dedo o el ratón ---------- */
 let arr=null;
 cv.addEventListener('pointerdown',e=>{ arr={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); cv.style.cursor='grabbing'; apagaGiro(); });
@@ -540,8 +626,13 @@ function renderAll(){
     c.classList.toggle('on', !!p && ['A','u','B','v'].every(k=>p[k].join()===S[k].join())); });
   document.getElementById('legend').innerHTML =
     '<span><i style="background:var(--field1)"></i>recta r</span><span><i style="background:var(--field2)"></i>recta s</span>'+
+    (S.metodo==='planos' && R.wp ? '<span><i style="background:var(--field1);opacity:.5"></i>plano π₁ (lleva a r)</span><span><i style="background:var(--field2);opacity:.5"></i>plano π₂ (lleva a s)</span>' : '')+
     '<span><i style="background:var(--result)"></i>perpendicular común</span><span><i class="d" style="background:var(--result)"></i>P y Q, los pies</span>';
   const oculto = S.show.practica && !S.revelado;
+  document.getElementById('fases').classList.toggle('hidden', !(S.metodo==='planos' && R.wp && !oculto));
+  document.querySelectorAll('#fases .chip').forEach(c=>c.classList.toggle('on', +c.dataset.f===S.fase));
+  document.getElementById('metodo').classList.toggle('hidden', oculto);
+  document.querySelectorAll('#metodo .chip').forEach(c=>c.classList.toggle('on', c.dataset.m===S.metodo));
   document.getElementById('pracBox').classList.toggle('hidden', !S.show.practica);
   document.getElementById('pracVer').classList.toggle('hidden', !(S.show.practica && S.intento && !S.revelado));
   document.getElementById('steps').classList.toggle('hidden', oculto);
@@ -551,13 +642,51 @@ function paso(n,t,cuerpo,cerrado){
   return '<div class="step'+(cerrado?' collapsed':'')+'"><div class="sh"><span class="idx">'+n+'</span><span class="t">'+t+'</span><span class="chev">▾</span></div><div class="body">'+cuerpo+'</div></div>';
 }
 function renderSteps(){
-  const box=document.getElementById('steps');
+  const box=document.getElementById('steps'), clave=R.tipo+'-'+S.metodo;
   const abiertos=[...box.querySelectorAll('.step')].map(x=>!x.classList.contains('collapsed'));
   let h='';
   if (!R.P){ box.innerHTML=''; box.dataset.clave=''; return; }
-  const L='\\lambda', MU='\\mu', neg=x=>F(-x.n,x.d);
-  const PQx=[0,1,2].map(i=>lin(R.d[i],[[R.v[i],MU],[neg(R.u[i]),L]]));
-  if (R.tipo==='cruzan' || R.tipo==='secantes'){
+  const L='\\lambda', MU='\\mu', XYZ=['x','y','z'];
+  const rz=raiz(R.d2), aprox=/sqrt|frac/.test(rz) ? ' \\approx '+dec(R.dist) : '';
+  const distPQ=M('\\begin{aligned} d(r,s) &= |\\overrightarrow{PQ}| = \\sqrt{'+R.PQ.map(x=>(x.d===1&&x.n>=0?ft(x):'\\left('+ft(x)+'\\right)')+'^{2}').join('+')+'} \\\\ &= '+tc('--result',rz)+aprox+' \\end{aligned}');
+  const distMixto='<span class="lab">Otra forma, sin hallar P ni Q: el producto mixto</span>'+
+      M('\\begin{aligned} d(r,s) &= \\frac{\\bigl|[\\overrightarrow{AB},\\vec{u}_r,\\vec{u}_s]\\bigr|}{|\\vec{u}_r\\times\\vec{u}_s|} \\\\ &= \\frac{'+ft(F(Math.abs(R.mixto.n),R.mixto.d))+'}{'+raiz(R.nn)+'} = '+tc('--result',rz)+' \\end{aligned}');
+  const notaMixto='<p class="note">La fórmula del producto mixto da la distancia, pero no la recta. Si te piden la perpendicular común, hace falta el método de arriba.</p>';
+
+  if (R.wp && S.metodo==='planos'){
+    /* ---------------- MÉTODO DE LOS DOS PLANOS ---------------- */
+    const det3=(f1,f2,f3)=>'\\begin{vmatrix} '+[f1,f2,f3].map(f=>f.join(' & ')).join(' \\\\ ')+' \\end{vmatrix}';
+    const fila=a=>a.map(x=>ft(x)), XA=C=>XYZ.map((n,i)=>suma([[F(1),n],[op(C[i]),'']]));
+    const igual=(a,b)=>a.every((x,i)=>x.n===b[i].n && x.d===b[i].d);
+    h+=paso('01','El vector perpendicular',
+      '<p>Hace falta un vector que sea perpendicular a las dos rectas a la vez. Lo fabrica el <b>producto vectorial</b> de los dos vectores directores.</p>'+
+      '<div class="eq">'+M('\\begin{aligned} \\vec{w} &= \\vec{u}_r\\times\\vec{u}_s = '+det3(['\\vec{i}','\\vec{j}','\\vec{k}'],fila(R.u),fila(R.v))+' \\\\[4pt] &= '+tc('--result',vt(R.uxv))+' \\end{aligned}')+
+      (igual(R.wp,R.uxv) ? '' : '<span class="lab">Vale cualquiera con la misma dirección: cogemos el más sencillo</span>'+M('\\vec{w} = '+tc('--result',vt(R.wp))))+'</div>');
+    const planoPaso=(num,pi,piTex,rec,nomC,C,w,m,n,c,col)=>paso(num,'El plano '+pi+': lleva a '+rec+' y a w',
+      '<p>Un plano se fabrica con un punto y dos vectores. Cogemos el punto '+nomC+' de '+rec+', el vector director de '+rec+' y el vector perpendicular w.</p>'+
+      '<div class="eq">'+M(piTex+':\\ '+det3(XA(C),fila(w),fila(R.wp))+' = 0')+
+      (igual(m,n) ? '' : '<span class="lab">Se desarrolla el determinante</span>'+M(ecPlano(m,punto(m,C))))+
+      '<span class="lab">'+(igual(m,n) ? 'Se desarrolla el determinante' : 'Y se simplifica')+'</span>'+M(tc(col,piTex+':\\ '+ecPlano(n,c)))+'</div>');
+    h+=planoPaso('02','π₁','\\pi_1','r','A',R.A,R.u,R.m1,R.n1,R.c1,'--field1');
+    h+=planoPaso('03','π₂','\\pi_2','s','B',R.B,R.v,R.m2,R.n2,R.c2,'--field2');
+    const sc=R.sci;
+    h+=paso('04','La intersección de los dos planos',
+      '<p>La perpendicular común está en los dos planos a la vez: en π₁, porque sale de r con la dirección de w, y en π₂, porque llega a s con esa misma dirección. Es la recta donde se cortan.</p>'+
+      '<div class="eq">'+M('p:\\ \\begin{cases} '+tc('--field1',ecPlano(R.n1,R.c1))+' \\\\ '+tc('--field2',ecPlano(R.n2,R.c2))+' \\end{cases}')+
+      '<span class="lab">Sistema compatible indeterminado: 2 ecuaciones, 3 incógnitas, rango 2. Hacemos '+XYZ[sc.i]+' = t y despejamos las otras dos</span>'+
+      M('p:\\ \\begin{cases} '+[0,1,2].map(i=>XYZ[i]+' = '+(i===sc.i ? 't' : lin(sc.base[i],[[sc.dir[i],'t']]))).join(' \\\\[2pt] ')+' \\end{cases}')+'</div>'+
+      '<p class="note">Comprobación: el vector director que sale, '+vtxt(sc.dir)+', es proporcional a w = '+vtxt(R.wp)+'.</p>');
+    h+=paso('05','Dónde toca a cada recta, y la distancia',
+      '<p>P es el corte de r con π₂ y Q es el corte de s con π₁. Se mete la recta en paramétricas en la ecuación del plano y sale el parámetro.</p>'+
+      '<div class="eq"><span class="lab" style="margin-top:0">r dentro de π₂</span>'+
+      M(suma([[fs(punto(R.n2,R.A),R.c2),''],[punto(R.n2,R.u),L]])+' = 0 \\ \\Rightarrow\\ '+L+' = '+tc('--field1',ft(R.lam,true)))+M('P\\,'+tc('--result',vt(R.P)))+
+      '<span class="lab">s dentro de π₁</span>'+
+      M(suma([[fs(punto(R.n1,R.B),R.c1),''],[punto(R.n1,R.v),MU]])+' = 0 \\ \\Rightarrow\\ '+MU+' = '+tc('--field2',ft(R.mu,true)))+M('Q\\,'+tc('--result',vt(R.Q)))+
+      '<span class="lab">'+(R.tipo==='cruzan' ? 'La distancia entre las rectas es lo que mide PQ' : 'P y Q son el mismo punto: las rectas se cortan ahí y la distancia es cero')+'</span>'+
+      distPQ+distMixto+'</div>'+notaMixto, true);
+  } else if (R.tipo==='cruzan' || R.tipo==='secantes'){
+    /* ---------------- MÉTODO DEL PUNTO GENÉRICO ---------------- */
+    const PQx=[0,1,2].map(i=>lin(R.d[i],[[R.v[i],MU],[op(R.u[i]),L]]));
     h+=paso('01','Un punto cualquiera de cada recta',
       '<p>No sabemos dónde toca la perpendicular común a cada recta. Así que ponemos un punto <b>genérico</b> en cada una: P en r (depende de λ) y Q en s (depende de μ).</p>'+
       '<div class="eq">'+M('P\\,\\bigl('+[0,1,2].map(i=>lin(R.A[i],[[R.u[i],L]])).join(',\\ ')+'\\bigr)')+M('Q\\,\\bigl('+[0,1,2].map(i=>lin(R.B[i],[[R.v[i],MU]])).join(',\\ ')+'\\bigr)')+
@@ -566,7 +695,7 @@ function renderSteps(){
       '<p>Ese vector tiene que formar ángulo recto con las dos rectas. Perpendicular quiere decir <b>producto escalar cero</b> con cada vector director.</p>'+
       '<div class="eq">'+M('\\overrightarrow{PQ}\\cdot\\vec{u}_r = 0 \\qquad \\overrightarrow{PQ}\\cdot\\vec{u}_s = 0')+
       '<span class="lab">Con '+'u<sub>r</sub> = '+vtxt(R.u)+' y u<sub>s</sub> = '+vtxt(R.v)+', queda un sistema de dos ecuaciones</span>'+
-      M('\\begin{cases} '+lin(R.e,[[neg(R.a),L],[R.b,MU]])+' = 0 \\\\ '+lin(R.f,[[neg(R.b),L],[R.c,MU]])+' = 0 \\end{cases}')+
+      M('\\begin{cases} '+lin(R.e,[[op(R.a),L],[R.b,MU]])+' = 0 \\\\ '+lin(R.f,[[op(R.b),L],[R.c,MU]])+' = 0 \\end{cases}')+
       '<span class="lab">Se resuelve (reducción o sustitución)</span>'+M(L+' = '+tc('--field1',ft(R.lam,true))+' \\qquad '+MU+' = '+tc('--field2',ft(R.mu,true)))+'</div>');
     h+=paso('03','Los dos pies de la perpendicular',
       '<p>Con λ y μ volvemos a los puntos genéricos y ya son puntos concretos.</p>'+
@@ -578,26 +707,23 @@ function renderSteps(){
       '<p class="note">Comprobación rápida: w tiene que ser paralelo a u<sub>r</sub> × u<sub>s</sub> = '+vtxt(R.uxv)+'.</p>', true);
     h+=paso('05','La distancia entre las dos rectas',
       (R.tipo==='cruzan' ? '<p>Es lo que mide el segmento PQ: el camino más corto de una recta a la otra.</p>' : '<p>Como se cortan, la distancia es cero.</p>')+
-      '<div class="eq">'+M('\\begin{aligned} d(r,s) &= |\\overrightarrow{PQ}| = \\sqrt{'+R.PQ.map(x=>(x.d===1&&x.n>=0?ft(x):'\\left('+ft(x)+'\\right)')+'^{2}').join('+')+'} \\\\ &= '+tc('--result',raiz(R.d2))+(/sqrt|frac/.test(raiz(R.d2)) ? ' \\approx '+dec(R.dist) : '')+' \\end{aligned}')+
-      '<span class="lab">Otra forma, sin hallar P ni Q: el producto mixto</span>'+
-      M('\\begin{aligned} d(r,s) &= \\frac{\\bigl|[\\overrightarrow{AB},\\vec{u}_r,\\vec{u}_s]\\bigr|}{|\\vec{u}_r\\times\\vec{u}_s|} \\\\ &= \\frac{'+ft(F(Math.abs(R.mixto.n),R.mixto.d))+'}{'+raiz(R.n2)+'} = '+tc('--result',raiz(R.d2))+' \\end{aligned}')+'</div>'+
-      '<p class="note">La fórmula del producto mixto da la distancia, pero no la recta. Si te piden la perpendicular común, hace falta el método de arriba.</p>', true);
+      '<div class="eq">'+distPQ+distMixto+'</div>'+notaMixto, true);
   } else if (R.tipo==='paralelas'){
     h+=paso('01','¿Por qué no hay una sola?',
       '<p>Los vectores directores son proporcionales: las rectas van en la misma dirección. Cualquier recta que corte a las dos en perpendicular vale, y hay una por cada punto de r.</p>'+
       '<div class="eq">'+M('\\vec{u}_r = '+vt(R.u)+' \\qquad \\vec{u}_s = '+vt(R.v))+M('\\vec{u}_r\\times\\vec{u}_s = '+vt(R.uxv))+'</div>'+
-      '<p class="note">Si haces el sistema del método general, las dos ecuaciones salen proporcionales: no se puede despejar λ y μ.</p>');
+      '<p class="note">El producto vectorial sale (0, 0, 0): no hay vector perpendicular con el que fabricar los dos planos. Y con el punto genérico, las dos ecuaciones del sistema salen proporcionales.</p>');
     h+=paso('02','Una de ellas, y la distancia',
       '<p>En el dibujo está la que sale del punto A de r. Q es el pie de la perpendicular desde A hasta s.</p>'+
       '<div class="eq">'+M('P = A\\,'+vt(R.P)+' \\qquad Q\\,'+tc('--result',vt(R.Q)))+
-      M('d(r,s) = |\\overrightarrow{PQ}| = '+tc('--result',raiz(R.d2))+(/sqrt|frac/.test(raiz(R.d2)) ? ' \\approx '+dec(R.dist) : ''))+
+      M('d(r,s) = |\\overrightarrow{PQ}| = '+tc('--result',rz)+aprox)+
       '<span class="lab">Entre paralelas también vale la distancia de un punto a una recta</span>'+M('d(r,s) = d(A,s) = \\frac{|\\overrightarrow{AB}\\times\\vec{u}_s|}{|\\vec{u}_s|}')+'</div>');
   } else {
     h+=paso('01','Es la misma recta','<p>Las dos ecuaciones describen la misma recta con otro punto y otro vector. La distancia es cero y no hay perpendicular común que buscar.</p>');
   }
   box.innerHTML=h;
-  if (box.dataset.clave===R.tipo) box.querySelectorAll('.step').forEach((x,i)=>{ if(i<abiertos.length) x.classList.toggle('collapsed',!abiertos[i]); });
-  box.dataset.clave=R.tipo;
+  if (box.dataset.clave===clave) box.querySelectorAll('.step').forEach((x,i)=>{ if(i<abiertos.length) x.classList.toggle('collapsed',!abiertos[i]); });
+  box.dataset.clave=clave;
   box.querySelectorAll('.step .sh').forEach(s=>s.addEventListener('click',()=>s.parentElement.classList.toggle('collapsed')));
 }
 function vtxt(a){ return '('+a.map(x=>x.d===1?String(x.n).replace('-','−'):(x.n<0?'−':'')+Math.abs(x.n)+'/'+x.d).join(', ')+')'; }
@@ -615,7 +741,7 @@ function azar(){
     S.A=A.map(String); S.B=B.map(String); S.u=vnum(u).map(String); S.v=vnum(v).map(String); return;
   }
 }
-function nuevoProblema(){ S.revelado=!S.show.practica; S.intento=false; pracLimpia(); pintaDatos(); renderAll(); }
+function nuevoProblema(){ S.revelado=!S.show.practica; S.intento=false; pracLimpia(); pintaDatos(); R=calcula(); vistaInicial(); renderAll(); }
 function pracLimpia(){ document.getElementById('pracIn').value=''; const d=document.getElementById('pracDice'); d.textContent=''; d.className='pracDice'; }
 
 /* ======================================================================
@@ -644,19 +770,21 @@ function comprueba(){
   if (q===null){ d.textContent='Escribe la distancia como un número, por ejemplo 1,73.'; d.className='pracDice no'; return; }
   S.intento=true;
   if (Math.abs(fv(q)-R.dist) <= Math.max(0.011, R.dist*0.01)){ S.revelado=true; d.textContent='✔ Bien. Mira abajo si has seguido el mismo camino.'; d.className='pracDice ok'; }
-  else { d.textContent='✘ No es eso. Repasa el sistema del paso de la perpendicularidad, o abre la solución.'; d.className='pracDice no'; }
+  else { d.textContent='✘ No es eso. Repasa las cuentas, o abre la solución.'; d.className='pracDice no'; }
   renderAll();
 }
+document.getElementById('fases').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c) return; S.fase=+c.dataset.f; renderAll(); });
+document.getElementById('metodo').addEventListener('click',e=>{ const c=e.target.closest('.chip'); if(!c) return; S.metodo=c.dataset.m; vistaInicial(); renderAll(); });
 document.getElementById('pracBtn').addEventListener('click',comprueba);
 document.getElementById('pracIn').addEventListener('keydown',e=>{ if(e.key==='Enter') comprueba(); });
 document.getElementById('pracVer').addEventListener('click',()=>{ S.revelado=true; renderAll(); });
 document.getElementById('pracOtro').addEventListener('click',()=>{ azar(); nuevoProblema(); });
-document.getElementById('vistaBtn').addEventListener('click',()=>{ S.yaw=0.62; S.pit=0.36; draw(); });
+document.getElementById('vistaBtn').addEventListener('click',()=>{ vistaInicial(); draw(); });
 document.getElementById('themeBtn').addEventListener('click',()=>{ setTheme(isLight()?'dark':'light'); renderAll(); });
 window.addEventListener('resize',resize);
 
 setTheme(isLight()?'light':'dark');
-pintaDatos(); renderAll(); resize();
+pintaDatos(); R=calcula(); vistaInicial(); renderAll(); resize();
 requestAnimationFrame(frame);
 </script>
 </body>
