@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../favicon.png">
+<title>Perpendicular común a dos rectas · Geometría analítica</title>
+<!--
+  PERPENDICULAR COMÚN A DOS RECTAS — Academia Logaritmo (22 dic 2026)
+  Javier: «un simulador de geometría analítica para el caso en concreto de recta perpendicular común a
+  dos rectas dadas, cuando esas dos rectas te las dan en paramétricas».
+    · Se escriben las dos rectas (punto y vector director) y se ven en 3D; el dibujo se gira con el dedo.
+    · Explica el método del punto genérico: P en r, Q en s, y las dos condiciones PQ·u = 0 y PQ·v = 0.
+      Todo con fracciones exactas, como se hace a mano, y con las fórmulas compuestas con KaTeX.
+    · Distingue los casos: se cruzan, se cortan, paralelas o la misma recta.
+    · Modo práctica: esconde la solución hasta que el alumno mete su distancia.
+  Hermano del «Laboratorio de Campos»: mismo aspecto y mismo modo claro/oscuro. Aquí no hay datos de alumnos.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<style>
+:root{
+  --bg:#0c0f16;
+  --panel:#121620;
+  --panel-2:#171c28;
+  --ink:#e8ecf5;
+  --ink-dim:#97a0b5;
+  --ink-faint:#5d6678;
+  --line:#232a3a;
+  --line-2:#2e3650;
+  --pos:#ff6b4a;       /* carga positiva / masa */
+  --neg:#4aa8ff;       /* carga negativa */
+  --field1:#ffb347;    /* vector de fuente 1 */
+  --field2:#7fd8ff;    /* vector de fuente 2 */
+  --result:#5bf2a3;    /* resultante */
+  --grav:#b89bff;      /* acento gravitatorio */
+  --warn:#ffd166;
+  --shadow:0 18px 50px -20px rgba(0,0,0,.8);
+  --eq-bg:#0e1320; --chip-on:#1b2230; --stage:linear-gradient(180deg,#0a0d14,#0b0f18);
+  --on-ink:#0b0e15; --on-result:#082015; --glow1:rgba(91,242,163,.06); --glow2:rgba(122,200,255,.06);
+}
+/* MODO CLARO (22 dic 2026): mismos nombres, otros valores. El lienzo lee estas variables al dibujar. */
+:root[data-theme="light"]{
+  --bg:#f3f5f9; --panel:#ffffff; --panel-2:#eef1f6;
+  --ink:#141a26; --ink-dim:#465066; --ink-faint:#6f7a90;
+  --line:#dbe0ea; --line-2:#bcc5d6;
+  --pos:#e2502e; --neg:#1f7fd6; --field1:#c06a00; --field2:#0f7fae; --result:#0b8a50; --grav:#7350d0; --warn:#a56f00;
+  --shadow:0 14px 34px -22px rgba(20,30,60,.45);
+  --eq-bg:#f6f8fc; --chip-on:#e3e8f1; --stage:linear-gradient(180deg,#fcfdff,#f4f7fb);
+  --on-ink:#ffffff; --on-result:#ffffff; --glow1:rgba(11,138,80,.07); --glow2:rgba(31,127,214,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 700px at 80% -10%, var(--glow1), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, var(--glow2), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Sora',system-ui,sans-serif;
+  font-weight:300;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 22px 80px}
+
+/* ---------- header ---------- */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.title-block .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-faint)}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,46px);line-height:1.02;margin:.18em 0 .1em;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--result)}
+.sub{color:var(--ink-dim);font-size:14.5px;max-width:60ch}
+
+/* mode switch */
+.modeswitch{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:var(--shadow)}
+.modeswitch button{appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-size:14px;font-weight:500;padding:10px 18px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.18s}
+.modeswitch button .dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
+.modeswitch button.active{color:var(--on-ink);background:var(--ink)}
+.modeswitch button.active .dot{background:var(--pos)}
+body[data-mode="gravity"] .modeswitch button.active .dot{background:var(--grav)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,.85fr);gap:22px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.stage{padding:14px}
+.canvas-shell{position:relative;border-radius:12px;overflow:hidden;background:var(--stage);border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+
+.toggles{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.02em;color:var(--ink-dim);background:var(--panel-2);border:1px solid var(--line);padding:7px 11px;border-radius:9px;cursor:pointer;user-select:none;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.chip .sw{width:8px;height:8px;border-radius:2px;background:var(--ink-faint)}
+.chip.on{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
+.chip.on .sw{background:var(--result)}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend i.d{width:9px;height:9px;border-radius:50%}
+
+/* ---------- right column tabs ---------- */
+.tabs{display:flex;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.tabs button{flex:1;appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-weight:500;font-size:13.5px;padding:11px;border-radius:9px;cursor:pointer;transition:.16s}
+.tabs button.active{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+
+.panel{padding:18px 18px 20px}
+.panel h2{font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 4px}
+.panel .lead{color:var(--ink-dim);font-size:13px;margin:0 0 16px}
+
+.ctrl{margin-bottom:15px}
+.ctrl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-dim);margin-bottom:6px}
+.ctrl label b{font-family:'JetBrains Mono',monospace;color:var(--ink);font-weight:500;font-size:13px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line-2);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);cursor:pointer}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{display:flex;flex-direction:column;gap:5px}
+.num span{font-size:11.5px;color:var(--ink-faint);font-family:'JetBrains Mono',monospace}
+.num input{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:13px;width:100%}
+.num input:focus{outline:none;border-color:var(--line-2)}
+
+.src-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--panel-2)}
+.src-box .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.src-box .head .name{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.src-box .head .name .dot{width:14px;height:14px;border-radius:50%}
+.signtoggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.signtoggle button{appearance:none;border:0;background:transparent;color:var(--ink-faint);font-family:'JetBrains Mono';font-size:13px;font-weight:700;padding:5px 11px;cursor:pointer}
+.signtoggle button.active{color:#0b0e15}
+.signtoggle button.pos.active{background:var(--pos)}
+.signtoggle button.neg.active{background:var(--neg)}
+
+.btn{appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);font-family:'Sora';font-weight:500;font-size:13px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s}
+.btn:hover{background:var(--chip-on)}
+.btn.full{width:100%}
+.btn.primary{background:var(--result);color:var(--on-result);border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btnrow{display:flex;gap:9px;margin-top:4px}
+
+/* ---------- explanation cards ---------- */
+.steps{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.step{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.step .sh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:var(--panel-2)}
+.step .sh .idx{font-family:'JetBrains Mono';font-size:11px;color:var(--result);border:1px solid var(--line-2);border-radius:6px;padding:2px 7px}
+.step .sh .t{font-family:'Fraunces',serif;font-size:15.5px;font-weight:600;flex:1}
+.step .sh .chev{color:var(--ink-faint);transition:.2s;font-size:12px}
+.step.collapsed .sh .chev{transform:rotate(-90deg)}
+.step .body{padding:14px 16px 16px;font-size:13.5px;color:var(--ink-dim)}
+.step.collapsed .body{display:none}
+.step .body p{margin:0 0 10px}
+.step .body p:last-child{margin-bottom:0}
+
+.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);background:var(--eq-bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;overflow-x:auto;line-height:1.7}
+/* fórmulas con KaTeX dentro de la caja */
+.eq .katex-display{margin:.45em 0;text-align:left}
+.eq .katex-display>.katex{text-align:left;white-space:nowrap}
+.eq .katex{font-size:1.06em}
+.eq .lab{display:block;font-size:11.5px;letter-spacing:.04em;margin-top:.9em}
+.eq .lab:first-child{margin-top:0}
+.head-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.layout>*{min-width:0}
+.eq .hl{color:var(--result)}
+.eq .v1{color:var(--field1)}
+.eq .v2{color:var(--field2)}
+.eq .lab{color:var(--ink-faint)}
+sub,sup{font-family:'JetBrains Mono'}
+.k{color:var(--warn)}
+.tag{display:inline-block;font-family:'JetBrains Mono';font-size:11px;padding:2px 8px;border-radius:6px;margin-left:6px}
+.tag.against{background:rgba(255,107,74,.16);color:var(--pos)}
+.tag.with{background:rgba(91,242,163,.16);color:var(--result)}
+.note{border-left:2px solid var(--line-2);padding:2px 0 2px 12px;color:var(--ink-faint);font-size:12.5px;font-style:italic}
+
+.bignum{font-family:'JetBrains Mono';font-size:21px;color:var(--ink);font-weight:500;letter-spacing:-.01em}
+.bignum small{font-size:13px;color:var(--ink-dim)}
+
+.context-banner{font-size:12.5px;color:var(--ink-faint);background:var(--panel);border:1px dashed var(--line-2);border-radius:12px;padding:11px 14px;margin-top:18px;font-style:italic}
+.context-banner b{color:var(--ink-dim);font-style:normal;font-weight:500}
+
+.workmodes{display:flex;gap:6px;margin-bottom:14px}
+.workmodes button{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-dim);font-family:'Sora';font-size:12.5px;padding:9px;border-radius:9px;cursor:pointer}
+.workmodes button.active{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
+.hidden{display:none!important}
+footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBrains Mono';text-align:center}
+
+/* ---------- propio de la perpendicular común ---------- */
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.presets .chip{font-family:'Sora',system-ui,sans-serif;font-size:12.5px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sublab{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:var(--ink-faint);margin:10px 0 5px}
+.sublab:first-of-type{margin-top:0}
+.ecu{margin-top:10px;overflow-x:auto}
+.ecu .katex-display{margin:.2em 0;text-align:left}
+.ecu .katex-display>.katex{text-align:left;white-space:nowrap}
+.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line-2);border-radius:12px;padding:11px 13px;margin-bottom:14px;background:var(--panel-2)}
+.verdict b{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:var(--ink)}
+.verdict span.d{font-size:12.5px;color:var(--ink-dim);flex:1 1 100%}
+.prac{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.prac input{flex:1;min-width:110px;background:var(--panel-2);border:1px solid var(--line-2);color:var(--ink);border-radius:10px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:15px}
+.pracDice{font-size:13.5px;margin-top:10px;min-height:1.3em;color:var(--ink-dim)}
+.pracDice.ok{color:var(--result)} .pracDice.no{color:var(--pos)}
+canvas{cursor:grab}
+</style>
+</head>
+<body data-mode="gravity">
+<div class="wrap">
+
+  <a href="../campus.html" style="display:inline-block;margin-bottom:14px;color:var(--ink-dim);font-size:13.5px;text-decoration:none">‹ Volver al campus</a>
+
+  <header class="top">
+    <div class="title-block">
+      <div class="eyebrow">Geometría analítica · 2.º de Bachillerato</div>
+      <h1>Perpendicular <em>común</em></h1>
+      <p class="sub">Dos rectas en paramétricas. Escribe su punto y su vector, gira el dibujo con el dedo y mira, paso a paso, cómo sale la recta que corta a las dos formando ángulo recto, y la distancia entre ellas.</p>
+    </div>
+    <div class="head-tools">
+      <button class="btn" id="themeBtn" type="button">☀ Modo claro</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ IZQUIERDA: el dibujo ============ -->
+    <div class="card stage">
+      <div class="canvas-shell"><canvas id="cv" aria-label="Dibujo en tres dimensiones de las dos rectas y su perpendicular común"></canvas></div>
+      <div class="stage-foot">
+        <div class="toggles" id="toggles">
+          <span class="chip on" data-tg="caja"><span class="sw"></span>Caja y ejes</span>
+          <span class="chip" data-tg="gira"><span class="sw"></span>Girar solo</span>
+          <span class="chip" data-tg="practica"><span class="sw"></span>Modo práctica</span>
+        </div>
+        <button class="btn" id="vistaBtn" type="button">↺ Vista inicial</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="context-banner">Arrastra el dibujo para girarlo. Cuando lo pongas de forma que una de las rectas se vea <b>de punta</b>, la perpendicular común se ve en su tamaño real.</div>
+    </div>
+
+    <!-- ============ DERECHA: datos y explicación ============ -->
+    <div>
+      <div class="card panel" id="controls">
+        <h2>Las dos rectas</h2>
+        <p class="lead">Elige un caso o escribe tus datos: un punto y un vector director de cada recta. Valen enteros, decimales y fracciones como 3/2.</p>
+        <div class="presets" id="presets">
+          <span class="chip" data-p="0">Se cruzan</span>
+          <span class="chip" data-p="1">Con fracciones</span>
+          <span class="chip" data-p="2">Se cortan</span>
+          <span class="chip" data-p="3">Paralelas</span>
+          <span class="chip" data-p="azar">🎲 Otro al azar</span>
+        </div>
+        <div id="srcContainer"></div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+
+      <div class="card panel hidden" id="pracBox" style="margin-top:14px">
+        <h2>Ahora tú</h2>
+        <p class="lead">Halla la perpendicular común en el cuaderno y escribe aquí la distancia entre las dos rectas. La solución se abre cuando metas tu número.</p>
+        <div class="prac">
+          <input id="pracIn" type="text" inputmode="decimal" autocomplete="off" placeholder="Distancia, por ejemplo 1,73" aria-label="Tu distancia entre las rectas">
+          <button class="btn primary" id="pracBtn" type="button">Comprobar</button>
+        </div>
+        <div class="pracDice" id="pracDice" role="status"></div>
+        <div class="btnrow">
+          <button class="btn hidden" id="pracVer" type="button">Ver la solución</button>
+          <button class="btn" id="pracOtro" type="button">🎲 Otro problema</button>
+        </div>
+      </div>
+
+      <div class="steps" id="steps" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <footer>Hecho para entender, no solo para aprobar · método del punto genérico · comprobado con d = |[AB, u, v]| / |u × v|</footer>
+</div>
+
+<script>
+"use strict";
+/* ======================================================================
+   NÚMEROS EXACTOS: fracciones (como se hace a mano)
+====================================================================== */
+function mcd(a,b){ a=Math.abs(a); b=Math.abs(b); while(b){ const t=a%b; a=b; b=t; } return a||1; }
+function F(n,d){ d=d||1; if(d<0){ n=-n; d=-d; } const g=mcd(n,d); return {n:n/g, d:d/g}; }
+const fa=(x,y)=>F(x.n*y.d+y.n*x.d, x.d*y.d), fs=(x,y)=>F(x.n*y.d-y.n*x.d, x.d*y.d),
+      fm=(x,y)=>F(x.n*y.n, x.d*y.d), fd=(x,y)=>F(x.n*y.d, x.d*y.n), fv=x=>x.n/x.d, f0=x=>x.n===0;
+/** «3», «-1,5», «3/2» → fracción; null si no es un número. */
+function lee(t){
+  t=String(t).trim().replace(',', '.').replace('−','-');
+  let m=t.match(/^(-?\d+)\s*\/\s*(-?\d+)$/);
+  if (m) return +m[2] ? F(+m[1], +m[2]) : null;
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  const dec=(t.split('.')[1]||'').length; if (dec>4) return null;
+  return F(Math.round(parseFloat(t)*Math.pow(10,dec)), Math.pow(10,dec));
+}
+/* vectores de fracciones */
+const vsum=(a,b)=>a.map((x,i)=>fa(x,b[i])), vres=(a,b)=>a.map((x,i)=>fs(x,b[i])), vesc=(k,a)=>a.map(x=>fm(k,x)),
+      punto=(a,b)=>a.reduce((s,x,i)=>fa(s,fm(x,b[i])), F(0)), vnum=a=>a.map(fv), vcero=a=>a.every(f0);
+function cruz(a,b){ return [fs(fm(a[1],b[2]),fm(a[2],b[1])), fs(fm(a[2],b[0]),fm(a[0],b[2])), fs(fm(a[0],b[1]),fm(a[1],b[0]))]; }
+/** El vector más sencillo con la misma dirección: enteros sin factor común. */
+function primitivo(a){
+  let m=1; a.forEach(x=>{ m=m*x.d/mcd(m,x.d); });
+  const e=a.map(x=>x.n*(m/x.d)); let g=0; e.forEach(x=>{ g=mcd(g,x); }); g=g||1;
+  return e.map(x=>F(x/g));
+}
+
+/* ======================================================================
+   ESTADO
+====================================================================== */
+const CASOS = [
+  {A:['0','-1','2'], u:['1','1','0'],  B:['2','-3','1'], v:['0','1','1']},   // se cruzan: λ = 1, μ = 2, d = √3
+  {A:['1','0','-1'], u:['1','1','0'],  B:['0','2','1'],  v:['1','0','1']},   // se cruzan, con fracciones
+  {A:['0','0','0'],  u:['1','1','0'],  B:['0','1','-1'], v:['1','0','1']},   // se cortan en (1,1,0)
+  {A:['1','0','2'],  u:['1','2','-1'], B:['0','3','1'],  v:['2','4','-2']}   // paralelas
+];
+const S = {
+  A:CASOS[0].A.slice(), u:CASOS[0].u.slice(), B:CASOS[0].B.slice(), v:CASOS[0].v.slice(),
+  show:{caja:true, gira:false, practica:false},
+  yaw:0.62, pit:0.36, revelado:true, intento:false
+};
+let R = null;   // lo calculado
+
+/* ======================================================================
+   TEMA (claro / oscuro) — igual que en el Laboratorio de Campos
+====================================================================== */
+function isLight(){ return document.documentElement.dataset.theme==='light'; }
+function ink(a){ return isLight() ? 'rgba(20,28,48,'+Math.min(1,a*1.9).toFixed(3)+')' : 'rgba(255,255,255,'+a+')'; }
+function hexA(hex,a){ const h=hex.replace('#',''); return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')'; }
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{ localStorage.setItem('labTema',t); }catch(e){}
+  document.getElementById('themeBtn').textContent = t==='light' ? '🌙 Modo oscuro' : '☀ Modo claro';
+}
+(function(){ let t='dark'; try{ t=localStorage.getItem('labTema')||'dark'; }catch(e){} document.documentElement.dataset.theme = t==='light'?'light':'dark'; })();
+
+/* ======================================================================
+   EL CÁLCULO
+   Punto genérico de cada recta:  P = A + λ·u   y   Q = B + μ·v.
+   PQ = (B − A) + μ·v − λ·u  tiene que ser perpendicular a las dos:
+     PQ·u = 0  →  (u·u)λ − (u·v)μ = (B−A)·u
+     PQ·v = 0  →  (u·v)λ − (v·v)μ = (B−A)·v
+   Si (u·u)(v·v) − (u·v)² = 0 los vectores son paralelos y no hay una sola solución.
+====================================================================== */
+function calcula(){
+  const A=S.A.map(lee), u=S.u.map(lee), B=S.B.map(lee), v=S.v.map(lee);
+  if ([A,u,B,v].some(x=>x.some(y=>y===null))) return {tipo:'falta'};
+  if (vcero(u) || vcero(v)) return {tipo:'nulo'};
+  const d=vres(B,A), a=punto(u,u), b=punto(u,v), c=punto(v,v), e=punto(d,u), f=punto(d,v);
+  const det=fs(fm(a,c),fm(b,b)), o={A,u,B,v,d,a,b,c,e,f,det, uxv:cruz(u,v)};
+  if (f0(det)){                                   // paralelas: una perpendicular cualquiera, la que sale de A
+    o.P=A; o.Q=vsum(B, vesc(fd(punto(vres(A,B),v), c), v));
+    o.PQ=vres(o.Q,o.P); o.tipo=vcero(o.PQ)?'misma':'paralelas';
+  } else {
+    o.lam=fd(fs(fm(c,e),fm(b,f)), det); o.mu=fd(fs(fm(b,e),fm(a,f)), det);
+    o.P=vsum(A,vesc(o.lam,u)); o.Q=vsum(B,vesc(o.mu,v));
+    o.PQ=vres(o.Q,o.P); o.tipo=vcero(o.PQ)?'secantes':'cruzan';
+  }
+  o.w = primitivo(vcero(o.PQ) ? o.uxv : o.PQ);    // dirección de la perpendicular común
+  o.d2 = punto(o.PQ,o.PQ); o.dist=Math.sqrt(fv(o.d2));
+  o.mixto = punto(d,o.uxv); o.n2 = punto(o.uxv,o.uxv);
+  return o;
+}
+
+/* ======================================================================
+   FÓRMULAS (KaTeX)
+====================================================================== */
+function M(tex){
+  try{ if(window.katex) return katex.renderToString(tex,{displayMode:true,throwOnError:false,strict:'ignore'}); }catch(e){}
+  return '<div>'+tex.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
+}
+function tc(v,tex){ return '\\textcolor{'+getCSS(v)+'}{'+tex+'}'; }
+function ft(x, grande){ return x.d===1 ? String(x.n).replace('-','-') : (x.n<0?'-':'')+(grande?'\\dfrac{':'\\tfrac{')+Math.abs(x.n)+'}{'+x.d+'}'; }
+function vt(a){ return '('+a.map(x=>ft(x)).join(',\\,')+')'; }
+/** «2 + 3λ − μ»: término independiente y coeficientes de las letras. */
+function lin(c0, terms){
+  let s='';
+  const pon=(coef, sym)=>{
+    if (f0(coef)) return;
+    const neg=coef.n<0, ab=F(Math.abs(coef.n),coef.d), cuerpo=(sym && ab.n===1 && ab.d===1 ? '' : ft(ab))+(sym||'');
+    s += s ? (neg?' - ':' + ')+cuerpo : (neg?'-':'')+cuerpo;
+  };
+  pon(c0,''); terms.forEach(t=>pon(t[0],t[1]));
+  return s || '0';
+}
+function simp(n){ let k=1; for (let i=2;i*i<=n;i++){ while(n%(i*i)===0){ n/=i*i; k*=i; } } return [k,n]; }
+/** Raíz exacta de una fracción: «\frac{2\sqrt{3}}{3}». */
+function raiz(q){
+  if (f0(q)) return '0';
+  const [k,m]=simp(q.n*q.d), g=mcd(k,q.d), kk=k/g, dd=q.d/g;
+  const arriba=(m===1 ? String(kk) : (kk===1?'':kk)+'\\sqrt{'+m+'}');
+  return dd===1 ? arriba : '\\dfrac{'+arriba+'}{'+dd+'}';
+}
+function dec(x,n){ return x.toFixed(n==null?3:n).replace(/\.?0+$/,'').replace('.','{,}') || '0'; }
+function recta(nom, C, w, letra){
+  return nom+':\\ \\begin{cases} x = '+lin(C[0],[[w[0],letra]])+' \\\\ y = '+lin(C[1],[[w[1],letra]])+' \\\\ z = '+lin(C[2],[[w[2],letra]])+' \\end{cases}';
+}
+
+/* ======================================================================
+   LIENZO EN 3D (proyección paralela; se gira arrastrando)
+   Ejes: x hacia ti, y a la derecha, z hacia arriba.
+====================================================================== */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=900,H=620,DPR=1, SC=1, MID=[0,0,0], RAD=5;
+function resize(){
+  const cssW=cv.parentElement.clientWidth, cssH=Math.max(340,Math.min(640,Math.round(cssW*0.82)));
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cssW*DPR; cv.height=cssH*DPR; cv.style.height=cssH+'px';
+  W=cssW; H=cssH; draw();
+}
+function encuadre(){
+  if (!R || !R.P){ MID=[0,0,0]; RAD=5; return; }
+  const pts=[vnum(R.A),vnum(R.B),vnum(R.P),vnum(R.Q)];
+  MID=[0,1,2].map(i=>(Math.min.apply(null,pts.map(p=>p[i]))+Math.max.apply(null,pts.map(p=>p[i])))/2);
+  RAD=Math.max(3, Math.max.apply(null,pts.map(p=>Math.hypot(p[0]-MID[0],p[1]-MID[1],p[2]-MID[2])))*1.45+1.2);
+}
+function pr(X){
+  const x=X[0]-MID[0], y=X[1]-MID[1], z=X[2]-MID[2];
+  const xr=x*Math.cos(S.yaw)-y*Math.sin(S.yaw), yr=x*Math.sin(S.yaw)+y*Math.cos(S.yaw);
+  return {x:W/2+yr*SC, y:H/2-(z*Math.cos(S.pit)-xr*Math.sin(S.pit))*SC, d:xr*Math.cos(S.pit)+z*Math.sin(S.pit)};
+}
+function seg(a,b,color,width,dash){
+  const p=pr(a), q=pr(b);
+  ctx.strokeStyle=color; ctx.lineWidth=width||1; ctx.setLineDash(dash||[]);
+  ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); ctx.setLineDash([]);
+}
+function dot(a,color,r,label,dx,dy){
+  const p=pr(a);
+  ctx.fillStyle=getCSS('--panel'); ctx.beginPath(); ctx.arc(p.x,p.y,(r||5)+2,0,7); ctx.fill();
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(p.x,p.y,r||5,0,7); ctx.fill();
+  if (label){ ctx.font="600 13px 'JetBrains Mono',monospace"; ctx.fillText(label,p.x+(dx==null?9:dx),p.y+(dy==null?-9:dy)); }
+}
+/** Los dos extremos del trozo de recta que cabe en la esfera de la escena. */
+function tramo(C,w){
+  const c=[C[0]-MID[0],C[1]-MID[1],C[2]-MID[2]], ww=w[0]*w[0]+w[1]*w[1]+w[2]*w[2], cw=c[0]*w[0]+c[1]*w[1]+c[2]*w[2];
+  const cc=c[0]*c[0]+c[1]*c[1]+c[2]*c[2], disc=cw*cw-ww*(cc-RAD*RAD);
+  if (disc<=0) return null;
+  const t1=(-cw-Math.sqrt(disc))/ww, t2=(-cw+Math.sqrt(disc))/ww;
+  return [[C[0]+t1*w[0],C[1]+t1*w[1],C[2]+t1*w[2]],[C[0]+t2*w[0],C[1]+t2*w[1],C[2]+t2*w[2]]];
+}
+function unit(w){ const n=Math.hypot(w[0],w[1],w[2])||1; return [w[0]/n,w[1]/n,w[2]/n]; }
+function mas3(a,b,k){ return [a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]]; }
+function flecha(a,w,color){            // puntita en el sentido del vector director
+  const u=unit(w), L=RAD*0.16, b=mas3(a,u,L), p=pr(a), q=pr(b), ang=Math.atan2(q.y-p.y,q.x-p.x);
+  seg(a,b,color,4);
+  ctx.fillStyle=color; ctx.beginPath(); ctx.moveTo(q.x+9*Math.cos(ang),q.y+9*Math.sin(ang));
+  ctx.lineTo(q.x-7*Math.cos(ang-0.9),q.y-7*Math.sin(ang-0.9)); ctx.lineTo(q.x-7*Math.cos(ang+0.9),q.y-7*Math.sin(ang+0.9)); ctx.closePath(); ctx.fill();
+}
+function escuadra(P,a,b,color){        // la marca del ángulo recto
+  const s=RAD*0.07, ua=unit(a), ub=unit(b);
+  seg(mas3(P,ua,s), mas3(mas3(P,ua,s),ub,s), color, 1.4); seg(mas3(P,ub,s), mas3(mas3(P,ua,s),ub,s), color, 1.4);
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  SC=Math.min(W,H)/(2*RAD*1.08);
+  if (!R || !R.P){ ctx.fillStyle=ink(.5); ctx.font="14px 'Sora',sans-serif"; ctx.fillText('Escribe las dos rectas para verlas.', 16, 28); return; }
+  const c1=getCSS('--field1'), c2=getCSS('--field2'), cr=getCSS('--result');
+  if (S.show.caja){
+    const k=RAD*0.62, e=[-k,k], col=ink(.1);
+    for (const i of e) for (const j of e){
+      seg([MID[0]-k,MID[1]+i,MID[2]+j],[MID[0]+k,MID[1]+i,MID[2]+j],col,1);
+      seg([MID[0]+i,MID[1]-k,MID[2]+j],[MID[0]+i,MID[1]+k,MID[2]+j],col,1);
+      seg([MID[0]+i,MID[1]+j,MID[2]-k],[MID[0]+i,MID[1]+j,MID[2]+k],col,1);
+    }
+    // ejes por el origen, si cae dentro del dibujo
+    const O=[0,0,0];
+    if (Math.hypot(MID[0],MID[1],MID[2])<RAD*0.95){
+      ctx.font="11px 'JetBrains Mono',monospace";
+      [[[1,0,0],'x'],[[0,1,0],'y'],[[0,0,1],'z']].forEach(([w,n])=>{
+        const t=tramo(O,w); if(!t) return;
+        seg(O,t[1],ink(.32),1.2); seg(t[0],O,ink(.14),1,[3,4]);
+        const q=pr(t[1]); ctx.fillStyle=ink(.5); ctx.fillText(n,q.x+5,q.y-4);
+      });
+      dot(O,ink(.5),2.5,'O',6,14);
+    }
+  }
+  const A=vnum(R.A), B=vnum(R.B), u=vnum(R.u), v=vnum(R.v), P=vnum(R.P), Q=vnum(R.Q);
+  const tr=tramo(A,u), ts=tramo(B,v), ver=!S.show.practica || S.revelado;
+  if (tr){ seg(tr[0],tr[1],c1,2.6); const q=pr(tr[1]); ctx.fillStyle=c1; ctx.font="600 15px 'Fraunces',serif"; ctx.fillText('r',q.x+6,q.y+4); }
+  if (ts && R.tipo!=='misma'){ seg(ts[0],ts[1],c2,2.6); const q=pr(ts[1]); ctx.fillStyle=c2; ctx.font="600 15px 'Fraunces',serif"; ctx.fillText('s',q.x+6,q.y+4); }
+  flecha(A,u,c1); if (R.tipo!=='misma') flecha(B,v,c2);
+  ctx.fillStyle=c1; dot(A,c1,4,'A'); ctx.fillStyle=c2; if (R.tipo!=='misma') dot(B,c2,4,'B');
+  if (ver){
+    if (R.tipo==='cruzan' || R.tipo==='paralelas'){
+      const t=tramo(P,vnum(R.w)); if (t) seg(t[0],t[1],hexA(cr,.45),1.4,[5,5]);     // la recta entera, fina
+      seg(P,Q,cr,4);
+      escuadra(P,vnum(R.PQ),u,cr); escuadra(Q,vres3(P,Q),v,cr);
+      ctx.fillStyle=cr; dot(P,cr,5.5,'P'); ctx.fillStyle=cr; dot(Q,cr,5.5,'Q');
+    } else if (R.tipo==='secantes'){
+      const t=tramo(P,vnum(R.w)); if (t) seg(t[0],t[1],cr,3);
+      escuadra(P,vnum(R.w),u,cr); escuadra(P,vnum(R.w),v,cr);
+      ctx.fillStyle=cr; dot(P,cr,5.5,'P = Q');
+    }
+  }
+}
+function vres3(a,b){ return [a[0]-b[0],a[1]-b[1],a[2]-b[2]]; }
+
+/* ---------- girar con el dedo o el ratón ---------- */
+let arr=null;
+cv.addEventListener('pointerdown',e=>{ arr={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); cv.style.cursor='grabbing'; apagaGiro(); });
+cv.addEventListener('pointermove',e=>{
+  if(!arr) return;
+  S.yaw-=(e.clientX-arr.x)*0.01; S.pit=Math.max(-1.45,Math.min(1.45,S.pit+(e.clientY-arr.y)*0.01));
+  arr={x:e.clientX,y:e.clientY}; draw();
+});
+['pointerup','pointercancel'].forEach(n=>cv.addEventListener(n,()=>{ arr=null; cv.style.cursor='grab'; }));
+function apagaGiro(){ if(!S.show.gira) return; S.show.gira=false; document.querySelector('[data-tg="gira"]').classList.remove('on'); }
+function frame(){ if (S.show.gira){ S.yaw+=0.006; draw(); } requestAnimationFrame(frame); }
+
+/* ======================================================================
+   DATOS, VEREDICTO Y PASOS
+====================================================================== */
+function pintaDatos(){
+  const caja=(k,nom,col,pk,vk,letra)=>
+    '<div class="src-box"><div class="head"><div class="name"><span class="dot" style="background:var('+col+')"></span>Recta '+nom+'</div></div>'+
+    '<div class="sublab">Un punto de '+nom+'</div><div class="row3">'+['x','y','z'].map((c,i)=>'<div class="num"><input type="text" inputmode="text" autocomplete="off" data-k="'+pk+'" data-i="'+i+'" value="'+S[pk][i]+'" aria-label="Punto de '+nom+', '+c+'"></div>').join('')+'</div>'+
+    '<div class="sublab">Su vector director</div><div class="row3">'+['x','y','z'].map((c,i)=>'<div class="num"><input type="text" inputmode="text" autocomplete="off" data-k="'+vk+'" data-i="'+i+'" value="'+S[vk][i]+'" aria-label="Vector de '+nom+', '+c+'"></div>').join('')+'</div>'+
+    '<div class="ecu" id="ecu'+nom+'"></div></div>';
+  document.getElementById('srcContainer').innerHTML = caja(0,'r','--field1','A','u','\\lambda') + caja(1,'s','--field2','B','v','\\mu');
+}
+const TIPOS = {
+  cruzan:{t:'Se cruzan', c:'with', d:'No se cortan ni son paralelas. Hay una única recta que corta a las dos formando ángulo recto.'},
+  secantes:{t:'Se cortan', c:'against', d:'Tienen un punto en común, así que la distancia es cero. La perpendicular común pasa por ese punto y lleva la dirección de u × v.'},
+  paralelas:{t:'Son paralelas', c:'against', d:'Los vectores directores son proporcionales. No hay una sola perpendicular común: hay infinitas, todas igual de largas.'},
+  misma:{t:'Son la misma recta', c:'against', d:'Mismo vector director (o proporcional) y comparten un punto. No hay nada que calcular.'},
+  nulo:{t:'Falta un vector', c:'against', d:'Un vector director no puede ser (0, 0, 0): no marca ninguna dirección.'},
+  falta:{t:'Revisa los datos', c:'against', d:'Hay una casilla vacía o que no es un número. Valen enteros, decimales y fracciones como 3/2.'}
+};
+function renderAll(){
+  R=calcula(); encuadre();
+  const tp=TIPOS[R.tipo];
+  document.getElementById('verdict').innerHTML='<b>'+tp.t+'</b>'+(R.P && (!S.show.practica||S.revelado) ? '<span class="tag '+tp.c+'" style="margin-left:0">d = '+dec(R.dist).replace('{,}',',')+'</span>' : '')+'<span class="d">'+tp.d+'</span>';
+  ['r','s'].forEach((n,k)=>{
+    const C=S[k?'B':'A'].map(lee), w=S[k?'v':'u'].map(lee), el=document.getElementById('ecu'+n);
+    el.innerHTML = C.concat(w).some(x=>x===null) ? '' : M(recta(n, C, w, k?'\\mu':'\\lambda'));
+  });
+  document.querySelectorAll('#presets .chip').forEach(c=>{ const p=CASOS[c.dataset.p];
+    c.classList.toggle('on', !!p && ['A','u','B','v'].every(k=>p[k].join()===S[k].join())); });
+  document.getElementById('legend').innerHTML =
+    '<span><i style="background:var(--field1)"></i>recta r</span><span><i style="background:var(--field2)"></i>recta s</span>'+
+    '<span><i style="background:var(--result)"></i>perpendicular común</span><span><i class="d" style="background:var(--result)"></i>P y Q, los pies</span>';
+  const oculto = S.show.practica && !S.revelado;
+  document.getElementById('pracBox').classList.toggle('hidden', !S.show.practica);
+  document.getElementById('pracVer').classList.toggle('hidden', !(S.show.practica && S.intento && !S.revelado));
+  document.getElementById('steps').classList.toggle('hidden', oculto);
+  renderSteps(); draw();
+}
+function paso(n,t,cuerpo,cerrado){
+  return '<div class="step'+(cerrado?' collapsed':'')+'"><div class="sh"><span class="idx">'+n+'</span><span class="t">'+t+'</span><span class="chev">▾</span></div><div class="body">'+cuerpo+'</div></div>';
+}
+function renderSteps(){
+  const box=document.getElementById('steps');
+  const abiertos=[...box.querySelectorAll('.step')].map(x=>!x.classList.contains('collapsed'));
+  let h='';
+  if (!R.P){ box.innerHTML=''; box.dataset.clave=''; return; }
+  const L='\\lambda', MU='\\mu', neg=x=>F(-x.n,x.d);
+  const PQx=[0,1,2].map(i=>lin(R.d[i],[[R.v[i],MU],[neg(R.u[i]),L]]));
+  if (R.tipo==='cruzan' || R.tipo==='secantes'){
+    h+=paso('01','Un punto cualquiera de cada recta',
+      '<p>No sabemos dónde toca la perpendicular común a cada recta. Así que ponemos un punto <b>genérico</b> en cada una: P en r (depende de λ) y Q en s (depende de μ).</p>'+
+      '<div class="eq">'+M('P\\,\\bigl('+[0,1,2].map(i=>lin(R.A[i],[[R.u[i],L]])).join(',\\ ')+'\\bigr)')+M('Q\\,\\bigl('+[0,1,2].map(i=>lin(R.B[i],[[R.v[i],MU]])).join(',\\ ')+'\\bigr)')+
+      '<span class="lab">El vector que los une, Q − P</span>'+M('\\overrightarrow{PQ} = \\bigl('+PQx.join(',\\ ')+'\\bigr)')+'</div>');
+    h+=paso('02','Que sea perpendicular a las dos',
+      '<p>Ese vector tiene que formar ángulo recto con las dos rectas. Perpendicular quiere decir <b>producto escalar cero</b> con cada vector director.</p>'+
+      '<div class="eq">'+M('\\overrightarrow{PQ}\\cdot\\vec{u}_r = 0 \\qquad \\overrightarrow{PQ}\\cdot\\vec{u}_s = 0')+
+      '<span class="lab">Con '+'u<sub>r</sub> = '+vtxt(R.u)+' y u<sub>s</sub> = '+vtxt(R.v)+', queda un sistema de dos ecuaciones</span>'+
+      M('\\begin{cases} '+lin(R.e,[[neg(R.a),L],[R.b,MU]])+' = 0 \\\\ '+lin(R.f,[[neg(R.b),L],[R.c,MU]])+' = 0 \\end{cases}')+
+      '<span class="lab">Se resuelve (reducción o sustitución)</span>'+M(L+' = '+tc('--field1',ft(R.lam,true))+' \\qquad '+MU+' = '+tc('--field2',ft(R.mu,true)))+'</div>');
+    h+=paso('03','Los dos pies de la perpendicular',
+      '<p>Con λ y μ volvemos a los puntos genéricos y ya son puntos concretos.</p>'+
+      '<div class="eq">'+M('P\\,'+tc('--result',vt(R.P))+' \\qquad Q\\,'+tc('--result',vt(R.Q)))+(R.tipo==='cruzan' ? M('\\overrightarrow{PQ} = '+vt(R.PQ)) : '')+'</div>'+
+      (R.tipo==='secantes' ? '<p class="note">P y Q son el mismo punto: las rectas se cortan ahí. El método sigue funcionando y te lo dice él solo.</p>' : ''));
+    h+=paso('04','La recta perpendicular común',
+      '<p>Pasa por P'+(R.tipo==='cruzan' ? ' y lleva la dirección de PQ. Si se puede, se simplifica el vector.' : ' y, como PQ es el vector nulo, la dirección la da el producto vectorial de los dos vectores directores.')+'</p>'+
+      '<div class="eq">'+M('\\vec{w} = '+tc('--result',vt(R.w)))+M(recta('p', R.P, R.w, 't'))+'</div>'+
+      '<p class="note">Comprobación rápida: w tiene que ser paralelo a u<sub>r</sub> × u<sub>s</sub> = '+vtxt(R.uxv)+'.</p>', true);
+    h+=paso('05','La distancia entre las dos rectas',
+      (R.tipo==='cruzan' ? '<p>Es lo que mide el segmento PQ: el camino más corto de una recta a la otra.</p>' : '<p>Como se cortan, la distancia es cero.</p>')+
+      '<div class="eq">'+M('\\begin{aligned} d(r,s) &= |\\overrightarrow{PQ}| = \\sqrt{'+R.PQ.map(x=>(x.d===1&&x.n>=0?ft(x):'\\left('+ft(x)+'\\right)')+'^{2}').join('+')+'} \\\\ &= '+tc('--result',raiz(R.d2))+(/sqrt|frac/.test(raiz(R.d2)) ? ' \\approx '+dec(R.dist) : '')+' \\end{aligned}')+
+      '<span class="lab">Otra forma, sin hallar P ni Q: el producto mixto</span>'+
+      M('\\begin{aligned} d(r,s) &= \\frac{\\bigl|[\\overrightarrow{AB},\\vec{u}_r,\\vec{u}_s]\\bigr|}{|\\vec{u}_r\\times\\vec{u}_s|} \\\\ &= \\frac{'+ft(F(Math.abs(R.mixto.n),R.mixto.d))+'}{'+raiz(R.n2)+'} = '+tc('--result',raiz(R.d2))+' \\end{aligned}')+'</div>'+
+      '<p class="note">La fórmula del producto mixto da la distancia, pero no la recta. Si te piden la perpendicular común, hace falta el método de arriba.</p>', true);
+  } else if (R.tipo==='paralelas'){
+    h+=paso('01','¿Por qué no hay una sola?',
+      '<p>Los vectores directores son proporcionales: las rectas van en la misma dirección. Cualquier recta que corte a las dos en perpendicular vale, y hay una por cada punto de r.</p>'+
+      '<div class="eq">'+M('\\vec{u}_r = '+vt(R.u)+' \\qquad \\vec{u}_s = '+vt(R.v))+M('\\vec{u}_r\\times\\vec{u}_s = '+vt(R.uxv))+'</div>'+
+      '<p class="note">Si haces el sistema del método general, las dos ecuaciones salen proporcionales: no se puede despejar λ y μ.</p>');
+    h+=paso('02','Una de ellas, y la distancia',
+      '<p>En el dibujo está la que sale del punto A de r. Q es el pie de la perpendicular desde A hasta s.</p>'+
+      '<div class="eq">'+M('P = A\\,'+vt(R.P)+' \\qquad Q\\,'+tc('--result',vt(R.Q)))+
+      M('d(r,s) = |\\overrightarrow{PQ}| = '+tc('--result',raiz(R.d2))+(/sqrt|frac/.test(raiz(R.d2)) ? ' \\approx '+dec(R.dist) : ''))+
+      '<span class="lab">Entre paralelas también vale la distancia de un punto a una recta</span>'+M('d(r,s) = d(A,s) = \\frac{|\\overrightarrow{AB}\\times\\vec{u}_s|}{|\\vec{u}_s|}')+'</div>');
+  } else {
+    h+=paso('01','Es la misma recta','<p>Las dos ecuaciones describen la misma recta con otro punto y otro vector. La distancia es cero y no hay perpendicular común que buscar.</p>');
+  }
+  box.innerHTML=h;
+  if (box.dataset.clave===R.tipo) box.querySelectorAll('.step').forEach((x,i)=>{ if(i<abiertos.length) x.classList.toggle('collapsed',!abiertos[i]); });
+  box.dataset.clave=R.tipo;
+  box.querySelectorAll('.step .sh').forEach(s=>s.addEventListener('click',()=>s.parentElement.classList.toggle('collapsed')));
+}
+function vtxt(a){ return '('+a.map(x=>x.d===1?String(x.n).replace('-','−'):(x.n<0?'−':'')+Math.abs(x.n)+'/'+x.d).join(', ')+')'; }
+
+/* ---------- un problema al azar, con solución de enteros ---------- */
+function azar(){
+  const al=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), ent=a=>a.map(x=>F(x));
+  for (let k=0;k<400;k++){
+    const w=[al(-2,2),al(-2,2),al(-2,2)]; if (w.every(x=>!x)) continue;
+    const u=primitivo(cruz(ent(w),ent([al(-2,2),al(-2,2),al(-2,2)]))), v=primitivo(cruz(ent(w),ent([al(-2,2),al(-2,2),al(-2,2)])));
+    if (vcero(u) || vcero(v) || vcero(cruz(u,v))) continue;
+    const P=[al(-2,3),al(-2,3),al(-2,3)], Q=P.map((x,i)=>x+w[i]);
+    const A=vnum(vsum(ent(P),vesc(F(al(-2,2)),u))), B=vnum(vsum(ent(Q),vesc(F(al(-2,2)),v)));
+    if (A.concat(B,vnum(u),vnum(v)).some(x=>Math.abs(x)>7)) continue;
+    S.A=A.map(String); S.B=B.map(String); S.u=vnum(u).map(String); S.v=vnum(v).map(String); return;
+  }
+}
+function nuevoProblema(){ S.revelado=!S.show.practica; S.intento=false; pracLimpia(); pintaDatos(); renderAll(); }
+function pracLimpia(){ document.getElementById('pracIn').value=''; const d=document.getElementById('pracDice'); d.textContent=''; d.className='pracDice'; }
+
+/* ======================================================================
+   EVENTOS
+====================================================================== */
+document.getElementById('srcContainer').addEventListener('input',e=>{
+  const c=e.target; if(!c.dataset.k) return;
+  S[c.dataset.k][+c.dataset.i]=c.value;
+  if (S.show.practica){ S.revelado=false; S.intento=false; pracLimpia(); }
+  renderAll();
+});
+document.getElementById('presets').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  if (c.dataset.p==='azar') azar(); else { const p=CASOS[c.dataset.p]; ['A','u','B','v'].forEach(k=>S[k]=p[k].slice()); }
+  nuevoProblema();
+});
+document.getElementById('toggles').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  const k=c.dataset.tg; S.show[k]=!S.show[k]; c.classList.toggle('on',S.show[k]);
+  if (k==='practica'){ S.revelado=!S.show.practica; S.intento=false; pracLimpia(); }
+  renderAll();
+});
+function comprueba(){
+  const d=document.getElementById('pracDice'), q=lee(document.getElementById('pracIn').value);
+  if (!R.P){ d.textContent='Primero revisa los datos de las rectas.'; d.className='pracDice no'; return; }
+  if (q===null){ d.textContent='Escribe la distancia como un número, por ejemplo 1,73.'; d.className='pracDice no'; return; }
+  S.intento=true;
+  if (Math.abs(fv(q)-R.dist) <= Math.max(0.011, R.dist*0.01)){ S.revelado=true; d.textContent='✔ Bien. Mira abajo si has seguido el mismo camino.'; d.className='pracDice ok'; }
+  else { d.textContent='✘ No es eso. Repasa el sistema del paso de la perpendicularidad, o abre la solución.'; d.className='pracDice no'; }
+  renderAll();
+}
+document.getElementById('pracBtn').addEventListener('click',comprueba);
+document.getElementById('pracIn').addEventListener('keydown',e=>{ if(e.key==='Enter') comprueba(); });
+document.getElementById('pracVer').addEventListener('click',()=>{ S.revelado=true; renderAll(); });
+document.getElementById('pracOtro').addEventListener('click',()=>{ azar(); nuevoProblema(); });
+document.getElementById('vistaBtn').addEventListener('click',()=>{ S.yaw=0.62; S.pit=0.36; draw(); });
+document.getElementById('themeBtn').addEventListener('click',()=>{ setTheme(isLight()?'dark':'light'); renderAll(); });
+window.addEventListener('resize',resize);
+
+setTheme(isLight()?'light':'dark');
+pintaDatos(); renderAll(); resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

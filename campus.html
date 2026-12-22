@@ -413,6 +413,7 @@ function sesion(v){ try { v === undefined ? 0 : v ? sessionStorage.setItem('camp
 const MATERIAL = {
   lab:  {tipo: 'sim', tit: 'Laboratorio de campos', que: 'Mueve las masas y las cargas y mira cómo se suman el campo y el potencial.', url: 'material/laboratorio-campos.html', boton: 'Abrir'},
   orb:  {tipo: 'sim', tit: 'Simulador de órbitas', que: 'Lanza un satélite con más o menos velocidad: circular, elíptica, se escapa o cae.', url: 'material/orbitas.html', boton: 'Abrir'},
+  perp: {tipo: 'sim', tit: 'Perpendicular común a dos rectas', que: 'Dos rectas en paramétricas, en 3D: cómo sale la perpendicular común y la distancia, paso a paso.', url: 'material/perpendicular-comun.html', boton: 'Abrir'},
   hoja: {tipo: 'hoja', tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con cronómetro. La solución se abre cuando metes tu número.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
 };
 /** Día de clase más cercano hacia delante (de lunes a jueves), saltando las vacaciones de Navidad. */
@@ -473,7 +474,7 @@ function ejemplo(){
       {id: 'd2', que: 'Cuaderno de matrices: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
       {id: 'd3', que: 'Tres determinantes por Sarrus y por adjuntos', quien: 'tu profe', para: lectivo(7)}
     ],
-    material: ['lab','orb','hoja'],
+    material: ['lab','orb','perp','hoja'],
     ficha: {centro: 'IES de ejemplo', objetivo: 'Preparar la EvAU', extra: [5],      // extra: días que podría venir de más (5 = viernes)
       asigs: [{a: 'Matemáticas', nota: '6,5', vamos: 'Determinantes', cuesta: 'Discutir sistemas con parámetros'},
               {a: 'Física', nota: '4,5', vamos: 'Campo gravitatorio: satélites', cuesta: 'Energía y velocidad de escape'},
