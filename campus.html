@@ -743,7 +743,7 @@ function pintaCal(){
   const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
   $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
   const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase pedida, sin confirmar', cf:'clase confirmada', nv:'avisaste de que no vienes'};
-  let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + '<i style="grid-column:span ' + hueco + '"></i>'.repeat(hueco ? 1 : 0);
+  let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + (hueco ? '<i style="grid-column:span ' + hueco + '"></i>' : '');
   const cuenta = {cl:0, rv:0, pr:0, fa:0, re:0, cf:0, nv:0}; let min = 0;
   for (let d = 1; d <= ult; d++){
     const s = iso(new Date(calY, calM, d, 12)), t = tipoDia(s, porDia), e = exDia[s];
