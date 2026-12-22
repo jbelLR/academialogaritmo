@@ -415,9 +415,9 @@
   <div class="zona" id="zClases" role="tabpanel">
     <p class="zonaQue soloAl">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra. <b>Toca un día</b> para pedir una clase o avisar de que no vienes.</p>
     <div class="ojo soloAl"><b>Pedir no es reservar.</b> Una clase que pides aquí no está confirmada hasta que ponga «Confirmada».</div>
-    <div class="tanda" style="margin-top:14px"><span>Asistencia</span></div>
+    <div class="tanda soloAl" style="margin-top:14px"><span>Asistencia</span></div>
     <button class="ancho" id="calVarias" style="margin-bottom:12px">＋ Pedir varias clases</button>
-    <div class="cal">
+    <div class="cal soloAl">
       <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="calG" id="calG"></div>
       <div class="ley" id="calLey"></div>
@@ -731,7 +731,7 @@ function pintaFamilia(){
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
     (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : ve.length ? '<p style="margin-top:8px;font-weight:800">Objetivo de la clase</p><ul>' + ve.map(x => '<li>' + (x.asig ? '<b>' + esc(x.asig) + ':</b> ' : '') + esc(x.que) + '</li>').join('') + '</ul>' : '') + '</div>' : '<div class="vacio">Ahora mismo no tiene ninguna clase puesta.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
-  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Pedir el PDF de las clases o la factura, importes, formas de pago y documentos') + nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y asistencia', ' p');
+  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Pedir el PDF de las clases o la factura, importes, formas de pago y documentos') + nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y horario', ' p');
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
@@ -1264,7 +1264,7 @@ function pintaFicha(){
   const f = ficha();
   $('#fAsigs').innerHTML = f.asigs.length ? f.asigs.map(pintaAsig).join('') : '<div class="vacio">Añade las asignaturas que traes a la academia.</div>';
   const h = lineasHorario(), suyos = datos.horario.concat((datos.periodos || []).map(x => x.dia));
-  $('#tHor').textContent = familia ? 'Su horario' : 'Tu horario';
+  $('#tHor').textContent = familia ? 'Su horario actual' : 'Tu horario';
   $('#fHorario').innerHTML = (h.length ? h.map(x => '<div class="fijo">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>').join('') : '<div class="fijo">Todavía no hay días puestos</div>') + (familia ? '' :
     '<div class="campo"><span>Si hiciera falta, ¿qué otros días podrías venir?</span><div class="diasX">' +
     DIAS.filter(d => suyos.indexOf(d[0]) < 0).map(d => '<button type="button" data-extra="' + d[0] + '" aria-pressed="' + (f.extra.indexOf(d[0]) >= 0) + '" aria-label="' + d[2] + '">' + d[1] + '</button>').join('') + '</div></div>');
