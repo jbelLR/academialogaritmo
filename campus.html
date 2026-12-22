@@ -51,7 +51,7 @@
   .zonas button[aria-selected="true"]{background:#E9A93A;color:#20160A;opacity:1}
   .zonas.cuatro{grid-template-columns:.8fr 1.25fr 1.05fr .95fr}
   .zonas.cuatro button{font-size:clamp(11.5px,3.45vw,14.5px)}
-  @media(min-width:900px){.pant.conPanel{max-width:960px}.conPanel .zonas,.conPanel #fmCal,.conPanel #fmProx,.conPanel #fmNav{max-width:720px;margin-left:auto;margin-right:auto}}
+  @media(min-width:900px){.pant.conPanel{max-width:960px}.conPanel .zonas,.conPanel #fmProx,.conPanel #fmNav{max-width:720px;margin-left:auto;margin-right:auto}}
   .zona{display:none}
   .zona.on{display:block}
   .zonaQue{font-size:15px;opacity:.8;margin:16px 2px 4px}
@@ -195,7 +195,7 @@
   .calX b{display:block;font-size:16px;line-height:1.25}
   .calX i{flex:none;font-style:normal;font-size:20px;font-weight:800;color:#2c5d9a;padding:4px 10px}
   #iaT{width:100%;font:inherit;font-size:14px;line-height:1.4;padding:10px 12px;border-radius:12px;border:2px solid #b8c6da;background:#fff;color:#12303d;resize:vertical}
-  .fmN.peq{background:none;border:1.5px solid rgba(255,255,255,.22);padding:11px 14px;font-size:13.5px;margin-top:14px}
+  .fmN.peq{background:none;border:1.5px solid rgba(255,255,255,.22);padding:11px 14px;font-size:13.5px}
   .fmN.peq b{font-size:16px;margin-bottom:1px}
   .fmL.chico{font-size:13.5px}
   .fmL.chico .fmP{font-size:13.5px}
@@ -234,15 +234,18 @@
   .po{background:#fff;color:#1e2a47;border-radius:18px;padding:17px 16px 16px}
   .po h2{font-size:24px;line-height:1.1;margin-bottom:12px}
   .po h2 small{display:block;font-size:14px;font-weight:600;color:#5d6b82;margin-top:3px}
-  .po button,.poA{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:400;font-size:14px;line-height:1.35;color:#5d6b82;background:none;border-radius:0;padding:11px 0;border-top:1px solid #d5deea}
+  .poF,.poA{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:400;font-size:14px;line-height:1.35;color:#5d6b82;background:none;border-radius:0;padding:11px 0;border-top:1px solid #d5deea}
   .po button:focus-visible{outline-color:#1e2a47}
-  .po span{flex:1;min-width:0}
-  .po span b{display:block;font-size:17px;line-height:1.25;color:#1e2a47}
-  .po span small{display:block;font-size:12px;font-weight:800;color:#a86a08}
-  .po button>i{flex:none;font-style:normal;font-size:22px;font-weight:800;color:#98a5b5}
-  .po em{flex:none;font-style:normal;font-weight:800;font-size:22px;line-height:1;color:#0d7d57;text-align:center;font-variant-numeric:tabular-nums}
-  .po em small{display:block;font-size:11px;font-weight:600;color:#5d6b82;margin-top:2px}
-  .po .poT{display:block;text-align:center;background:#E9A93A;color:#20160A;font-weight:800;font-size:17px;border:0;border-radius:13px;padding:13px;margin-top:7px}
+  .poF span,.poA span{flex:1;min-width:0}
+  .poF b,.poA b{display:block;font-size:17px;line-height:1.25;color:#1e2a47}
+  .poF small,.poA span small{display:block;font-size:12px;font-weight:800;color:#a86a08}
+  .poF>i,.poA>i{flex:none;font-style:normal;font-size:22px;font-weight:800;color:#98a5b5}
+  .poA em{flex:none;font-style:normal;font-weight:800;font-size:22px;line-height:1;color:#0d7d57;text-align:center;font-variant-numeric:tabular-nums}
+  .poA em small{display:block;font-size:11px;font-weight:600;color:#5d6b82;margin-top:2px}
+  .poCal{border-top:1px solid #d5deea;padding-top:12px;margin-bottom:12px}
+  .poCal>small{display:block;font-size:12px;font-weight:800;color:#a86a08;margin-bottom:6px}
+  .poCal .cal{padding:0;border-radius:0}
+  .po .poT{display:block;width:100%;text-align:center;background:#E9A93A;color:#20160A;font-weight:800;font-size:17px;border:0;border-radius:13px;padding:13px;margin-top:7px}
   .poR{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
   .poR button{background:rgba(255,255,255,.12);color:#fff;font-size:15px;padding:13px 10px;display:flex;align-items:center;gap:9px;text-align:left}
   .poR i{font-style:normal;font-size:19px}
@@ -422,9 +425,7 @@
       <div id="fmPanel"></div>
       <div id="fmAvisos" style="margin-top:14px"></div>
       <div id="fmProx" style="margin-top:10px"></div>
-      <div class="tanda"><span id="fmCalT">Asistencia de este mes</span></div>
-      <div id="fmCal"></div>
-      <div id="fmNav" style="margin-top:22px"></div>
+      <div id="fmNav" style="margin-top:10px"></div>
     </div>
     <div data-f="tramites">
       <div class="tanda" style="margin-top:14px"><span>Pedir a la academia</span></div>
@@ -795,14 +796,16 @@ function portada(){
   const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em>' + x.pc + ' %<small>bien</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
     fila('Para casa', deb.length ? esc(tituloCorto(deb[0].que)) : 'Nada programado ahora mismo', deb.length ? esc(fechaLarga(deb[0].para)) + (deb.length > 1 ? ' · y ' + (deb.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmDeb"') +
-    fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(ex[0].fecha ? fechaLarga(ex[0].fecha) : ex[0].cuando || 'Sin día todavía') + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
     (ult ? fila('Última corrección', esc(tituloCorto(ult.deber)), esc(ult.comentario), 'data-ir="alumno" data-a="fmDeb"') : '') +
+    fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(ex[0].fecha ? fechaLarga(ex[0].fecha) : ex[0].cuando || 'Sin día todavía') + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
+    '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
     '<button class="poT" data-ir="alumno">Ver todo lo de ' + esc(nom) + '</button></div>' +
     '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '<button data-papel="pdf"><i>📄</i>Pedir el PDF</button></div>';
 }
 /** En qué se le está haciendo seguimiento: las filas de progreso que no llevan ejercicios, solo un texto. */
 const planes = a => (datos.progreso || []).filter(x => !x.hechos && !x.de && x.trabajar && (!a || misma(x.asig, a)));
 const planesF = (l, conAsig) => l.length ? '<div class="caja fmL">' + l.map(x => '<div class="fmP">' + (conAsig && x.asig ? '<small class="plA">' + esc(x.asig) + '</small>' : '') + '<b>' + esc(x.tema) + '</b>' + esc(x.trabajar) + '</div>').join('') + '</div>' : '';
+const CAL = $('.cal');                                    // el calendario: en la familia va dentro de la portada
 function pintaFamilia(){
   const quien = esc(datos.nombre), cab = {casa: ['Hola, familia de ' + quien, datos.curso], tramites: ['La academia', 'Papeles, pagos e información'], alumno: [quien, 'Seguimiento académico · ' + datos.curso], asig: [esc(fmA), datos.nombre + ' · ' + datos.curso]}[fmV];
   $('#hola').innerHTML = cab[0] + '<small>' + esc(cab[1]) + '</small>';
@@ -812,7 +815,7 @@ function pintaFamilia(){
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
 (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '') + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
-  $('#fmNav').innerHTML = portada() + nav('tramites', 'La academia', 'PDF de las clases, factura, pagos y documentos', ' peq');
+  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'PDF de las clases, factura, pagos y documentos', ' peq') + portada(); $('#fmCal').append(CAL);
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Os llega por WhatsApp en un máximo de 48 horas')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
@@ -1232,7 +1235,7 @@ function pintaCal(){
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha).filter(Boolean), [hoyI, iso(mas(45))]).sort();
   const k = calY * 12 + calM, a = deIso(ms[0]), b = deIso(ms[ms.length - 1]);
   $('#calAnt').disabled = familia ? k <= hoy().getFullYear() * 12 + hoy().getMonth() : k <= a.getFullYear() * 12 + a.getMonth();
-  $('#fmCalT').textContent = k > hoy().getFullYear() * 12 + hoy().getMonth() ? 'Clases previstas' : 'Asistencia de este mes';
+  if (familia) $('#fmCalT').textContent = k > hoy().getFullYear() * 12 + hoy().getMonth() ? 'Clases previstas' : 'Asistencia de este mes';
   $('#calSig').disabled = k >= b.getFullYear() * 12 + b.getMonth();
   let txt = '', acc = '';
   if (calSel){
@@ -1538,7 +1541,7 @@ function empezar(){
   const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false;
   try { history.replaceState(null, ''); } catch(e){}
   fmV = 'casa'; fmA = ''; $('#fmAtras').hidden = true; $('#salir').hidden = false;
-  const cal = $('.cal'); familia ? $('#fmCal').append(cal) : $('#lRes').before(cal); $('#fmCalT').textContent = 'Asistencia de este mes';
+  if (!familia) $('#lRes').before(CAL);
   if (familia) ['estudio', 'recursos'].forEach(k => $('#' + ZONAS[k]).classList.remove('on'));
   $('#matMas').hidden = !real; $('#matQue').textContent = real ? 'Para practicar: simuladores, hojas y un examen de cada tema que hayas dado.' : 'En el ejemplo hay solo un simulador, para que lo pruebes. Cada alumno tiene el material de lo que está dando.';
   $('#tabPanel').hidden = real || !window.PANEL; $('.zonas').classList.toggle('cuatro', !$('#tabPanel').hidden); $('#fmPanel').innerHTML = ''; $('#pCampus').classList.remove('conPanel');
