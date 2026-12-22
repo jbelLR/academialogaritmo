@@ -367,7 +367,7 @@
   <h1 id="tEntrar">Acceso alumnos</h1>
   <p id="qEntrar">Tus exámenes, tus deberes y tus clases en la academia.</p>
   <input id="clave" type="password" autocomplete="off" autocapitalize="off" placeholder="Tu clave" aria-label="Tu clave">
-  <p id="pieEntrar" class="claveQ">Te la da la academia. Tiene al menos 8 letras o números.</p>
+  <p id="pieEntrar" class="claveQ">Te la da la academia. Tiene al menos 8 letras y números.</p>
   <div class="error" id="errClave" role="alert"></div>
   <div class="bs">
     <button id="entrar">Entrar</button>
@@ -1596,7 +1596,7 @@ async function entrarClave(c){
   e.style.display = 'none';
   if (!API) return mal('Las claves todavía no están activadas. Pulsa «Ver un ejemplo».');
   if (!c) return mal('Escribe la clave que te ha dado la academia.');
-  if (c.length < 8) return mal('La clave tiene al menos 8 letras o números. ' + (c.length === 7 ? 'Falta 1.' : 'Faltan ' + (8 - c.length) + '.'));
+  if (c.length < 8) return mal('La clave tiene al menos 8 letras y números. ' + (c.length === 7 ? 'Falta 1.' : 'Faltan ' + (8 - c.length) + '.'));
   clave = c; b.disabled = true; b.textContent = 'Entrando…';
   cargando('Abriendo tu campus…');
   const r = await api({accion: 'datos'});
@@ -1721,7 +1721,7 @@ $('#exQuitar').onclick = async () => {
 $('#vent').addEventListener('click', ev => { if (ev.target.id === 'vent') cerrar(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
 if (MIRA_PADRES){ $('#tEntrar').textContent = 'Acceso padres'; $('#qEntrar').textContent = 'Las clases, los deberes y los exámenes, y pedir el PDF de las clases o la factura.';
-  $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#pieEntrar').textContent = 'Os la da la academia. Tiene al menos 8 letras o números.'; $('#olvido').textContent = '¿No la tenéis o la habéis olvidado? Pedidla por WhatsApp'; $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
+  $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#pieEntrar').textContent = 'Os la da la academia. Tiene al menos 8 letras y números.'; $('#olvido').textContent = '¿No la tenéis o la habéis olvidado? Pedidla por WhatsApp'; $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
 $('#olvido').href += '?text=' + encodeURIComponent(MIRA_PADRES ? 'Hola, soy de la familia de un alumno. ¿Me podéis mandar la clave de familia?' : 'Hola, soy alumno. ¿Me podéis mandar mi clave del campus?');
 /* Al volver de una hoja o del laboratorio se entra directamente, sin pasar otra vez por la portada. */
 if (API && claveGuardada()) entrarClave(claveGuardada());
