@@ -184,6 +184,12 @@
   .fmN{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.1);color:#fff;border-radius:16px;padding:17px 16px;margin-bottom:10px;font-weight:400;font-size:15px}
   .fmN span{flex:1;min-width:0;line-height:1.35}
   .fmN b{display:block;font-size:21px;line-height:1.2;margin-bottom:3px}
+  .calX{margin:8px 0 12px;max-height:38vh;overflow:auto}
+  .calX a{display:flex;align-items:center;gap:10px;color:#12303d;text-decoration:none;border-top:1px solid #d5deea;padding:9px 2px;font-size:14px}
+  .calX span{flex:1;min-width:0}
+  .calX b{display:block;font-size:16px;line-height:1.25}
+  .calX i{flex:none;font-style:normal;font-size:20px;font-weight:800;color:#2c5d9a;padding:4px 10px}
+  #iaT{width:100%;font:inherit;font-size:14px;line-height:1.4;padding:10px 12px;border-radius:12px;border:2px solid #b8c6da;background:#fff;color:#12303d;resize:vertical}
   .fmN.peq{background:none;border:1.5px solid rgba(255,255,255,.22);padding:11px 14px;font-size:13.5px;margin-top:14px}
   .fmN.peq b{font-size:16px;margin-bottom:1px}
   .fmL.chico{font-size:13.5px}
@@ -396,6 +402,7 @@
       <div id="fmPreg"></div>
       <div class="tanda"><span>Seguimiento en casa</span></div>
       <div id="fmDeb"></div>
+      <div class="debB" id="fmSaca" style="margin:0 0 4px"><button class="sec" id="fmCalen">📅 Pasar a mi calendario</button><button class="sec" id="fmIA">✨ Copiar para una IA</button></div>
       <div id="fmBolC"><div class="tanda"><span>Notas del boletín</span><button id="fmMasNota">＋ Apuntar nota</button></div>
       <div id="fmBol"></div></div>
       <div class="tanda"><span>Próximos exámenes</span><button id="fmMasEx">＋ Apuntar examen</button></div>
@@ -750,12 +757,48 @@ function pintaAlumno(){
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Preguntado. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmDeb').innerHTML = (deb.map(d => deberF(d, true)).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros || conEntregas() ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + (conEntregas() ? '<div class="debB">' + botonFotos(OTROS, 'Mandar fotos') + '</div>' : '') + '</div>' : '');
+  $('#fmCalen').hidden = !paraCalendario().length; $('#fmIA').hidden = !deb.length && !(datos.progreso || []).length;
   $('#fmBolC').hidden = !con; $('#fmBol').innerHTML = notas.length ? boletin(notas) : '<div class="vacio">Apuntad aquí las notas del instituto y así vemos juntos cómo evoluciona.</div>';
   $('#fmMasEx').hidden = real && version < 9;
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
   if (fmV !== 'asig') return;
   const una = sus.length === 1, d = deb.filter(x => misma(x.asig, fmA) || (una && !x.asig)), n = notas.filter(x => misma(x.asig, fmA)), e = ex.filter(x => misma(x.asig, fmA)), caja = (t, h) => h ? '<div class="tanda"><span>' + t + '</span></div>' + h : '';
   $('#fmUna').innerHTML = caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', d.map(x => deberF(x)).join(''));
+}
+/** Lo que tiene día: tareas y exámenes. Las clases no, porque pueden cambiar. */
+function paraCalendario(){
+  const h = iso(hoy());
+  return porFecha(datos.deberes).filter(d => d.para >= h).map(d => ({dia: d.para, t: datos.nombre + ': ' + tituloCorto(d.que), q: 'Trabajo en casa' + (d.asig ? ' · ' + d.asig : '')}))
+    .concat(examenes().filter(e => e.nota == null && e.fecha >= h).map(e => ({dia: e.fecha, t: datos.nombre + ': Examen de ' + e.asig, q: e.tema || ''}))).sort((a, b) => a.dia < b.dia ? -1 : 1);
+}
+const diaIcs = (s, n) => { const d = deIso(s); d.setDate(d.getDate() + n); return iso(d).replace(/-/g, ''); };
+function pasaCalendario(){
+  const l = paraCalendario();
+  abrir('<h2>Pasar a mi calendario</h2><p><b>Google:</b> toca cada una y dale a guardar.</p><div class="calX">' + l.map(x => '<a target="_blank" rel="noopener" href="https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(x.t) + '&dates=' + diaIcs(x.dia, 0) + '/' + diaIcs(x.dia, 1) + '&details=' + encodeURIComponent(x.q) + '"><span><b>' + esc(x.t.slice(datos.nombre.length + 2)) + '</b>' + esc(fechaLarga(x.dia)) + '</span><i>＋</i></a>').join('') + '</div>' +
+    '<p><b>iPhone u ordenador:</b> descarga el archivo, ábrelo y entran todas de una vez.</p><div class="ojo">Es una copia de hoy. Si aquí cambia algo, en tu calendario no se cambia solo.</div>', async () => {
+    const t = x => String(x).replace(/([\\;,])/g, '\\$1').replace(/\n/g, '\\n'), ahora = new Date().toISOString().replace(/[-:]|\.\d+/g, '');
+    const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Academia Logaritmo//ES', 'CALSCALE:GREGORIAN'].concat(...l.map((x, i) => ['BEGIN:VEVENT', 'UID:' + x.dia + '-' + i + '-' + ahora + '@academialogaritmo.com', 'DTSTAMP:' + ahora, 'DTSTART;VALUE=DATE:' + diaIcs(x.dia, 0), 'DTEND;VALUE=DATE:' + diaIcs(x.dia, 1), 'SUMMARY:' + t(x.t), 'DESCRIPTION:' + t(x.q), 'TRANSP:TRANSPARENT', 'END:VEVENT']), 'END:VCALENDAR').join('\r\n') + '\r\n';
+    const u = URL.createObjectURL(new Blob([ics], {type: 'text/calendar;charset=utf-8'})), a = document.createElement('a'); a.href = u; a.download = 'tareas.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); toast('✔ Archivo descargado');
+  }, 'Descargar archivo');
+}
+/** Un texto para pegar en cualquier IA. Sin el nombre ni ningún dato que lo identifique. */
+function textoIA(){
+  const p = (datos.progreso || []).filter(x => x.bien + x.mal), deb = porFecha(datos.deberes).filter(d => !d.para || diasA(d.para) >= 0), ex = examenes().filter(e => e.nota == null && e.fecha && diasA(e.fecha) >= 0), dia = f => ' (para el ' + fechaLarga(f).toLowerCase() + ')';
+  const bloque = (t, l) => l.length ? '\n\n' + t + '\n' + l.map(x => '- ' + x).join('\n') : '';
+  return 'Quiero ayudar en casa a un estudiante de ' + datos.curso + ' que además va a una academia de apoyo.' +
+    bloque('Lo que tiene que hacer en casa:', deb.map(d => (d.asig ? d.asig + ': ' : '') + tituloCorto(d.que) + (d.para ? dia(d.para) : ''))) +
+    bloque('Lo que está reforzando:', p.filter(x => x.trabajar).map(x => x.tema + ': ' + x.trabajar)) +
+    bloque('Lo que ya lleva mejor:', p.filter(x => !x.trabajar).map(x => x.tema)) +
+    bloque('Próximos exámenes:', ex.map(e => e.asig + (e.tema ? ', ' + e.tema : '') + dia(e.fecha))) +
+    '\n\nAyúdame así:\n- Explícame cada tema con palabras sencillas, para que yo pueda acompañarle aunque no me acuerde de estas asignaturas.\n- No le des los ejercicios resueltos. Dame pistas y preguntas para que llegue solo.\n- Si te pido ejercicios parecidos, que sean de su nivel, de uno en uno y con la solución aparte.';
+}
+function copiaIA(){
+  abrir('<h2>Copiar para una IA</h2><p>Pégalo en ChatGPT, Claude o la que uséis. No lleva el nombre.</p><textarea id="iaT" rows="11" aria-label="Texto para la IA">' + esc(textoIA()) + '</textarea><div class="ojo">Una IA se puede equivocar. Si algo no cuadra con lo de clase, vale lo de clase.</div>', async () => {
+    const x = $('#iaT'); let ok = false;
+    try { await navigator.clipboard.writeText(x.value); ok = true; } catch(e){ x.focus(); x.select(); try { ok = document.execCommand('copy'); } catch(e2){} }
+    if (!ok) return 'No se ha podido copiar solo. Mantén pulsado el texto y cópialo.';
+    toast('✔ Copiado');
+  }, 'Copiar');
 }
 function preguntaAsignatura(){
   if (real && version < 13) return void window.open($('#dudas').href.split('?')[0] + '?text=' + encodeURIComponent('Hola, soy de la familia de ' + datos.nombre + '. Quería preguntar por otra asignatura: '), '_blank', 'noopener');
@@ -1454,6 +1497,8 @@ $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entr
 $('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = $('#fmMasEx').onclick = apuntarExamen;
 $('#fmOtra').onclick = preguntaAsignatura;
+$('#fmCalen').onclick = pasaCalendario;
+$('#fmIA').onclick = copiaIA;
 $('#fmMasNota').onclick = apuntaBoletin;
 $('#fmAtras').onclick = () => { const st = history.state; if (st && st.fm) history.back(); else pantallaDe(null); };
 $('#zFamilia').addEventListener('click', ev => { const b = ev.target.closest('[data-ir],[data-asig]'); if (b) irFamilia(b.dataset.ir || 'asig', b.dataset.asig); });
