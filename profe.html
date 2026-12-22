@@ -91,6 +91,10 @@
   .pista b.duda{background:#0F3A4D;border:2px solid #E9A93A} .pista b.fue{background:none;border:2px solid rgba(255,255,255,.3)}
   .lu{display:grid;grid-template-columns:56px 1fr;gap:12px;padding:9px 0;border-top:1px solid rgba(255,255,255,.14);font-size:16px;line-height:1.35}
   .lu time{font-weight:700;opacity:.75;font-variant-numeric:tabular-nums}
+  .av .nombres{display:flex;flex-wrap:wrap;gap:8px}
+  .av .nombres button{background:#e4ebee;color:#12303d;padding:11px 16px;font-size:16px;border-radius:99px}
+  .av .nombres button.no{background:#B3261E;color:#fff;text-decoration:line-through}
+  .av input{font:inherit;font-size:16px;flex:1 1 200px;min-width:0;padding:10px 12px;border-radius:12px;border:2px solid #9fb2bb;background:#fff;color:#12303d}
   @media (max-width:640px){
     .fr{grid-template-columns:1fr}
     .fr.horas>:first-child{display:none}
@@ -453,7 +457,7 @@ function tarjeta(a, i, grupo){
   const est = a.estado === 'dentro' ? '🟢 Desde las ' + esc(a.entrada) + ' · lleva <b>' + lleva(a.entrada) + '</b>' +
                                       (a.prevista ? ' · se queda hasta las ' + esc(a.prevista) + quedan(a.prevista) : '')
             : a.estado === 'fuera'  ? '✔ Vino de ' + esc(a.entrada) + ' a ' + esc(a.salida) + ' (' + lleva(a.entrada, a.salida) + ')'
-            : '⚪ Aún no ha llegado' + (a.espera ? ' · le esperamos a las ' + esc(a.espera) + (a.prevista ? ' hasta las ' + esc(a.prevista) : '') : '');
+            : a.noViene ? '✖ Hoy no ha venido' : '⚪ Aún no ha llegado' + (a.espera ? ' · le esperamos a las ' + esc(a.espera) + (a.prevista ? ' hasta las ' + esc(a.prevista) : '') : '');
   const exs = (a.examenes || []).map(e => '📅 ' + esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' · <b>' + diasA(e.fecha) + '</b>').join('<br>');
   return '<div class="al ' + a.estado + '" data-g="' + grupo + '" data-i="' + i + '">' +
     '<div class="fila"><b>' + esc(a.nombre) + '</b>' + (a.estado === 'fuera' ? (a.mesa ? '<span class="mesa">' + esc(mesaTxt(a.mesa)) + '</span>' : '')
@@ -516,26 +520,74 @@ function avisos(){
   });
   // quien se va en 10 minutos: despedirle y foto de lo último que ha hecho
   mios().forEach((a, i) => {
-    if (a.estado !== 'dentro' || !a.prevista || q['adios' + a.id]) return;
+    if (a.estado !== 'dentro' || !a.prevista || q['adios' + a.id] || encargosDe(a).some(e => e.cuando === 'salida')) return;
     const m = minutos(a.prevista) - ahora;
     if (m > 0 && m <= SE_VA) out.unshift({k: 'adios' + a.id, tipo: '', i: i, q: '👋 ' + esc(corto(a)) + ' se va a las ' + esc(a.prevista) +
       '.<small>Despídele, foto del último ejercicio y que fiche la salida.</small>', bs: [['📷 Foto y seguimiento', 'ficha']]});
   });
+  // los encargos de Javier (pestaña «Encargos»): el texto y lo que se pide salen de la hoja
+  mios().forEach((a, i) => encargosDe(a).filter(e => tocaEncargo(e, a)).forEach(e => out.unshift({k: 'enc' + e.fila, tipo: '', i: i, enc: e,
+    q: '📌 ' + esc(corto(a)) + '<small style="font-size:17px;opacity:1">' + esc(e.que) + '</small>',
+    bs: e.tipo === 'foto' ? [['📷 Hacer la foto', 'ficha']] : e.tipo === 'texto' ? [['Guardar', 'encargo']] : [['Hecho', 'encargo']]})));
   // los que tenían que estar ya y no han fichado: una sola línea para todos
   const sin = datos.alumnos.filter(a => sinFichar(a) && !q['nofi' + a.id]);
-  if (sin.length) out.unshift({k: 'nofi', tipo: 'pregunta', i: -1, ids: sin.map(a => a.id),
+  if (sin.length && puede('asistencia')){
+    const faltan = sin.filter(a => noVienen[a.id]).length;
+    out.unshift({k: 'nofi', tipo: 'pregunta', i: -1, nombres: sin,
+      q: '✋ ' + (sin.length > 1 ? 'Estos ' + sin.length + ' no han fichado' : corto(sin[0]).replace(/[<>&]/g, '') + ' no ha fichado') +
+         '<small>' + (sin.length > 1 ? 'Toca los que NO han venido. Los demás quedan fichados a su hora.' : 'Tenía que llegar a las ' + esc(sin[0].espera) + '. ¿Está en el aula?') + '</small>',
+      bs: sin.length > 1 ? [[!faltan ? 'Están todos' : faltan === sin.length ? 'No ha venido ninguno' : 'Los demás están', 'asistencia']] : [['Sí, está', 'asistencia'], ['No ha venido', 'novino']]});
+  } else if (sin.length) out.unshift({k: 'nofi', tipo: 'pregunta', i: -1, ids: sin.map(a => a.id),
     q: '✋ ' + (sin.length > 1 ? 'Estos ' + sin.length + ' no han fichado: ' : 'No ha fichado: ') + sin.map(a => esc(corto(a)) + ' (' + esc(a.espera) + ')').join(', ') +
        '.<small>Si ' + (sin.length > 1 ? 'están' : 'está') + ' en el aula, que pase' + (sin.length > 1 ? 'n' : '') + ' por la tablet.</small>', bs: [['Visto', 'nofi']]});
   // primero las preguntas de salida
   return out.sort((x, y) => (y.tipo === 'pregunta') - (x.tipo === 'pregunta'));
 }
+/* ───────── encargos y asistencia (22 dic 2026) ─────────
+   Javier: «que lo que se le pide al profe dependa de lo que la página lea, no del código». */
+const noVienen = {};     // a quién ha tocado el profe como «no ha venido», antes de confirmar
+function encargosDe(a){ return (datos.encargos || []).filter(e => e.id === a.id); }
+function tocaEncargo(e, a){
+  if (a.estado === 'falta') return false;
+  if (e.cuando !== 'salida' || a.estado === 'fuera' || !a.prevista) return true;      // si se fue sin hacerlo, se queda arriba
+  return ahoraMin() >= minutos(a.prevista) - SE_VA;
+}
+async function hacerEncargo(e, a, texto){
+  const r = await api({accion:'encargoHecho', fila: e.fila, id: a.id, que: e.que, texto: texto || ''});
+  if (!r.ok){ if (r.clave) salir(); else toast(r.error || 'No se ha guardado.', true); return false; }
+  datos.encargos = datos.encargos.filter(x => x.fila !== e.fila); return true;
+}
+/** Confirma quién está y quién no. Va a la hoja: fichaje de hoy o «Excepciones». */
+async function pasarLista(presentes, faltan){
+  const r = await api({accion:'asistencia', presentes: presentes.map(a => a.id), faltan: faltan.map(a => a.id)}, 60);
+  if (!r.ok){ if (r.clave) salir(); else toast(r.error || 'No se ha guardado.', true); return false; }
+  const no = r.no || [];
+  toast(no.length ? 'Guardado, menos ' + no.length + '. Pulsa «Actualizar».' : '✔ Guardado', !!no.length);
+  faltan.forEach(a => { if (no.indexOf(a.id) < 0) a.noViene = true; });
+  presentes.forEach(a => { if (no.indexOf(a.id) < 0){ a.noViene = false; a.estado = 'dentro'; a.entrada = a.espera && minutos(a.espera) <= ahoraMin() ? a.espera : hmDe(ahoraMin()); } });
+  Object.keys(noVienen).forEach(k => delete noVienen[k]);
+  return true;
+}
+/* Sin lista ni sugerencias: Javier no quiere que nadie vea quién viene o suele venir. */
+function alguienMas(){
+  preguntar('<b>Ha venido alguien más</b><br><input id="otroNom" class="libre" type="text" autocomplete="off" placeholder="Nombre y apellido" style="color:#12303d;background:#fff;margin:8px 0">',
+    [['Avisar a Javier', async () => {
+       const n = $('#otroNom').value.trim(); if (!n) return alguienMas();
+       try { const r = await api({accion:'otro', nombre: n}); if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha enviado.', true); return; }
+             toast('✔ Apuntado: ' + n + '. Javier lo ficha.'); }
+       catch(e){ toast('Sin conexión: no se ha enviado.', true); }
+     }, true], ['Cancelar', null]]);
+  $('#otroNom').focus();
+}
+
 /* ───────── la tarde en barras (22 dic 2026) ─────────
    Javier: «como el tablero, en barritas horizontales, pero solo con sus alumnos». Cada profe ve los
    suyos; quien «ve todo», también los demás que están dentro. Al tocar una fila se abre su ficha. */
 const SE_VA = 10, SIN_FICHAR = 5;
 /* De quién le salen avisos: los suyos; a quien «ve todo», también los que están dentro sin reparto. */
 function mios(){ return datos.todos ? datos.alumnos.concat(datos.otros) : datos.alumnos; }
-function sinFichar(a){ return a.estado === 'falta' && !!a.espera && ahoraMin() >= minutos(a.espera) + SIN_FICHAR; }
+function puede(x){ return !!(datos.puede && datos.puede[x]); }   // lo que sabe hacer el Codigo.gs publicado
+function sinFichar(a){ return a.estado === 'falta' && !a.noViene && !!a.espera && ahoraMin() >= minutos(a.espera) + SIN_FICHAR; }
 function htmlFranja(){
   const ahora = ahoraMin();
   const l = datos.alumnos.map((a, i) => [a, 'a', i]).concat(datos.todos ? datos.otros.map((a, i) => [a, 'o', i]) : [])
@@ -551,6 +603,7 @@ function htmlFranja(){
         else if (ahora >= fin - SE_VA){ c = 'sale'; tx = 'Se va a las ' + a.prevista; am = 'am'; }
         else { c = 'esta'; tx = 'Sale a las ' + a.prevista; }
       }
+      else if (a.noViene){ c = 'fue'; tx = 'No ha venido'; }
       else if (sinFichar(a)){ c = 'duda'; tx = 'No ha fichado'; am = 'am'; }
       else { c = 'espera'; tx = 'Llega a las ' + a.espera; }
       return {a: a, g: x[1], i: x[2], ini: ini, fin: Math.max(fin, ini + 10), c: c, tx: tx, am: am};
@@ -571,12 +624,16 @@ function htmlFranja(){
 function htmlDespues(){
   const ahora = ahoraMin(), l = [];
   mios().forEach(a => {
-    if (a.estado === 'falta' && a.espera && !sinFichar(a))
+    if (a.estado === 'falta' && a.espera && !a.noViene && !sinFichar(a))
       l.push([minutos(a.espera), a, 'Llega.' + (a.dice ? ' Viene a ver ' + a.dice + '.' : '') + ((a.examenes || []).length ? '' : ' Pregúntale qué exámenes tiene.')]);
+    encargosDe(a).filter(e => !tocaEncargo(e, a) && !a.noViene && !sinFichar(a)).forEach(e => {
+      const h = e.cuando === 'salida' ? (a.prevista ? minutos(a.prevista) - SE_VA : 0) : (a.espera ? minutos(a.espera) : 0);
+      if (h) l.push([h, a, e.que]);
+    });
     if (a.estado !== 'dentro') return;
     const foto = minutos(a.entrada) + 30;
     if (!a.hechos && foto > ahora && (!a.prevista || foto < minutos(a.prevista) - SE_VA)) l.push([foto, a, 'Foto del cuaderno.']);
-    if (a.prevista && minutos(a.prevista) - SE_VA > ahora) l.push([minutos(a.prevista) - SE_VA, a, 'Se va a las ' + a.prevista + ': despídele y foto del último ejercicio.']);
+    if (a.prevista && minutos(a.prevista) - SE_VA > ahora && !encargosDe(a).some(e => e.cuando === 'salida')) l.push([minutos(a.prevista) - SE_VA, a, 'Se va a las ' + a.prevista + ': despídele y foto del último ejercicio.']);
   });
   if (!l.length) return '';
   return '<div class="caja"><h2>Para hacer después</h2>' + l.sort((x, y) => x[0] - y[0]).map(x =>
@@ -588,9 +645,11 @@ function htmlAvisos(){
     q: '🚨 ' + esc(u.profe) + (u.alumno ? ' · ' + esc(u.alumno) : '') + ' (' + esc(u.hora) + ')<small>' + esc(u.que) + '</small>', bs: [['Visto', 'visto']]}));
   if (!l.length) return mios().length ? '<div class="caja ya"><h2>Para hacer ahora</h2>Nada pendiente ahora mismo.</div>' : '';
   return '<div class="caja ya"><h2>Para hacer ahora</h2><div class="avs">' + l.map(v =>
-    '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div><div class="bs">' +
-    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
-    (v.k === 'nofi' ? '' : '<button class="x" data-a="x" aria-label="Quitar">✕</button>') + '</div></div>').join('') + '</div></div>';
+    '<div class="av ' + v.tipo + '" data-k="' + esc(v.k) + '" data-i="' + v.i + '" data-fila="' + (v.fila || '') + '"><div class="q">' + v.q + '</div>' +
+    (v.nombres && v.nombres.length > 1 ? '<div class="nombres">' + v.nombres.map(a => '<button data-no="' + esc(a.id) + '" aria-pressed="' + !!noVienen[a.id] + '" class="' + (noVienen[a.id] ? 'no' : '') + '">' + esc(corto(a)) + '</button>').join('') + '</div>' : '') +
+    '<div class="bs">' + (v.enc && v.enc.tipo === 'texto' ? '<input type="text" data-enc="' + v.enc.fila + '" autocomplete="off" placeholder="Qué te ha dicho" aria-label="' + esc(v.enc.que) + '">' : '') +
+    (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue|^asistencia|^encargo/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
+    (v.k === 'nofi' || v.enc ? '' : '<button class="x" data-a="x" aria-label="Quitar">✕</button>') + '</div></div>').join('') + '</div></div>';
 }
 /* El profe apunta un examen del alumno (asignatura + día). Va a la pestaña «Exámenes», como los de la tablet. */
 function apuntarExamen(a, k){
@@ -614,6 +673,20 @@ function apuntarExamen(a, k){
 }
 async function responderAviso(el, accion){
   const a = mios()[+el.dataset.i], k = el.dataset.k;
+  if (accion === 'asistencia' || accion === 'novino'){
+    const sin = datos.alumnos.filter(sinFichar), no = x => accion === 'novino' || !!noVienen[x.id];
+    el.style.opacity = .5;
+    try { await pasarLista(sin.filter(x => !no(x)), sin.filter(no)); } catch(e){ toast('Sin conexión: no se ha guardado.', true); }
+    pintarHoy(); return;
+  }
+  if (accion === 'encargo'){
+    const e = (datos.encargos || []).find(x => 'enc' + x.fila === k), inp = el.querySelector('input[data-enc]');
+    if (!e) return pintarHoy();
+    if (inp && !inp.value.trim()){ inp.focus(); return; }
+    el.style.opacity = .5;
+    try { if (await hacerEncargo(e, a, inp ? inp.value.trim() : '')){ if (inp) inp.value = ''; toast('✔ Hecho'); } } catch(err){ toast('Sin conexión: no se ha guardado.', true); }
+    pintarHoy(); return;
+  }
   if (accion === 'visto'){
     datos.urgentes = (datos.urgentes || []).filter(u => String(u.fila) !== el.dataset.fila); pintarHoy();
     api({accion:'urgenteVisto', fila: el.dataset.fila}).catch(() => {}); return;
@@ -637,14 +710,21 @@ async function responderAviso(el, accion){
 }
 
 function pintarHoy(){
+  // lo que se esté escribiendo no se pierde cuando la lista se repinta sola
+  const escrito = {}, foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.enc : '';
+  $('#lista').querySelectorAll('input[data-enc]').forEach(x => escrito[x.dataset.enc] = x.value);
   $('#hola').innerHTML = 'Hola, ' + esc(datos.profe) + '<small>' + esc(fechaBonita(datos.fecha)) + ' · ' + esc(datos.hora) + '</small>';
-  let h = htmlFranja() + htmlAvisos() + htmlDespues() + '<div class="tanda">' + (datos.todos ? 'Repartidos hoy' : 'Tus alumnos de hoy') + '</div>';
+  let h = htmlFranja() + (puede('otro') ? '<button class="sec" id="alguienMas" style="margin-bottom:16px;font-size:17px;padding:13px 18px">＋ Ha venido alguien más</button>' : '') + htmlAvisos() + htmlDespues() + '<div class="tanda">' + (datos.todos ? 'Todos los de hoy' : 'Tus alumnos de hoy') + '</div>';
   h += datos.alumnos.length ? '<div class="als">' + datos.alumnos.map((a, i) => tarjeta(a, i, 'a')).join('') + '</div>'
-                            : '<div class="vacio">Hoy no tienes alumnos asignados en el reparto.</div>';
+                            : '<div class="vacio">' + (datos.todos ? 'No hay nadie apuntado para hoy.' : 'Hoy no tienes alumnos asignados.') + '</div>';
   if (datos.otros.length)
     h += '<div class="tanda">Otros que están dentro</div><div class="als">' + datos.otros.map((a, i) => tarjeta(a, i, 'o')).join('') + '</div>';
   $('#lista').innerHTML = h;
   relojes();
+  if ($('#alguienMas')) $('#alguienMas').onclick = alguienMas;
+  $('#lista').querySelectorAll('input[data-enc]').forEach(x => { if (escrito[x.dataset.enc]) x.value = escrito[x.dataset.enc]; if (foco === x.dataset.enc) x.focus();
+    x.onkeydown = e => { if (e.key === 'Enter') responderAviso(x.closest('.av'), 'encargo'); }; });
+  $('#lista').querySelectorAll('button[data-no]').forEach(b => b.onclick = () => { noVienen[b.dataset.no] = !noVienen[b.dataset.no]; pintarHoy(); });
   $('#lista').querySelectorAll('.fr[data-g]').forEach(el => el.onclick = () => abrirFicha((el.dataset.g === 'a' ? datos.alumnos : datos.otros)[+el.dataset.i]));
   $('#lista').querySelectorAll('.av button[data-a]').forEach(b => b.onclick = () => responderAviso(b.closest('.av'), b.dataset.a));
   $('#lista').querySelectorAll('.al').forEach(el => el.onclick = e => {
@@ -814,6 +894,13 @@ function pintarContexto(a){
     '<div>📅 ' + (exs || 'Sin exámenes apuntados. Pregúntale.') + '</div>' +
     '<button class="sec" id="fExamen" style="margin-top:10px;padding:10px 16px;font-size:16px">＋ Apuntar un examen</button></div>' + (a.nota ? '<div class="javier" style="margin-bottom:14px">Javier: ' + esc(a.nota) + '</div>' : '');
   $('#fExamen').onclick = () => apuntarExamen(a);
+  const lista = encargosDe(a);
+  if (lista.length) $('#fContexto').insertAdjacentHTML('beforeend', '<div class="bloque" style="font-size:17px;line-height:1.45"><h2>📌 Encargos</h2>' + lista.map(e => '<div>· ' + esc(e.que) + '</div>').join('') + '</div>');
+  if (a.estado === 'falta' && puede('asistencia')){
+    $('#fContexto').insertAdjacentHTML('afterbegin', '<div class="bloque" style="font-size:17px">' + (a.noViene ? 'Está puesto que hoy no ha venido. ' : 'Aún no ha fichado. ') +
+      '<button class="ok" id="fEsta" style="padding:10px 16px;font-size:16px;margin-left:6px">Sí, está aquí</button></div>');
+    $('#fEsta').onclick = async () => { try { if (await pasarLista([a], [])) pintarContexto(a); } catch(e){ toast('Sin conexión: no se ha guardado.', true); } };
+  }
 }
 function pintarAsig(){
   $('#fAsig').innerHTML = ASIGNATURAS.map(a => '<button data-a="' + a + '"' + (ficha.asig[a] ? ' class="on"' : '') + '>' + a + '</button>').join('');
@@ -876,6 +963,7 @@ async function guardar(){
     if (!r.ok){ if (r.clave) return salir(); toast(r.error || 'No se ha guardado.', true); return; }
     toast('✔ Guardado: ' + actual.nombre);
     actual.hechos = (actual.hechos || 0) + 1;
+    if (p.fotos.length) for (const e of encargosDe(actual).filter(e => e.tipo === 'foto' && tocaEncargo(e, actual))) await hacerEncargo(e, actual, '').catch(() => {});
     if (p.fotos.length && actual.prevista && minutos(actual.prevista) - ahoraMin() <= SE_VA){ const q = quitados(); q.k['adios' + actual.id] = 1; guardaLocal('avisosQuitados', JSON.stringify(q)); }
     ficha = null; pintarHoy(); ver('pHoy');
     cargarHoy(true);
