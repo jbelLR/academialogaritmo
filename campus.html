@@ -359,7 +359,7 @@
       <div id="calInfo" role="status"></div>
       <div id="calAcc"></div>
       <div id="calVar"></div>
-      <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
+      <p class="calNota">La asistencia sale al día siguiente, con las horas que cuentan. Si algo no te cuadra, <b>escríbenos</b> y lo miramos.</p>
     </div>
     <div id="lRes"></div>
     <div class="tanda"><span id="tHor">Tu horario</span></div>
@@ -454,13 +454,13 @@ function tramos(s){
   return [[660, 780], [960, 1230]];
 }
 function hhmm(m){ return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
-const REVISION = 7;   // días que la asistencia está «en revisión» antes de darse por buena
 function ejemplo(){
-  const clases = [];
+  const clases = [], faltas = [];
   for (let i = 1; i <= 100; i++){             // sus días: lunes y miércoles (algún miércoles no vino)
     const d = mas(-i), w = d.getDay();
     if (festivo(iso(d))) continue;
     if (w === 1) clases.push({fecha: iso(d), entra: '17:30', sale: '19:00', min: 90});
+    if (w === 3 && !(i % 5)) faltas.push(iso(d));
     if (w === 3 && i % 5) clases.push({fecha: iso(d), entra: '17:35', sale: '19:30', min: 115});
   }
   const suyos = (n, paso) => { const l = []; for (let i = paso > 0 ? 0 : 1; l.length < n; i++){ const s = iso(mas(i * paso)), w = deIso(s).getDay(); if ((w === 1 || w === 3) && !festivo(s)) l.push(s); } return l; };
@@ -506,7 +506,7 @@ function ejemplo(){
               {a: 'Física', nota: '4,5', cuad: '', vamos: 'Energía potencial', cuesta: ''},
               {a: 'Química', nota: '7', cuad: '', vamos: 'Enlace covalente', cuesta: ''}]},
     visto: {'o-': {0: 1}, 'o-mat-c6': {1: 1}, 'o-mat-lim': {2: 1}, 'o-fis-gra': {1: 1}, 'o-qui-atm': {1: 1}, 'o-qui-enl': {2: 1}},
-    clases: clases
+    clases: clases, faltas: faltas
   };
 }
 /* Lo que se apunta en la prueba: se queda en este navegador (y si no deja guardar, en memoria). */
@@ -884,16 +884,19 @@ function leToca(s){
   if (p.length) return p.find(x => x.dia === w) || null;
   return datos.horario.indexOf(w) >= 0 ? {ini: '', fin: ''} : null;
 }
+/** Lo que cuenta de una clase: 1 h como mínimo y luego medias horas. */
+function cuentan(min){ return min ? Math.max(60, Math.floor((min + 5) / 30) * 30) : 0; }
 /** «, de 12:00 a 13:00», si se sabe la hora. */
 function deA(x){ return x && x.ini ? (x.fin ? ', de ' + x.ini + ' a ' + x.fin : ', a las ' + x.ini) : ''; }
 function durada(x){ return x && x.ini && x.fin ? minutos(x.fin) - minutos(x.ini) : 0; }
 function corto(min){ return Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + min % 60 : ''); }
 /** Qué es cada día para el alumno:
-    fe = festivo o academia cerrada · pr = clase prevista (hoy o más adelante) · rv = en revisión (últimos 7 días)
+    fe = festivo o academia cerrada · pr = clase prevista (hoy o más adelante) · rv = le tocaba y no consta nada, por confirmar
     re = clase que ha pedido, SIN confirmar · cf = pedida y confirmada · nv = avisó de que no venía
-    cl = vino, ya confirmado · fa = tenía clase y no vino · '' = sin clase. */
+    cl = vino · fa = consta que faltó · '' = sin clase. */
 function tipoDia(s, porDia){
-  if (festivo(s)) return 'fe';
+  if (festivo(s) && !porDia[s]) return 'fe';
+  if ((datos.faltas || []).indexOf(s) >= 0 && !porDia[s]) return 'fa';
   const n = diasA(s), suya = n >= 0 && mio.reservas[s];
   const va = n >= 0 ? !!leToca(s) || (!suya && (datos.programa || []).some(x => x.fecha === s && !x.visto)) : datos.horario.indexOf(deIso(s).getDay()) >= 0;   // le toca, o la academia ha puesto qué se ve ese día
   if ((va || (suya && suya.si)) && mio.novoy[s]) return 'nv';      // avisó de que no venía
@@ -901,8 +904,7 @@ function tipoDia(s, porDia){
   if (!va && !porDia[s]) return '';
   if (!porDia[s] && datos.desde && s < datos.desde) return '';   // aún no tenía ese horario: no es una falta
   if (n >= 0) return va ? 'pr' : '';
-  if (n >= -REVISION) return 'rv';
-  return porDia[s] ? 'cl' : 'fa';
+  return porDia[s] ? 'cl' : 'rv';                                     // tocaba y no hay nada apuntado: por confirmar
 }
 function pintaCal(){
   const porDia = {}; datos.clases.forEach(c => porDia[c.fecha] = c);
@@ -910,9 +912,9 @@ function pintaCal(){
   const ult = new Date(calY, calM + 1, 0).getDate(), hueco = (new Date(calY, calM, 1).getDay() + 6) % 7, hoyI = iso(hoy());
   const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
   $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
-  const LEY = {cl:'Viniste', rv:'En revisión', pr:'Prevista', cf:'Confirmada', re:'Pedida, sin confirmar', fa:'No viniste', nv:'Avisaste: no vienes', fe:'Cerrado'};
+  const LEY = {cl:'Viniste', rv:'Por confirmar', pr:'Prevista', cf:'Confirmada', re:'Pedida, sin confirmar', fa:'No viniste', nv:'Avisaste: no vienes', fe:'Cerrado'};
   if (familia) Object.assign(LEY, {cl: 'Vino', fa: 'No vino', nv: 'Avisó: no viene'});
-  const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase pedida, sin confirmar', cf:'clase confirmada', nv:'avisaste de que no vienes'};
+  const DICE = {cl:'viniste a clase', rv:'asistencia por confirmar', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase pedida, sin confirmar', cf:'clase confirmada', nv:'avisaste de que no vienes'};
   let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + (hueco ? '<i style="grid-column:span ' + hueco + '"></i>' : '');
   const cuenta = {cl:0, rv:0, pr:0, fa:0, re:0, cf:0, nv:0, fe:0}; let min = 0, hayEx = false;
   for (let d = 1; d <= ult; d++){
@@ -921,10 +923,10 @@ function pintaCal(){
     if (e) hayEx = true;
     const pet = mio.reservas[s], x = t === 'pr' ? leToca(s) : null, du = durada(x);
     const dos = (a, b) => '<span>' + a + '</span>' + (b ? '<em>' + b + '</em>' : '');
-    const dentro = t === 'cl' ? dos(porDia[s].entra, porDia[s].min ? corto(porDia[s].min) : '') : t === 'pr' ? (x && x.ini ? dos(x.ini, du ? corto(du) : '') : '<small>prevista</small>')
-      : t === 'cf' || t === 're' ? dos(pet.hora, corto(pet.min)) : t === 'rv' ? '<small>revisión</small>' : t === 'fa' ? '<small>falta</small>' : t === 'nv' ? '<small>avisado</small>'
+    const dentro = t === 'cl' ? dos(porDia[s].entra || 'vino', cuentan(porDia[s].min) ? corto(cuentan(porDia[s].min)) : '') : t === 'pr' ? (x && x.ini ? dos(x.ini, du ? corto(du) : '') : '<small>prevista</small>')
+      : t === 'cf' || t === 're' ? dos(pet.hora, corto(pet.min)) : t === 'rv' ? '<small>pendiente</small>' : t === 'fa' ? '<small>falta</small>' : t === 'nv' ? '<small>avisado</small>'
       : t === 'fe' ? '<small>' + (/cerrada/.test(festivo(s)) ? 'cerrado' : 'festivo') + '</small>' : '';
-    if (t === 'cl') min += porDia[s].min;
+    if (t === 'cl') min += cuentan(porDia[s].min);
     h += '<button data-dia="' + s + '" class="' + t + (e ? ' ex' : '') + (s === hoyI ? ' hoy' : '') + (s === calSel ? ' sel' : '') + (varias && varias[s] ? ' pick' : '') + '"' +
       ' aria-label="' + esc(fechaLarga(s) + (t ? ', ' + DICE[t] : '') + (e ? ', examen' : '')) + '"><b>' + d + '</b>' + dentro + '</button>';
   }
@@ -932,7 +934,7 @@ function pintaCal(){
   $('#calLey').innerHTML = Object.keys(LEY).filter(k => cuenta[k]).map(k => '<span><i class="k-' + k + '"></i>' + LEY[k] + '</span>').join('') + (hayEx ? '<span><i class="k-ex"></i>Examen</span>' : '');
   const solo = !cuenta.cl && cuenta.pr;                  // mes que aún no ha empezado
   $('#nClases').textContent = 'Total · ' + (solo ? cuenta.pr + (solo === 1 ? ' clase prevista' : ' clases previstas') : cuenta.cl + (cuenta.cl === 1 ? ' clase' : ' clases')); $('#nHoras').textContent = solo ? '' : horas(min);
-  $('#calMas').textContent = [[cuenta.rv, 'en revisión'], [solo ? 0 : cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.cf, cuenta.cf === 1 ? 'confirmada' : 'confirmadas'], [cuenta.re, 'sin confirmar'],
+  $('#calMas').textContent = [[cuenta.rv, 'por confirmar'], [solo ? 0 : cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.cf, cuenta.cf === 1 ? 'confirmada' : 'confirmadas'], [cuenta.re, 'sin confirmar'],
       [cuenta.nv, cuenta.nv === 1 ? 'aviso de que no vienes' : 'avisos de que no vienes'], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
     .filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha).filter(Boolean), [hoyI, iso(mas(45))]).sort();
@@ -943,10 +945,10 @@ function pintaCal(){
   if (calSel){
     const c = porDia[calSel], e = exDia[calSel] || [], t = tipoDia(calSel, porDia);
     const que = t === 'fe' ? festivo(calSel)
-      : t === 'cl' ? 'en la academia de ' + c.entra + ' a ' + c.sale + ' (' + horas(c.min) + ')'
-      : t === 'rv' ? 'en revisión; se confirma el ' + fechaLarga(iso(new Date(deIso(calSel).getTime() + (REVISION + 1) * 86400000))).toLowerCase()
+      : t === 'cl' ? (familia ? 'vino a clase' : 'viniste a clase') + (c.entra ? ' a las ' + c.entra : '') + (cuentan(c.min) ? ' · ' + corto(cuentan(c.min)) : '')
+      : t === 'rv' ? 'aún no está apuntada. Lo estamos mirando'
       : t === 'pr' ? (calSel === hoyI ? (familia ? 'hoy tiene clase' : 'hoy tienes clase') : 'clase prevista') + deA(leToca(calSel)) + (mio.vengo[calSel] ? '. Has confirmado que vienes' : '')
-      : t === 'fa' ? (familia ? 'tenía clase y no consta que viniera' : 'tenías clase y no consta que vinieras')
+      : t === 'fa' ? (familia ? 'no vino' : 'no viniste')
       : t === 're' || t === 'cf' ? 'clase a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '). ' + enQueEsta(mio.reservas[calSel])
       : t === 'nv' ? (familia ? 'ha avisado de que no viene' : 'has avisado de que no vienes') : '';
     const n = diasA(calSel), libre = t === '' && n >= 1 && n <= MAX_DIAS && tramos(calSel).length > 0;
@@ -1261,12 +1263,12 @@ async function entrarClave(c){
   real = true; familia = !!r.familia; guardaClave(c); sesion(false); $('#clave').value = '';
   cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio();
   if (familia){
-    datos = Object.assign({}, r.alumno, {clases: r.clases, examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
+    datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
     version = r.version; fichaEnHoja = false; ponPeticiones(r.delAlumno); peticiones = r.peticiones; mio.entregas = r.entregas || []; return empezar();
   }
   const asigs = r.examenes.concat(r.programa).map(x => x.asig).filter((a, i, l) => a && l.indexOf(a) === i);
   datos = Object.assign({}, r.alumno, {
-    clases: r.clases, examenes: r.examenes, deberes: r.deberes, programa: r.programa, sueltas: r.sueltas || [], periodos: r.periodos || [], visto: {},
+    clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, deberes: r.deberes, programa: r.programa, sueltas: r.sueltas || [], periodos: r.periodos || [], visto: {},
     material: r.recursos.concat(r.deberes.map(d => d.mat)).map(recurso).filter((k, i, l) => k && l.indexOf(k) === i),
     ficha: {centro: '', objetivo: 'Aprobar todo', extra: [], asigs: asigs.map(a => ({a: a, nota: '', cuad: '', vamos: '', cuesta: ''}))}
   });
