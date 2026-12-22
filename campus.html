@@ -34,6 +34,8 @@
   #pEntrar input{font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:.2em;padding:14px;
     width:min(84vw,340px);border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
   #pEntrar .bs{display:flex;flex-direction:column;gap:10px;width:min(84vw,340px)}
+  #pEntrar .claveQ{font-size:14.5px;opacity:.85;margin-top:-8px;max-width:34ch}
+  #pEntrar .claveW{font-size:15px;max-width:30ch;padding:4px 10px}
   .error{background:#B3261E;border-radius:12px;padding:10px 16px;font-weight:700;display:none;max-width:340px}
 
   /* cabecera */
@@ -47,6 +49,9 @@
     position:sticky;top:8px;z-index:5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
   .zonas button{background:transparent;color:#fff;padding:11px 2px;font-size:14.5px;border-radius:12px;opacity:.75;white-space:nowrap}
   .zonas button[aria-selected="true"]{background:#E9A93A;color:#20160A;opacity:1}
+  .zonas.cuatro{grid-template-columns:.8fr 1.25fr 1.05fr .95fr}
+  .zonas.cuatro button{font-size:clamp(11.5px,3.45vw,14.5px)}
+  @media(min-width:900px){.pant.conPanel{max-width:960px}.conPanel .zonas,.conPanel #fmCal,.conPanel #fmProx,.conPanel #fmNav{max-width:720px;margin-left:auto;margin-right:auto}}
   .zona{display:none}
   .zona.on{display:block}
   .zonaQue{font-size:15px;opacity:.8;margin:16px 2px 4px}
@@ -351,12 +356,13 @@
   <h1 id="tEntrar">Acceso alumnos</h1>
   <p id="qEntrar">Tus exámenes, tus deberes y tus clases en la academia.</p>
   <input id="clave" type="password" autocomplete="off" autocapitalize="off" placeholder="Tu clave" aria-label="Tu clave">
+  <p id="pieEntrar" class="claveQ">Te la da la academia. Tiene al menos 8 letras o números.</p>
   <div class="error" id="errClave" role="alert"></div>
   <div class="bs">
     <button id="entrar">Entrar</button>
     <button class="sec" id="ejemplo">Ver un ejemplo</button>
   </div>
-  <p id="pieEntrar" style="font-size:13px;opacity:.6">Entra con la clave que te ha dado la academia.</p>
+  <a class="aWeb claveW" id="olvido" href="https://wa.me/34684790506" target="_blank" rel="noopener">¿No la tienes o la has olvidado? Pídela por WhatsApp</a>
   <a class="aWeb" id="otroAcceso" href="campus.html?padres">Acceso padres</a>
   <a class="aWeb" href="index.html">‹ Volver a la web de la academia</a>
 </div>
@@ -373,10 +379,13 @@
 
   <!-- Zonas separadas: estudio, recursos y clases -->
   <div class="zonas" role="tablist" aria-label="Zonas del campus">
+    <button role="tab" data-zona="panel" id="tabPanel" hidden>Panel</button>
     <button role="tab" data-zona="estudio">Próxima clase</button>
     <button role="tab" data-zona="clases">Mis clases</button>
     <button role="tab" data-zona="recursos">Material</button>
   </div>
+
+  <div class="zona" id="zPanel" role="tabpanel"></div>
 
   <div class="zona" id="zEstudio" role="tabpanel">
     <!-- La próxima clase, los deberes y los exámenes -->
@@ -396,18 +405,21 @@
   </div>
 
   <div class="zona" id="zRecursos" role="tabpanel">
-    <p class="zonaQue">Para practicar: simuladores, hojas y un examen de cada tema que hayas dado.</p>
+    <p class="zonaQue" id="matQue"></p>
     <div id="lMat"></div>
+    <div id="matMas">
     <div class="tanda"><span>Exámenes por temas</span></div>
     <div id="lComp"></div>
     <div class="tanda"><span>Los temas que has dado</span><button id="masAsig">＋ Añadir</button></div>
     <div id="fAsigs"></div>
     <p class="zonaQue" id="fGuardado" role="status" style="font-weight:700"></p>
+    </div>
   </div>
 
   <!-- Familia: informa y pide papeles -->
   <div id="zFamilia" hidden>
     <div data-f="casa">
+      <div id="fmPanel"></div>
       <div id="fmAvisos" style="margin-top:14px"></div>
       <div id="fmProx" style="margin-top:10px"></div>
       <div class="tanda"><span id="fmCalT">Asistencia de este mes</span></div>
@@ -508,6 +520,7 @@
 
 <script src="logo-animado.js"></script>
 <script src="animaciones.js"></script>
+<script src="panel-ejemplo.js"></script>
 <script>
 /* ───────── utilidades ───────── */
 const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
@@ -591,7 +604,7 @@ function ejemplo(){
     examenes: [
       {id: 'p1', asig: 'Matemáticas', fecha: lectivo(6),  tema: 'Determinantes y sistemas',
        temario: ['Determinantes: Sarrus y adjuntos','Propiedades de los determinantes','Matriz inversa','Rango de una matriz','Discusión de sistemas (Rouché)','Regla de Cramer']},
-      {id: 'p2', asig: 'Física', fecha: lectivo(15), tema: 'Gravitación', material: ['lab','orb','hoja'],
+      {id: 'p2', asig: 'Física', fecha: lectivo(15), tema: 'Gravitación', material: ['orb'],
        temario: ['Leyes de Kepler','Ley de la gravitación universal','Campo gravitatorio y superposición','Energía potencial y potencial','Satélites: velocidad orbital y periodo','Velocidad de escape']},
       {id: 'p3', asig: 'Química', fecha: lectivo(24), tema: 'Recuperación: enlace químico',
        temario: ['Enlace iónico y energía de red','Enlace covalente: Lewis y geometría','Polaridad y fuerzas intermoleculares','Enlace metálico']},
@@ -599,17 +612,17 @@ function ejemplo(){
       {id: 'h2', asig: 'Física',      fecha: iso(mas(-61)), tema: 'Repaso de dinámica y energía', nota: 5.5},
       {id: 'h3', asig: 'Química',     fecha: iso(mas(-54)), tema: 'Estructura atómica', nota: 8},
       {id: 'h4', asig: 'Física',      fecha: iso(mas(-40)), tema: 'Kepler y gravitación universal', nota: 4},
-      {id: 'h5', asig: 'Química',     fecha: iso(mas(-19)), tema: 'Tabla periódica', nota: 6.5},
+      {id: 'h5', asig: 'Química',     fecha: iso(mas(-19)), tema: 'Tabla periódica', nota: 8.5},
       {id: 'h6', asig: 'Matemáticas', fecha: iso(mas(-12)), tema: 'Matrices', nota: 7.5},
       {id: 'h7', asig: 'Física',      fecha: iso(mas(-5)),  tema: 'Campo gravitatorio'}
     ],
     deberes: [
-      {id: 'd1', que: 'Gravitación: hoja 1 (fuerza, campo y satélites)', quien: 'Javier', para: lectivo(2), mat: 'hoja'},
+      {id: 'd1', que: 'Gravitación: hoja 1 (fuerza, campo y satélites)', quien: 'Javier', para: lectivo(2)},
       {id: 'd4', que: 'Simulador de órbitas: consigue una órbita circular a 600 km y apunta su periodo', quien: 'Javier', para: lectivo(2), mat: 'orb'},
       {id: 'd2', que: 'Cuaderno de matrices: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
       {id: 'd3', que: 'Tres determinantes por Sarrus y por adjuntos', quien: 'tu profe', para: lectivo(7)}
     ],
-    material: ['lab','orb','perp','hoja'],
+    material: ['orb'],
     ficha: {centro: 'IES de ejemplo', objetivo: 'Preparar la EvAU', extra: [5],      // extra: días que podría venir de más (5 = viernes)
       asigs: [{a: 'Matemáticas', nota: '6,5', cuad: '', vamos: 'Discusión de sistemas', cuesta: ''},
               {a: 'Física', nota: '4,5', cuad: '', vamos: 'Energía potencial', cuesta: ''},
@@ -729,14 +742,17 @@ function temasDe(a){
   return p.reduce((l, ts, i) => l.concat(ts.map(x => { const y = x.split(':'); return {id: y[0], tit: y[1], hoja: y[2] || '', asig: a, tri: i + 1}; })), []);
 }
 function tema(id){ for (const a in TEMAS[cursoTemas()] || {}){ const x = temasDe(a).find(k => k.id === id); if (x) return x; } return {id: id, tit: '', hoja: ''}; }
-const ZONAS = {estudio: 'zEstudio', recursos: 'zRecursos', clases: 'zClases'};
+const ZONAS = {panel: 'zPanel', estudio: 'zEstudio', recursos: 'zRecursos', clases: 'zClases'};
 function verZona(z){
-  if (!ZONAS[z]) z = 'estudio';
+  if (!ZONAS[z] || (z === 'panel' && real)) z = 'estudio';
   document.querySelectorAll('.zonas button').forEach(b => b.setAttribute('aria-selected', b.dataset.zona === z ? 'true' : 'false'));
   Object.keys(ZONAS).forEach(k => $('#' + ZONAS[k]).classList.toggle('on', k === z));
   try { sessionStorage.setItem('campusZona', z); } catch(e){}
+  $('#pCampus').classList.toggle('conPanel', z === 'panel'); if (z === 'panel') ponPanel($('#zPanel'));
 }
-function zonaGuardada(){ try { return sessionStorage.getItem('campusZona') || 'estudio'; } catch(e){ return 'estudio'; } }
+/** El panel del ejemplo, con datos inventados. */
+function ponPanel(donde){ if (!real && window.PANEL) PANEL.pon(donde, datos.nombre.split(' ')[0], datos.examenes); }
+function zonaGuardada(){ try { return sessionStorage.getItem('campusZona') || (real ? 'estudio' : 'panel'); } catch(e){ return real ? 'estudio' : 'panel'; } }
 function examenes(){
   return datos.examenes.concat(mio.ex).map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
 }
@@ -1524,21 +1540,24 @@ function empezar(){
   fmV = 'casa'; fmA = ''; $('#fmAtras').hidden = true; $('#salir').hidden = false;
   const cal = $('.cal'); familia ? $('#fmCal').append(cal) : $('#lRes').before(cal); $('#fmCalT').textContent = 'Asistencia de este mes';
   if (familia) ['estudio', 'recursos'].forEach(k => $('#' + ZONAS[k]).classList.remove('on'));
-  pintar(); if (!familia) verZona(zonaGuardada()); ver('pCampus');
+  $('#matMas').hidden = !real; $('#matQue').textContent = real ? 'Para practicar: simuladores, hojas y un examen de cada tema que hayas dado.' : 'En el ejemplo hay solo un simulador, para que lo pruebes. Cada alumno tiene el material de lo que está dando.';
+  $('#tabPanel').hidden = real || !window.PANEL; $('.zonas').classList.toggle('cuatro', !$('#tabPanel').hidden); $('#fmPanel').innerHTML = ''; $('#pCampus').classList.remove('conPanel');
+  pintar(); ver('pCampus'); if (!familia) verZona(zonaGuardada()); else if (!real){ $('#pCampus').classList.add('conPanel'); ponPanel($('#fmPanel')); }
 }
 function entrarEjemplo(){
   real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia){ mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.informacion = [{tipo: 'aviso', titulo: 'Navidad.', texto: 'Aquí salen los avisos de la academia.'}, {tipo: 'pago', titulo: 'Transferencia', texto: 'Aquí sale el número de cuenta y el concepto.'}, {tipo: 'pago', titulo: 'Bizum, tarjeta o efectivo', texto: 'Aquí se explica cómo.'}, {tipo: 'academia', titulo: 'Horario', texto: 'Cuándo abre la academia.'}, {tipo: 'asignatura', titulo: 'Técnicas de estudio', texto: 'Aquí se explica en qué consiste y qué días hay.'}, {tipo: 'opción', titulo: 'Avisos por Telegram', texto: 'Un mensaje cuando entra y otro cuando sale de la academia. Aquí sale el precio.'}];
-    datos.nombre = 'Lucía D.'; datos.asignaturas = ['Matemáticas', 'Física']; datos.deberes.forEach(d => { d.asig = /matri|determin/i.test(d.que) ? 'Matemáticas' : 'Física'; }); datos.notas = [{asig: 'Matemáticas', ev: EVALS[0], nota: 4.5}, {asig: 'Física', ev: EVALS[0], nota: 6}, {asig: 'Inglés', ev: EVALS[0], nota: 7}];
+    datos.nombre = 'Lucía D.'; datos.asignaturas = ['Matemáticas', 'Física', 'Química']; datos.deberes.forEach(d => { d.asig = /matri|determin/i.test(d.que) ? 'Matemáticas' : 'Física'; }); datos.notas = [{asig: 'Matemáticas', ev: EVALS[0], nota: 7}, {asig: 'Física', ev: EVALS[0], nota: 5}, {asig: 'Química', ev: EVALS[0], nota: 8}, {asig: 'Inglés', ev: EVALS[0], nota: 7}];
     datos.documentos = [{que: 'Hoja de matrícula', esta: true}, {que: 'Protección de datos', esta: false}];
     datos.importes = [{mes: 'Diciembre de 2026', concepto: '8 horas', importe: '00,00 €', estado: 'ejemplo'}];
-    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices', 'oooooooooo|oooox|ooxox'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos', 'ooooooxn..|x....|.....'], ['Discusión de sistemas', 0, 20, 0, 0, '', '..........|.....|.....']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], mapa: x[6], hasta: iso(mas(-3))})).concat([{asig: 'Matemáticas', tema: 'Cuaderno de matrices y determinantes', trabajar: 'Un bloque por semana, con corrección en clase.', hechos: 0, de: 0, bien: 0, mal: 0, hasta: ''}]); } sesion(true); empezar();
+    datos.progreso = (window.PANEL ? PANEL.progreso(iso(mas(-3))) : []).concat([{asig: 'Matemáticas', tema: 'Cuaderno de matrices y determinantes', trabajar: 'Un bloque por semana, con corrección en clase.', hechos: 0, de: 0, bien: 0, mal: 0, hasta: ''}]); } sesion(true); empezar();
 }
 /* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
   const e = $('#errClave'), b = $('#entrar'), mal = t => { e.textContent = t; e.style.display = 'block'; };
   e.style.display = 'none';
   if (!API) return mal('Las claves todavía no están activadas. Pulsa «Ver un ejemplo».');
-  if (c.length < 8) return mal('La clave tiene al menos 8 letras o números.');
+  if (!c) return mal('Escribe la clave que te ha dado la academia.');
+  if (c.length < 8) return mal('La clave tiene al menos 8 letras o números. ' + (c.length === 7 ? 'Falta 1.' : 'Faltan ' + (8 - c.length) + '.'));
   clave = c; b.disabled = true; b.textContent = 'Entrando…';
   cargando('Abriendo tu campus…');
   const r = await api({accion: 'datos'});
@@ -1662,7 +1681,8 @@ $('#exQuitar').onclick = async () => {
 $('#vent').addEventListener('click', ev => { if (ev.target.id === 'vent') cerrar(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
 if (MIRA_PADRES){ $('#tEntrar').textContent = 'Acceso padres'; $('#qEntrar').textContent = 'Las clases, los deberes y los exámenes, y pedir el PDF de las clases o la factura.';
-  $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
+  $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#pieEntrar').textContent = 'Os la da la academia. Tiene al menos 8 letras o números.'; $('#olvido').textContent = '¿No la tenéis o la habéis olvidado? Pedidla por WhatsApp'; $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
+$('#olvido').href += '?text=' + encodeURIComponent(MIRA_PADRES ? 'Hola, soy de la familia de un alumno. ¿Me podéis mandar la clave de familia?' : 'Hola, soy alumno. ¿Me podéis mandar mi clave del campus?');
 /* Al volver de una hoja o del laboratorio se entra directamente, sin pasar otra vez por la portada. */
 if (API && claveGuardada()) entrarClave(claveGuardada());
 else if (sesion()) entrarEjemplo();
