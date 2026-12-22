@@ -14,6 +14,8 @@
   sus exámenes… privado, pero útil a los padres o a los alumnos».
     · Esta versión es SOLO UNA MUESTRA: la alumna y todos los datos son inventados y la página
       NO habla con la hoja de Fichaje. Lo que se apunta se queda en este navegador y nada más.
+    · Tres zonas separadas: «Estudio» (exámenes, deberes, notas), «Recursos» (simuladores y hojas) y
+      «Mis clases» (lo administrativo: asistencia y calendario).
     · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
       ejercicios»), deberes con su hoja o su simulador, material, notas con estadísticas y calendario de clases
       (asistencia confirmada, en revisión la última semana, clases previstas, faltas y festivos).
@@ -52,6 +54,13 @@
   .cab button{padding:10px 14px;font-size:15px}
   .prueba{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:6px}
 
+  .zonas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:rgba(0,0,0,.22);border-radius:16px;padding:5px;margin:14px 0 4px;
+    position:sticky;top:8px;z-index:5;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .zonas button{background:transparent;color:#fff;padding:11px 4px;font-size:16px;border-radius:12px;opacity:.75}
+  .zonas button[aria-selected="true"]{background:#E9A93A;color:#20160A;opacity:1}
+  .zona{display:none}
+  .zona.on{display:block}
+  .zonaQue{font-size:15px;opacity:.8;margin:16px 2px 4px}
   .tanda{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
     color:#E9A93A;margin:26px 2px 10px}
   .tanda span{flex:1}
@@ -182,36 +191,50 @@
   </div>
   <div class="prueba"><b>Esto es una prueba.</b> La alumna y sus datos son inventados. Lo que apuntes se queda solo en este móvil.</div>
 
-  <div class="tanda"><span>Próximos exámenes</span><button id="masExamen">＋ Apuntar examen</button></div>
-  <div id="lProx"></div>
+  <!-- Tres zonas separadas (22 dic 2026): lo de estudiar, los recursos y lo administrativo de sus clases -->
+  <div class="zonas" role="tablist" aria-label="Zonas del campus">
+    <button role="tab" data-zona="estudio">Estudio</button>
+    <button role="tab" data-zona="recursos">Recursos</button>
+    <button role="tab" data-zona="clases">Mis clases</button>
+  </div>
 
-  <div class="tanda"><span>Deberes de la academia</span></div>
-  <div id="lDeb"></div>
+  <div class="zona" id="zEstudio" role="tabpanel">
+    <div class="tanda"><span>Próximos exámenes</span><button id="masExamen">＋ Apuntar examen</button></div>
+    <div id="lProx"></div>
 
-  <div class="tanda"><span>Material</span></div>
-  <div id="lMat"></div>
+    <div class="tanda"><span>Deberes de la academia</span></div>
+    <div id="lDeb"></div>
 
-  <div class="tanda"><span>Mis notas</span></div>
-  <div id="lStats"></div>
-  <div id="lHechos"></div>
+    <div class="tanda"><span>Mis notas</span></div>
+    <div id="lStats"></div>
+    <div id="lHechos"></div>
+  </div>
 
-  <div class="tanda"><span>Mis clases</span></div>
-  <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
-  <div class="calMas" id="calMas"></div>
-  <div class="cal">
-    <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
-    <div class="calG" id="calG"></div>
-    <div class="ley">
-      <span><i style="background:#2e9e6a"></i>Viniste (confirmado)</span>
-      <span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.45) 0 3px,rgba(255,255,255,.12) 3px 6px)"></i>En revisión</span>
-      <span><i style="border:2px dashed rgba(255,255,255,.7)"></i>Clase prevista</span>
-      <span><i style="border:2px solid #ff8a80"></i>Falta</span>
-      <span><i style="background:rgba(255,255,255,.08);color:#ff9d94;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:13px">F</i>Festivo o cerrado</span>
-      <span><i style="background:#E9A93A;border-radius:50%"></i>Examen</span>
-      <span><i style="outline:2px solid #fff;outline-offset:-2px"></i>Hoy</span>
+  <div class="zona" id="zRecursos" role="tabpanel">
+    <p class="zonaQue">Lo que te ha puesto la academia para practicar: simuladores y hojas de ejercicios.</p>
+    <div id="lMat"></div>
+  </div>
+
+  <div class="zona" id="zClases" role="tabpanel">
+    <p class="zonaQue">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra.</p>
+    <div class="tanda" style="margin-top:14px"><span>Asistencia</span></div>
+    <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
+    <div class="calMas" id="calMas"></div>
+    <div class="cal">
+      <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
+      <div class="calG" id="calG"></div>
+      <div class="ley">
+        <span><i style="background:#2e9e6a"></i>Viniste (confirmado)</span>
+        <span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.45) 0 3px,rgba(255,255,255,.12) 3px 6px)"></i>En revisión</span>
+        <span><i style="border:2px dashed rgba(255,255,255,.7)"></i>Clase prevista</span>
+        <span><i style="border:2px solid #ff8a80"></i>Falta</span>
+        <span><i style="background:rgba(255,255,255,.08);color:#ff9d94;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:13px">F</i>Festivo o cerrado</span>
+        <span><i style="background:#E9A93A;border-radius:50%"></i>Examen</span>
+        <span><i style="outline:2px solid #fff;outline-offset:-2px"></i>Hoy</span>
+      </div>
+      <div id="calInfo" role="status"></div>
+      <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
     </div>
-    <div id="calInfo" role="status"></div>
-    <p class="calNota">La asistencia no sale al momento. La de los últimos 7 días está <b>en revisión</b> y se confirma cuando pasa una semana.</p>
   </div>
 
   <div class="pie">Academia Logaritmo · campus de prueba<br><button id="reiniciar">Borrar lo que he apuntado en la prueba</button></div>
@@ -260,9 +283,9 @@ function sesion(v){ try { v === undefined ? 0 : v ? sessionStorage.setItem('camp
 
 /* ───────── datos de EJEMPLO (inventados; las fechas se calculan desde hoy) ───────── */
 const MATERIAL = {
-  lab:  {tit: 'Laboratorio de campos', que: 'Mueve las masas y las cargas y mira cómo se suman el campo y el potencial.', url: 'material/laboratorio-campos.html', boton: 'Abrir'},
-  orb:  {tit: 'Simulador de órbitas', que: 'Lanza un satélite con más o menos velocidad: circular, elíptica, se escapa o cae.', url: 'material/orbitas.html', boton: 'Abrir'},
-  hoja: {tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con la solución de cada ejercicio plegada.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
+  lab:  {tipo: 'sim', tit: 'Laboratorio de campos', que: 'Mueve las masas y las cargas y mira cómo se suman el campo y el potencial.', url: 'material/laboratorio-campos.html', boton: 'Abrir'},
+  orb:  {tipo: 'sim', tit: 'Simulador de órbitas', que: 'Lanza un satélite con más o menos velocidad: circular, elíptica, se escapa o cae.', url: 'material/orbitas.html', boton: 'Abrir'},
+  hoja: {tipo: 'hoja', tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con la solución de cada ejercicio plegada.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
 };
 /** Día de clase más cercano hacia delante (de lunes a jueves), saltando las vacaciones de Navidad. */
 function lectivo(n){
@@ -323,6 +346,14 @@ function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba
 function guardaMio(){ try { localStorage.setItem('campusPrueba2', JSON.stringify(mio)); } catch(e){} }
 
 let datos = null, exId = '', calY = 0, calM = 0, calSel = '', todosHechos = false;
+const ZONAS = {estudio: 'zEstudio', recursos: 'zRecursos', clases: 'zClases'};
+function verZona(z){
+  if (!ZONAS[z]) z = 'estudio';
+  document.querySelectorAll('.zonas button').forEach(b => b.setAttribute('aria-selected', b.dataset.zona === z ? 'true' : 'false'));
+  Object.keys(ZONAS).forEach(k => $('#' + ZONAS[k]).classList.toggle('on', k === z));
+  try { sessionStorage.setItem('campusZona', z); } catch(e){}
+}
+function zonaGuardada(){ try { return sessionStorage.getItem('campusZona') || 'estudio'; } catch(e){ return 'estudio'; } }
 function examenes(){
   return datos.examenes.concat(mio.ex).map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
 }
@@ -352,7 +383,10 @@ function pintar(){
       (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + '</label>';
   }).join('');
 
-  $('#lMat').innerHTML = pintaMaterial(datos.material);
+  $('#lMat').innerHTML = [['sim', 'Simuladores'], ['hoja', 'Hojas de ejercicios']].map(g => {
+    const ids = datos.material.filter(k => MATERIAL[k].tipo === g[0]);
+    return ids.length ? '<div class="tanda"><span>' + g[1] + '</span></div>' + pintaMaterial(ids) : '';
+  }).join('');
   pintaNotas(hechos);
   pintaCal();
 }
@@ -511,7 +545,7 @@ function ponerNota(id){
 /* ───────── entrar y salir ───────── */
 function entrarEjemplo(){
   leeMio(); datos = ejemplo(); const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = '';
-  sesion(true); pintar(); ver('pCampus');
+  sesion(true); pintar(); verZona(zonaGuardada()); ver('pCampus');
 }
 $('#ejemplo').onclick = entrarEjemplo;
 $('#entrar').onclick = () => {   // En la prueba no se manda ninguna clave a ningún sitio.
@@ -520,7 +554,7 @@ $('#entrar').onclick = () => {   // En la prueba no se manda ninguna clave a nin
   e.style.display = 'block'; $('#clave').value = '';
 };
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
-$('#salir').onclick = () => { sesion(false); $('#errClave').style.display = 'none'; ver('pEntrar'); };
+$('#salir').onclick = () => { sesion(false); try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = apuntarExamen;
 $('#calAnt').onclick = () => mueveMes(-1);
 $('#calSig').onclick = () => mueveMes(1);
@@ -530,6 +564,7 @@ $('#reiniciar').onclick = () => {
 };
 $('#pCampus').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.zona){ verZona(b.dataset.zona); window.scrollTo(0, 0); }
   if (b.dataset.ex) abrirExamen(b.dataset.ex);
   if (b.dataset.nota) ponerNota(b.dataset.nota);
   if (b.dataset.dia){ calSel = calSel === b.dataset.dia ? '' : b.dataset.dia; pintaCal(); }
