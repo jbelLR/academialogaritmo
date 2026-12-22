@@ -723,7 +723,7 @@ function otrasAsignaturas(){
 }
 function irFamilia(v, a){ fmV = v; fmA = a || ''; pintaFamilia(); window.scrollTo(0, 0); try { history.pushState({fm: v, a: fmA}, ''); } catch(e){} }
 function pintaFamilia(){
-  const quien = esc(datos.nombre), cab = {casa: ['Hola, familia de ' + quien, datos.curso], tramites: ['La academia', 'Papeles, pagos e información'], alumno: [quien, datos.curso], asig: [esc(fmA), datos.nombre + ' · ' + datos.curso]}[fmV];
+  const quien = esc(datos.nombre), cab = {casa: ['Hola, familia de ' + quien, datos.curso], tramites: ['La academia', 'Papeles, pagos e información'], alumno: [quien, 'Seguimiento académico · ' + datos.curso], asig: [esc(fmA), datos.nombre + ' · ' + datos.curso]}[fmV];
   $('#hola').innerHTML = cab[0] + '<small>' + esc(cab[1]) + '</small>';
   document.querySelectorAll('#zFamilia [data-f]').forEach(x => x.hidden = x.dataset.f !== fmV);
   $('#zClases').classList.toggle('on', fmV === 'alumno'); $('#fmAtras').hidden = fmV === 'casa'; $('#salir').hidden = fmV !== 'casa';
@@ -731,7 +731,7 @@ function pintaFamilia(){
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
     (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : ve.length ? '<p style="margin-top:8px;font-weight:800">Objetivo de la clase</p><ul>' + ve.map(x => '<li>' + (x.asig ? '<b>' + esc(x.asig) + ':</b> ' : '') + esc(x.que) + '</li>').join('') + '</ul>' : '') + '</div>' : '<div class="vacio">Ahora mismo no tiene ninguna clase puesta.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
-  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Pedir el PDF de las clases o la factura, importes, formas de pago y documentos') + nav('alumno', quien, 'Sus asignaturas, cómo va, trabajo en casa, notas, exámenes y asistencia', ' p');
+  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Pedir el PDF de las clases o la factura, importes, formas de pago y documentos') + nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y asistencia', ' p');
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
