@@ -430,8 +430,8 @@
       <div id="fmSeg"></div></div>
       <div class="tanda"><span>Asignaturas en la academia</span></div>
       <div id="fmAsigs"></div>
-      <div class="tanda"><span>Preguntar por otra asignatura</span></div>
-      <p class="fmX">También damos estas. Tocad una y os contamos horario, plazas y precio.</p>
+      <div class="tanda"><span>¿Os interesa otra asignatura?</span></div>
+      <p class="fmX">También damos estas. Tocad una para consultarla sin compromiso.</p>
       <div class="debB" id="fmOtras" style="margin:0 0 4px"></div>
       <div id="fmPreg"></div>
       <div class="tanda"><span>Seguimiento en casa</span></div>
@@ -823,7 +823,7 @@ function pintaAlumno(){
   $('#fmAsigs').innerHTML = sus.map(a => { const de = l => l.filter(x => misma(x.asig, a)), l = de(datos.progreso || []), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = de(deb).length;
     const que = [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
-  $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Preguntado. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
+  $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Consulta enviada. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmDeb').innerHTML = (deb.length ? '' : '<div class="vacio">Ahora mismo no tiene nada programado.</div>') + deberesF(deb, true, otros);
   const nom = datos.nombre.split(' ')[0], neg = sus.map(a => '<b>' + esc(a) + '</b>'), ult = neg.length - 1;
   $('#fmSegC').hidden = !planes().length; $('#fmSeg').innerHTML = planesF(planes(), true);
@@ -875,16 +875,16 @@ function copiaIA(){
 }
 function preguntaAsignatura(cual){
   if (real && version < 13) return void window.open($('#dudas').href.split('?')[0] + '?text=' + encodeURIComponent('Hola, soy de la familia de ' + datos.nombre + '. Quería preguntar por ' + (cual && cual !== 'Otra' ? cual : 'otra asignatura') + ': '), '_blank', 'noopener');
-  abrir('<h2>Otra asignatura</h2><label for="oaA">¿Cuál?</label><select id="oaA">' + otrasAsignaturas().map(a => '<option>' + a + '</option>').join('') + '</select>' +
+  abrir('<h2>Consultar una asignatura</h2><label for="oaA">¿Cuál os interesa?</label><select id="oaA">' + otrasAsignaturas().map(a => '<option>' + a + '</option>').join('') + '</select>' +
     '<p class="oaI" id="oaI" hidden></p><div id="oaO" hidden><label for="oaT">¿Qué asignatura es?</label><input id="oaT" type="text" maxlength="40"></div>' +
     '<label for="oaC">¿Qué días y a qué hora le vendría bien? (opcional)</label><input id="oaC" type="text" maxlength="160" placeholder="Por ejemplo: martes o jueves, desde las 17:00">' +
-    '<div class="ojo">Es solo una pregunta: no se apunta a nada. Os decimos por WhatsApp si hay sitio, el horario y el precio.</div>',
+    '<div class="ojo"><b>Consulta sin compromiso.</b> Os contamos el horario y el precio por WhatsApp. Plazas sujetas a la disponibilidad de la academia.</div>',
     async () => {
       const a = $('#oaA').value === 'Otra' ? $('#oaT').value.trim() : $('#oaA').value, c = $('#oaC').value.trim(); if (!a) return 'Falta la asignatura.';
       if (real){ const mal = await pedir({accion: 'asignatura', asig: a, cuando: c}); if (mal) return mal; if (!datos) return; }
       else { if (peticiones.some(p => p.tipo === 'asignatura' && p.asig === a)) return 'Ya has preguntado por esa.'; peticiones.push({tipo: 'asignatura', asig: a, detalle: c, estado: ''}); }
-      pintaFamilia(); toast('✔ Preguntado. Os contestamos por WhatsApp.');
-    }, 'Preguntar');
+      pintaFamilia(); toast('✔ Consulta enviada. Os contestamos por WhatsApp.');
+    }, 'Consultar');
   const v = () => { const a = $('#oaA').value, i = (datos.informacion || []).find(x => /^asig/.test(x.tipo) && llano(x.titulo) === llano(a)); $('#oaO').hidden = a !== 'Otra'; $('#oaI').hidden = !i; $('#oaI').innerHTML = i ? esc(i.texto).replace(/\n/g, '<br>') : ''; }; if (cual) $('#oaA').value = cual; $('#oaA').onchange = v; v();
 }
 function apuntaBoletin(){
