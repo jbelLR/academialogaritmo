@@ -735,7 +735,7 @@ function pintaFamilia(){
 }
 const tituloCorto = t => String(t).split(/\.\s+(?=[A-ZÁÉÍÓÚÑ])/)[0];
 const deberF = (d, conAsig) => { const ya = loMandado(d.que), tarde = !ya && d.para && diasA(d.para) < 0;
-  return '<div class="debC"><span class="txt"><b>' + esc(tituloCorto(d.que)) + '</b><span class="lin">' + [conAsig && d.asig ? esc(d.asig) : '', d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '', tarde ? 'No nos ha llegado' : ''].filter(Boolean).join(' · ') + '</span></span>' + ya + '</div>'; };
+  return '<div class="debC"><span class="txt"><b>' + esc(tituloCorto(d.que)) + '</b><span class="lin">' + [conAsig && d.asig ? esc(d.asig) : '', d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '', tarde ? 'No nos ha llegado' : ''].filter(Boolean).join(' · ') + '</span></span>' + ya + (conEntregas() ? '<div class="debB">' + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div>' : '') + '</div>'; };
 const examenF = e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>';
 function boletin(l){
   const as = l.map(x => x.asig).filter((a, i, t) => t.findIndex(b => llano(b) === llano(a)) === i);
@@ -749,7 +749,7 @@ function pintaAlumno(){
     const que = [c ? c + ' ejercicios corregidos' : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Preguntado. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
-  $('#fmDeb').innerHTML = (deb.map(d => deberF(d, true)).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + '</div>' : '');
+  $('#fmDeb').innerHTML = (deb.map(d => deberF(d, true)).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros || conEntregas() ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + (conEntregas() ? '<div class="debB">' + botonFotos(OTROS, 'Mandar fotos') + '</div>' : '') + '</div>' : '');
   $('#fmBolC').hidden = !con; $('#fmBol').innerHTML = notas.length ? boletin(notas) : '<div class="vacio">Apuntad aquí las notas del instituto y así vemos juntos cómo evoluciona.</div>';
   $('#fmMasEx').hidden = real && version < 9;
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
@@ -867,7 +867,8 @@ function pintar(){
 }
 /* ───────── deberes y entregas ───────── */
 const FOTOS_MAX = 5, FOTO_PX = 1800;
-function conEntregas(){ return !real || version >= 7; }
+function conEntregas(){ return !real || version >= (familia ? 14 : 7); }
+const botonFotos = (que, txt) => conEntregas() ? '<button class="sec" data-fotos="' + esc(que) + '">📷 ' + txt + '</button>' : '';
 function fechaMedia(s){ const t = deIso(s).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'}).replace('.', ''); return t; }
 /** Lo ya mandado de unos deberes, con la respuesta de la academia. */
 function loMandado(que){
@@ -878,7 +879,7 @@ const OTROS = 'Otros ejercicios';
 function porFecha(l){ return l.slice().sort((a, b) => (a.para || '9') < (b.para || '9') ? -1 : (a.para || '9') > (b.para || '9') ? 1 : 0); }
 function pintaDeberes(){
   const l = porFecha(datos.deberes);
-  const foto = (que, txt) => conEntregas() ? '<button class="sec" data-fotos="' + esc(que) + '">📷 ' + txt + '</button>' : '';
+  const foto = botonFotos;
   $('#lDeb').innerHTML = (l.map(d => {
     const h = !!mio.hechos[d.id], m = MATERIAL[recurso(d.mat)], ya = loMandado(d.que);
     return '<div class="debC' + (h ? ' hecho' : '') + '"><label class="deb"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + '>' +
@@ -902,8 +903,8 @@ function eligeFotos(que){
     let fotos; cargando('Preparando las fotos…');
     try { fotos = await Promise.all(l.map(reduce)); } catch(e){ return toast('Alguna foto no se puede abrir. Prueba con otra.'); } finally { cargando(''); }
     if (!datos) return;
-    abrir('<h2>Mandar fotos</h2><p>' + esc(que) + '</p><div class="minis">' + fotos.map(f => '<img src="' + f + '" alt="">').join('') + '</div>' +
-      '<div class="ojo">Solo el cuaderno o la ficha, que se lea bien. Que no salga nadie.' + (todas.length > FOTOS_MAX ? ' Van las ' + FOTOS_MAX + ' primeras; las demás, en otro envío.' : '') + '</div>',
+    abrir('<h2>Mandar fotos</h2><p>' + esc(familia ? tituloCorto(que) : que) + '</p><div class="minis">' + fotos.map(f => '<img src="' + f + '" alt="">').join('') + '</div>' +
+      '<div class="ojo">Solo el cuaderno o la ficha, que se lea bien. Que no salga nadie ni datos personales. Lo revisamos en cuanto haya un hueco.' + (todas.length > FOTOS_MAX ? ' Van las ' + FOTOS_MAX + ' primeras; las demás, en otro envío.' : '') + '</div>',
       async () => {
         if (real){
           cargando('Enviando las fotos…');
@@ -912,7 +913,7 @@ function eligeFotos(que){
           if (!datos) return; mio.entregas = r.entregas;
         } else mio.entregas.push({deber: que, fecha: iso(hoy()), fotos: fotos.length});
         const d = datos.deberes.find(x => x.que === que); if (d) mio.hechos[d.id] = 1;
-        guardaMio(); pintaDeberes(); toast(real ? '✔ Enviadas a la academia' : '✔ Apuntado. En el ejemplo no se envía nada.');
+        guardaMio(); if (familia) pintaFamilia(); else pintaDeberes(); toast(real ? '✔ Enviadas a la academia' : '✔ Apuntado. En el ejemplo no se envía nada.');
       }, 'Enviar');
   };
   inp.click();
