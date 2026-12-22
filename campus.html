@@ -177,12 +177,17 @@
   .diasX{display:flex;flex-wrap:wrap;gap:6px}
   .diasX button{background:rgba(255,255,255,.12);color:#fff;padding:9px 13px;font-size:15px;border:2px solid transparent}
   .diasX button[aria-pressed="true"]{background:#E9A93A;color:#20160A;border-color:#fff}
+  body:not(.fam) .soloFam{display:none}
   .fam .zonas,.fam .soloAl,.fam #calVarias,.fam #lRes,.fam #calAcc,.fam .tg{display:none!important}
   .fam .dudas{grid-template-columns:1fr}
   .debC .falta{display:inline;font-size:14px;color:#f2a83b}
   .fmN{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:rgba(255,255,255,.1);color:#fff;border-radius:16px;padding:17px 16px;margin-bottom:10px;font-weight:400;font-size:15px}
   .fmN span{flex:1;min-width:0;line-height:1.35}
   .fmN b{display:block;font-size:21px;line-height:1.2;margin-bottom:3px}
+  .fmN.peq{background:none;border:1.5px solid rgba(255,255,255,.22);padding:11px 14px;font-size:13.5px;margin-top:14px}
+  .fmN.peq b{font-size:16px;margin-bottom:1px}
+  .fmL.chico{font-size:13.5px}
+  .fmL.chico .fmP{font-size:13.5px}
   .fmN.p{background:#E9A93A;color:#20160A}
   .bol{width:100%;border-collapse:collapse;font-size:16px}
   .bol th{font-size:13px;opacity:.8;padding:0 4px 8px;text-align:center}
@@ -194,14 +199,11 @@
   .inf h2{font-size:24px;line-height:1.15}
   .inf h3{font-size:18px;margin:24px 0 8px}
   .inf .iS{font-size:14px;color:#5d6b82;line-height:1.4;margin-top:3px}
-  .iK{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
-  .iK div{border:1px solid #d5deea;border-radius:12px;padding:11px 12px}
+  .iK{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .iK div{border:1px solid #d5deea;border-radius:12px;padding:11px 10px}
   .iK .y{background:#E9A93A;border-color:#E9A93A;color:#20160A}
   .iK b{display:block;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap}
   .iK span{font-size:14px;line-height:1.25;display:block;margin-top:2px}
-  .iN{display:grid;grid-template-columns:92px 1fr 78px;gap:10px;align-items:center;font-size:14px;margin:9px 0}
-  .iN span{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-  .iB{display:flex;height:16px;border-radius:5px;overflow:hidden;background:#e3e8ee}
   .iL{display:flex;flex-wrap:wrap;gap:5px 14px;font-size:13px;color:#5d6b82;margin:8px 0 4px}
   .iL i{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px}
   .iT{border-top:1px solid #d5deea;padding:12px 0}
@@ -209,21 +211,15 @@
   .iC b{font-size:16px;line-height:1.25}
   .iC span{font-size:14px;color:#5d6b82;font-variant-numeric:tabular-nums}
   .iC strong{color:#1e2a47}
-  .iG{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-  .iG small{display:block;font-size:12px;color:#5d6b82;margin-bottom:3px}
-  .iM{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:2px}
-  .iM.i30{grid-template-columns:repeat(30,minmax(0,1fr))}
-  .iM i{aspect-ratio:1}
+  .iM{display:flex;flex-wrap:wrap;gap:3px}
+  .iM i{width:13px;height:13px}
   .iM i,.iL i{border-radius:2px;background:#e3e8ee}
+  .inf i.r{background:#E9A93A}
   .inf i.o{background:#11966a}
-  .inf i.x{background:#d92d20}
-  .inf i.n{background:#98a5b5}
   .iR{border:1px solid #d5deea;border-radius:12px;padding:11px 13px;margin-top:8px}
-  .iR div{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
   .iR b{font-size:16px;line-height:1.25}
-  .iR em{flex:none;font-style:normal;font-weight:800;font-size:13px;background:#d92d20;color:#fff;border-radius:7px;padding:2px 8px}
   .iR p{font-size:15px;line-height:1.4;margin-top:4px}
-  @media(min-width:640px){.inf{padding:24px 24px 20px}.iK{grid-template-columns:repeat(4,1fr)}.iG{gap:18px}}
+  @media(min-width:640px){.inf{padding:24px 24px 20px}}
   .fmAviso{font-size:15px;line-height:1.4}
   .fmP{border-top:1px solid rgba(255,255,255,.16);margin-top:12px;padding-top:10px;font-size:15px}
   .fmP b{display:block}
@@ -394,7 +390,6 @@
       <div id="fmPago"></div>
     </div>
     <div data-f="alumno">
-      <div class="resumen tres" id="fmCifras" style="margin-top:14px"></div>
       <div class="tanda"><span>Asignaturas en la academia</span></div>
       <div id="fmAsigs"></div>
       <button class="sec ancho" id="fmOtra">Preguntar por otra asignatura</button>
@@ -439,6 +434,7 @@
     <a class="btn tg" href="https://t.me/AcademiaLogaritmoMateriales_bot" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M21.5 3.5 2.5 11l6.5 2.5L18 7l-6.500 8.200L18 20z"/><path d="M9 13.500V20l3-3.500"/></svg><span>Telegram</span></a>
   </div>
   <p class="ayuda soloAl">En Telegram hace falta el código que da la academia. Si no lo tienes, escribe por WhatsApp.</p>
+  <p class="ayuda soloFam">Esta página es informativa. Los cambios y las confirmaciones, siempre por WhatsApp.</p>
   <div class="pie"><a class="aWeb" href="index.html">‹ Volver a la web de la academia</a><br><button id="reiniciar">Empezar el ejemplo de cero</button></div>
 </div>
 
@@ -727,18 +723,19 @@ function pintaFamilia(){
   $('#hola').innerHTML = cab[0] + '<small>' + esc(cab[1]) + '</small>';
   document.querySelectorAll('#zFamilia [data-f]').forEach(x => x.hidden = x.dataset.f !== fmV);
   $('#zClases').classList.toggle('on', fmV === 'alumno'); $('#fmAtras').hidden = fmV === 'casa'; $('#salir').hidden = fmV !== 'casa';
-  const sig = proximaClase(), nv = sig && mio.novoy[sig], ve = (datos.programa || []).filter(x => x.fecha === sig && !x.visto);
+  const sig = proximaClase(), nv = sig && mio.novoy[sig];
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
-    (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : ve.length ? '<p style="margin-top:8px;font-weight:800">Objetivo de la clase</p><ul>' + ve.map(x => '<li>' + (x.asig ? '<b>' + esc(x.asig) + ':</b> ' : '') + esc(x.que) + '</li>').join('') + '</ul>' : '') + '</div>' : '<div class="vacio">Ahora mismo no tiene ninguna clase puesta.</div>';
+(nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '') + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
-  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Pedir el PDF de las clases o la factura, importes, formas de pago y documentos') + nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y horario', ' p');
+  $('#fmNav').innerHTML = nav('alumno', quien, '<strong>Seguimiento académico</strong><br>Asignaturas, trabajo en casa, notas, exámenes y horario', ' p') + nav('tramites', 'La academia', 'PDF de las clases, factura, pagos y documentos', ' peq');
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Lo estamos preparando')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
   pintaFicha(); pintaCal();
 }
+const tituloCorto = t => String(t).split(/\.\s+(?=[A-ZÁÉÍÓÚÑ])/)[0];
 const deberF = (d, conAsig) => { const ya = loMandado(d.que), tarde = !ya && d.para && diasA(d.para) < 0;
-  return '<div class="debC"><span class="txt"><b>' + esc(d.que) + '</b><span class="lin">' + (conAsig && d.asig ? esc(d.asig) + ' · ' : '') + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) + ' · ' : '') + (ya ? 'Mandado' : tarde ? '<b class="falta">Sin mandar</b>' : 'Aún no lo ha mandado') + '</span></span>' + ya + '</div>'; };
+  return '<div class="debC"><span class="txt"><b>' + esc(tituloCorto(d.que)) + '</b><span class="lin">' + [conAsig && d.asig ? esc(d.asig) : '', d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '', tarde ? 'No nos ha llegado' : ''].filter(Boolean).join(' · ') + '</span></span>' + ya + '</div>'; };
 const examenF = e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>';
 function boletin(l){
   const as = l.map(x => x.asig).filter((a, i, t) => t.findIndex(b => llano(b) === llano(a)) === i);
@@ -746,12 +743,11 @@ function boletin(l){
 }
 /** Todo lo del alumno y, dentro, cada asignatura. */
 function pintaAlumno(){
-  const mes = iso(hoy()).slice(0, 7), cl = datos.clases.filter(c => c.fecha.slice(0, 7) === mes), deb = porFecha(datos.deberes), otros = loMandado(OTROS), notas = datos.notas || [], sus = susAsignaturas();
+  const deb = porFecha(datos.deberes), otros = loMandado(OTROS), notas = datos.notas || [], sus = susAsignaturas();
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1), con = !real || version >= 13;
-  const cifra = (n, t) => '<div><b>' + n + '</b><span>' + t + '</span></div>';
-  $('#fmCifras').innerHTML = cifra(horas(cl.reduce((s, c) => s + c.min, 0)), 'en la academia este mes') + cifra(cl.length, cl.length === 1 ? 'día de clase este mes' : 'días de clase este mes') + cifra(deb.filter(d => loMandado(d.que)).length + '/' + deb.length, 'deberes mandados');
-  $('#fmAsigs').innerHTML = sus.map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
-    return '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + ([l.length ? t('hechos') + ' ejercicios hechos' : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !l.length && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ') || 'Ver cómo va') + '</span><i class="flecha">›</i></button>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
+  $('#fmAsigs').innerHTML = sus.map(a => { const de = l => l.filter(x => misma(x.asig, a)), l = de(datos.progreso || []), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = de(deb).length;
+    const que = [c ? c + ' ejercicios corregidos' : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
+    return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Preguntado. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmDeb').innerHTML = (deb.map(d => deberF(d, true)).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + '</div>' : '');
   $('#fmBolC').hidden = !con; $('#fmBol').innerHTML = notas.length ? boletin(notas) : '<div class="vacio">Apuntad aquí las notas del instituto y así vemos juntos cómo evoluciona.</div>';
@@ -759,8 +755,7 @@ function pintaAlumno(){
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
   if (fmV !== 'asig') return;
   const una = sus.length === 1, d = deb.filter(x => misma(x.asig, fmA) || (una && !x.asig)), n = notas.filter(x => misma(x.asig, fmA)), e = ex.filter(x => misma(x.asig, fmA)), caja = (t, h) => h ? '<div class="tanda"><span>' + t + '</span></div>' + h : '';
-  $('#fmUna').innerHTML = (d.length || n.length || e.length || $('#fmAva').innerHTML ? '' : '<div class="vacio" style="margin-top:14px">Todavía no hay nada de esta asignatura. En cuanto haya ejercicios corregidos, aquí se ve cómo va, tema a tema.</div>') +
-    caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', d.map(x => deberF(x)).join(''));
+  $('#fmUna').innerHTML = caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', d.map(x => deberF(x)).join(''));
 }
 function preguntaAsignatura(){
   if (real && version < 13) return void window.open($('#dudas').href.split('?')[0] + '?text=' + encodeURIComponent('Hola, soy de la familia de ' + datos.nombre + '. Quería preguntar por otra asignatura: '), '_blank', 'noopener');
@@ -793,25 +788,18 @@ function apuntaBoletin(){
     });
   const v = () => { $('#boO').hidden = $('#boA').value !== 'Otra'; }; $('#boA').onchange = v; v();
 }
-/** Cómo va: un informe por asignatura, con el mapa de ejercicios de cada tema y lo que tiene que trabajar. */
-const NIVELES = ['Fáciles', 'Medios', 'Tipo examen'];
+/** Cómo va: un informe por asignatura, con lo corregido de cada tema y en qué se está trabajando. */
 function pintaAvance(){
-  const p = datos.progreso || [], suma = (l, k) => l.reduce((s, x) => s + x[k], 0), pc = (x, y) => Math.round(100 * x / y) + ' %';
-  const cas = t => [...t].map(c => '<i' + (/[oxn]/.test(c) ? ' class="' + c + '"' : '') + '></i>').join(''), cuenta = (t, c) => t.split(c).length - 1;
-  const trozos = (o, x, n, de) => '<div class="iB">' + [['o', o], ['x', x], ['n', n]].map(q => q[1] ? '<i class="' + q[0] + '" style="width:' + 100 * q[1] / de + '%"></i>' : '').join('') + '</div>';
+  const p = (datos.progreso || []).filter(x => x.bien + x.mal), suma = (l, k) => l.reduce((s, x) => s + x[k], 0), pc = (x, y) => Math.round(100 * x / y) + ' %';
+  const cas = (c, n) => ('<i class="' + c + '"></i>').repeat(n), cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
   $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i && misma(a, fmA)).map(a => {
-    const l = p.filter(x => x.asig === a), h = suma(l, 'hechos'), de = suma(l, 'de'), b = suma(l, 'bien'), m = suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
-    const mapas = l.map(x => (x.mapa || '').split('|')).filter(x => x.length === 3), niv = mapas.length === l.length ? NIVELES.map((n, i) => [n, mapas.map(x => x[i]).join('')]) : [];
-    const cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
-    return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2>' + (f ? '<p class="iS">Corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '</p>' : '') +
-      '<div class="iK">' + cifra(h, 'ejercicios hechos' + (de ? ' de ' + de : ''), 'y') + cifra(b + m ? pc(b, b + m) : '—', 'bien, de los corregidos') + cifra(l.filter(x => x.hechos).length + ' de ' + l.length, 'temas empezados') + cifra(m, m === 1 ? 'fallo para repasar' : 'fallos para repasar') + '</div>' +
-      (niv.length ? '<h3>Por dificultad</h3>' + niv.map(q => { const n = q[1].length, o = cuenta(q[1], 'o'), x = cuenta(q[1], 'x'), s = cuenta(q[1], 'n'); return '<div class="iN"><b>' + q[0] + '</b>' + trozos(o, x, s, n) + '<span>' + (o + x + s) + ' de ' + n + '</span></div>'; }).join('') : '') +
-      '<h3>Tema a tema</h3><p class="iS">Cada casilla es un ejercicio.</p><div class="iL"><span><i class="o"></i>Bien</span><span><i class="x"></i>Mal</span><span><i class="n"></i>Hecho, sin corregir</span><span><i></i>Sin hacer</span></div>' +
-      l.map(x => { const g = (x.mapa || '').split('|'), sin = Math.max(0, x.hechos - x.bien - x.mal), c = x.bien + x.mal;
-        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + (x.hechos ? x.hechos + (x.de ? ' de ' + x.de : ' hechos') + (c ? ' · <strong>' + pc(x.bien, c) + ' bien</strong>' : '') : 'Sin empezar') + '</span></div>' +
-          (g.length === 3 ? '<div class="iG">' + g.map((t, i) => '<div><small>' + NIVELES[i] + '</small><div class="iM">' + cas(t) + '</div></div>').join('') + '</div>'
-            : x.de && x.de <= 120 ? '<div class="iM i30">' + cas('o'.repeat(x.bien) + 'x'.repeat(x.mal) + 'n'.repeat(sin) + '.'.repeat(Math.max(0, x.de - x.bien - x.mal - sin))) + '</div>' : x.de ? trozos(x.bien, x.mal, sin, x.de) : '') + '</div>'; }).join('') +
-      (tr.length ? '<h3>Lo que tiene que trabajar</h3>' + tr.map(x => '<div class="iR"><div><b>' + esc(x.tema) + '</b>' + (x.mal ? '<em>' + x.mal + (x.mal === 1 ? ' fallo' : ' fallos') + '</em>' : '') + '</div><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
+    const l = p.filter(x => x.asig === a), b = suma(l, 'bien'), c = b + suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
+    return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2>' + (f ? '<p class="iS">Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '</p>' : '') +
+      '<div class="iK">' + cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos') + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div><p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
+      '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
+      l.map(x => { const n = x.bien + x.mal;
+        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div><div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('') +
+      (tr.length ? '<h3>En qué estamos trabajando</h3>' + tr.map(x => '<div class="iR"><b>' + esc(x.tema) + '</b><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
   }).join('');
 }
 /** Solo informa: avisos, importes, formas de pago y datos de la academia. */
@@ -824,7 +812,7 @@ function pintaInformacion(){
   const doc = datos.documentos || [], faltan = doc.filter(x => !x.esta).map(x => x.que.charAt(0).toLowerCase() + x.que.slice(1));
   if (faltan.length) $('#fmAvisos').innerHTML = '<div class="ojo"><b>Nos falta por recibir:</b> ' + esc(faltan.join(', ')) + '. Traedlo firmado a la academia. Si no lo tenéis, pedidlo por WhatsApp.</div>' + $('#fmAvisos').innerHTML;
   $('#fmPago').innerHTML = caja('Documentos', doc.map(x => '<div class="fmP"><b>' + esc(x.que) + '</b>' + (x.esta ? '✔ Entregado. Se conserva en papel en la academia.' : '⚠️ Falta') + '</div>')) + caja('Importes', imp.map(x => '<div class="fmP fmI"><span><b>' + esc(x.mes) + '</b>' + esc([x.concepto, x.estado].filter(Boolean).join(' · ')) + '</span><em>' + esc(x.importe) + '</em></div>')) +
-    caja('Formas de pago', de('pago').map(linea)) + caja('La academia', de('academia').map(linea));
+    caja('Formas de pago', de('pago').map(linea)) + caja('La academia', de('academia').map(linea)).replace('caja fmL', 'caja fmL chico');
   const ya = peticiones.some(p => p.tipo === 'telegram' && p.estado !== 'no');
   $('#fmOpcion').innerHTML = de('opci').map(x => '<div class="caja" style="margin-top:12px"><b>' + esc(x.titulo) + '</b><p class="fmAviso" style="margin-top:4px">' + esc(x.texto) + '</p>' + (ya ? '' : '<div class="debB"><button data-papel="telegram">Lo quiero</button></div>') + '</div>').join('');
 }
@@ -1265,7 +1253,7 @@ function pintaFicha(){
   $('#fAsigs').innerHTML = f.asigs.length ? f.asigs.map(pintaAsig).join('') : '<div class="vacio">Añade las asignaturas que traes a la academia.</div>';
   const h = lineasHorario(), suyos = datos.horario.concat((datos.periodos || []).map(x => x.dia));
   $('#tHor').textContent = familia ? 'Su horario actual' : 'Tu horario';
-  $('#fHorario').innerHTML = (h.length ? h.map(x => '<div class="fijo">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>').join('') : '<div class="fijo">Todavía no hay días puestos</div>') + (familia ? '' :
+  $('#fHorario').innerHTML = (h.length ? h.map(x => '<div class="fijo">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>').join('') : (familia ? '<div class="fijo" style="margin:0;font-weight:400">Os lo confirmamos por WhatsApp.</div>' : '<div class="fijo">Todavía no hay días puestos</div>')) + (familia ? '' :
     '<div class="campo"><span>Si hiciera falta, ¿qué otros días podrías venir?</span><div class="diasX">' +
     DIAS.filter(d => suyos.indexOf(d[0]) < 0).map(d => '<button type="button" data-extra="' + d[0] + '" aria-pressed="' + (f.extra.indexOf(d[0]) >= 0) + '" aria-label="' + d[2] + '">' + d[1] + '</button>').join('') + '</div></div>');
 }
