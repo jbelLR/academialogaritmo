@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../favicon.png">
+<title>Simulador de Órbitas · Gravitación</title>
+<!--
+  SIMULADOR DE ÓRBITAS — Academia Logaritmo (22 dic 2026)
+  Javier: «que se cocine una órbita elíptica o una órbita circular… como un simulador de órbitas».
+  Hermano del «Laboratorio de Campos»: mismo aspecto, mismo modo claro/oscuro y fórmulas con KaTeX.
+    · Se lanza un satélite desde una altura, en horizontal, con la velocidad que se elija.
+    · Con la velocidad justa la órbita es circular; con algo más, elíptica; con √2 veces esa, se escapa;
+      con menos, baja (y si baja demasiado, cae a la Tierra).
+    · Al lado, lo que cae en el examen: velocidad orbital y de escape, energía mecánica y periodo.
+  Aquí no hay datos de ningún alumno.
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
+<style>
+:root{
+  --bg:#0c0f16;
+  --panel:#121620;
+  --panel-2:#171c28;
+  --ink:#e8ecf5;
+  --ink-dim:#97a0b5;
+  --ink-faint:#5d6678;
+  --line:#232a3a;
+  --line-2:#2e3650;
+  --pos:#ff6b4a;       /* carga positiva / masa */
+  --neg:#4aa8ff;       /* carga negativa */
+  --field1:#ffb347;    /* vector de fuente 1 */
+  --field2:#7fd8ff;    /* vector de fuente 2 */
+  --result:#5bf2a3;    /* resultante */
+  --grav:#b89bff;      /* acento gravitatorio */
+  --warn:#ffd166;
+  --shadow:0 18px 50px -20px rgba(0,0,0,.8);
+  --eq-bg:#0e1320; --chip-on:#1b2230; --stage:linear-gradient(180deg,#0a0d14,#0b0f18);
+  --on-ink:#0b0e15; --on-result:#082015; --glow1:rgba(91,242,163,.06); --glow2:rgba(122,200,255,.06);
+}
+/* MODO CLARO (22 dic 2026): mismos nombres, otros valores. El lienzo lee estas variables al dibujar. */
+:root[data-theme="light"]{
+  --bg:#f3f5f9; --panel:#ffffff; --panel-2:#eef1f6;
+  --ink:#141a26; --ink-dim:#465066; --ink-faint:#6f7a90;
+  --line:#dbe0ea; --line-2:#bcc5d6;
+  --pos:#e2502e; --neg:#1f7fd6; --field1:#c06a00; --field2:#0f7fae; --result:#0b8a50; --grav:#7350d0; --warn:#a56f00;
+  --shadow:0 14px 34px -22px rgba(20,30,60,.45);
+  --eq-bg:#f6f8fc; --chip-on:#e3e8f1; --stage:linear-gradient(180deg,#fcfdff,#f4f7fb);
+  --on-ink:#ffffff; --on-result:#ffffff; --glow1:rgba(11,138,80,.07); --glow2:rgba(31,127,214,.07);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 700px at 80% -10%, var(--glow1), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, var(--glow2), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Sora',system-ui,sans-serif;
+  font-weight:300;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 22px 80px}
+
+/* ---------- header ---------- */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.title-block .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-faint)}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,46px);line-height:1.02;margin:.18em 0 .1em;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--result)}
+.sub{color:var(--ink-dim);font-size:14.5px;max-width:60ch}
+
+/* mode switch */
+.modeswitch{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:var(--shadow)}
+.modeswitch button{appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-size:14px;font-weight:500;padding:10px 18px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.18s}
+.modeswitch button .dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
+.modeswitch button.active{color:var(--on-ink);background:var(--ink)}
+.modeswitch button.active .dot{background:var(--pos)}
+body[data-mode="gravity"] .modeswitch button.active .dot{background:var(--grav)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,.85fr);gap:22px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.stage{padding:14px}
+.canvas-shell{position:relative;border-radius:12px;overflow:hidden;background:var(--stage);border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+
+.toggles{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.02em;color:var(--ink-dim);background:var(--panel-2);border:1px solid var(--line);padding:7px 11px;border-radius:9px;cursor:pointer;user-select:none;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.chip .sw{width:8px;height:8px;border-radius:2px;background:var(--ink-faint)}
+.chip.on{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
+.chip.on .sw{background:var(--result)}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend i.d{width:9px;height:9px;border-radius:50%}
+
+/* ---------- right column tabs ---------- */
+.tabs{display:flex;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.tabs button{flex:1;appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-weight:500;font-size:13.5px;padding:11px;border-radius:9px;cursor:pointer;transition:.16s}
+.tabs button.active{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+
+.panel{padding:18px 18px 20px}
+.panel h2{font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 4px}
+.panel .lead{color:var(--ink-dim);font-size:13px;margin:0 0 16px}
+
+.ctrl{margin-bottom:15px}
+.ctrl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-dim);margin-bottom:6px}
+.ctrl label b{font-family:'JetBrains Mono',monospace;color:var(--ink);font-weight:500;font-size:13px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line-2);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);cursor:pointer}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{display:flex;flex-direction:column;gap:5px}
+.num span{font-size:11.5px;color:var(--ink-faint);font-family:'JetBrains Mono',monospace}
+.num input{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:13px;width:100%}
+.num input:focus{outline:none;border-color:var(--line-2)}
+
+.src-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--panel-2)}
+.src-box .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.src-box .head .name{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.src-box .head .name .dot{width:14px;height:14px;border-radius:50%}
+.signtoggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.signtoggle button{appearance:none;border:0;background:transparent;color:var(--ink-faint);font-family:'JetBrains Mono';font-size:13px;font-weight:700;padding:5px 11px;cursor:pointer}
+.signtoggle button.active{color:#0b0e15}
+.signtoggle button.pos.active{background:var(--pos)}
+.signtoggle button.neg.active{background:var(--neg)}
+
+.btn{appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);font-family:'Sora';font-weight:500;font-size:13px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s}
+.btn:hover{background:var(--chip-on)}
+.btn.full{width:100%}
+.btn.primary{background:var(--result);color:var(--on-result);border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btnrow{display:flex;gap:9px;margin-top:4px}
+
+/* ---------- explanation cards ---------- */
+.steps{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.step{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.step .sh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:var(--panel-2)}
+.step .sh .idx{font-family:'JetBrains Mono';font-size:11px;color:var(--result);border:1px solid var(--line-2);border-radius:6px;padding:2px 7px}
+.step .sh .t{font-family:'Fraunces',serif;font-size:15.5px;font-weight:600;flex:1}
+.step .sh .chev{color:var(--ink-faint);transition:.2s;font-size:12px}
+.step.collapsed .sh .chev{transform:rotate(-90deg)}
+.step .body{padding:14px 16px 16px;font-size:13.5px;color:var(--ink-dim)}
+.step.collapsed .body{display:none}
+.step .body p{margin:0 0 10px}
+.step .body p:last-child{margin-bottom:0}
+
+.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);background:var(--eq-bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;overflow-x:auto;line-height:1.7}
+/* fórmulas con KaTeX dentro de la caja */
+.eq .katex-display{margin:.45em 0;text-align:left}
+.eq .katex-display>.katex{text-align:left;white-space:nowrap}
+.eq .katex{font-size:1.06em}
+.eq .lab{display:block;font-size:11.5px;letter-spacing:.04em;margin-top:.9em}
+.eq .lab:first-child{margin-top:0}
+.head-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.layout>*{min-width:0}
+.eq .hl{color:var(--result)}
+.eq .v1{color:var(--field1)}
+.eq .v2{color:var(--field2)}
+.eq .lab{color:var(--ink-faint)}
+sub,sup{font-family:'JetBrains Mono'}
+.k{color:var(--warn)}
+.tag{display:inline-block;font-family:'JetBrains Mono';font-size:11px;padding:2px 8px;border-radius:6px;margin-left:6px}
+.tag.against{background:rgba(255,107,74,.16);color:var(--pos)}
+.tag.with{background:rgba(91,242,163,.16);color:var(--result)}
+.note{border-left:2px solid var(--line-2);padding:2px 0 2px 12px;color:var(--ink-faint);font-size:12.5px;font-style:italic}
+
+.bignum{font-family:'JetBrains Mono';font-size:21px;color:var(--ink);font-weight:500;letter-spacing:-.01em}
+.bignum small{font-size:13px;color:var(--ink-dim)}
+
+.context-banner{font-size:12.5px;color:var(--ink-faint);background:var(--panel);border:1px dashed var(--line-2);border-radius:12px;padding:11px 14px;margin-top:18px;font-style:italic}
+.context-banner b{color:var(--ink-dim);font-style:normal;font-weight:500}
+
+.workmodes{display:flex;gap:6px;margin-bottom:14px}
+.workmodes button{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-dim);font-family:'Sora';font-size:12.5px;padding:9px;border-radius:9px;cursor:pointer}
+.workmodes button.active{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
+.hidden{display:none!important}
+footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBrains Mono';text-align:center}
+
+/* ---------- propio del simulador de órbitas ---------- */
+.presets{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:16px}
+.presets .chip{font-family:'Sora',system-ui,sans-serif;font-size:12.5px}
+.verdict{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line-2);border-radius:12px;padding:11px 13px;margin-bottom:14px;background:var(--panel-2)}
+.verdict b{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:var(--ink)}
+.verdict span{font-size:12.5px;color:var(--ink-dim);flex:1 1 100%}
+.live{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.live div{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.live span{display:block;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink-faint);letter-spacing:.04em}
+.live b{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+canvas{cursor:default}
+</style>
+</head>
+<body data-mode="gravity">
+<div class="wrap">
+
+  <a href="../campus.html" style="display:inline-block;margin-bottom:14px;color:var(--ink-dim);font-size:13.5px;text-decoration:none">‹ Volver al campus</a>
+
+  <header class="top">
+    <div class="title-block">
+      <div class="eyebrow">Gravitación · 2.º de Bachillerato y PCE</div>
+      <h1>Simulador de <em>Órbitas</em></h1>
+      <p class="sub">Lanza un satélite en horizontal desde la altura que quieras y cambia su velocidad. Con la justa, la órbita es circular; con más, elíptica; si te pasas, se escapa; si te quedas corto, cae.</p>
+    </div>
+    <div class="head-tools">
+      <button class="btn" id="themeBtn" type="button">☀ Modo claro</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ IZQUIERDA: el dibujo ============ -->
+    <div class="card stage">
+      <div class="canvas-shell"><canvas id="cv" aria-label="Dibujo de la Tierra, el satélite y su órbita"></canvas></div>
+      <div class="live" aria-live="off">
+        <div><span>altura ahora</span><b id="lvH">–</b></div>
+        <div><span>velocidad ahora</span><b id="lvV">–</b></div>
+        <div><span>tiempo</span><b id="lvT">–</b></div>
+      </div>
+      <div class="stage-foot">
+        <div class="toggles" id="toggles">
+          <span class="chip on" data-tg="vectors"><span class="sw"></span>Velocidad y fuerza</span>
+          <span class="chip on" data-tg="path"><span class="sw"></span>Trayectoria</span>
+          <span class="chip" data-tg="fast"><span class="sw"></span>Más rápido</span>
+        </div>
+        <button class="btn" id="playBtn" type="button">⏸ Pausa</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="context-banner">Fíjate en la <b>velocidad ahora</b> mientras gira: en una órbita elíptica el satélite va más rápido cerca de la Tierra y más lento lejos (2.ª ley de Kepler), pero su <b>energía mecánica no cambia</b>.</div>
+    </div>
+
+    <!-- ============ DERECHA: mandos y explicación ============ -->
+    <div>
+      <div class="card panel" id="controls">
+        <h2>El lanzamiento</h2>
+        <p class="lead">Elige un caso o mueve los mandos. El satélite sale siempre en horizontal (perpendicular al radio).</p>
+        <div class="presets" id="presets">
+          <span class="chip" data-h="600" data-k="1">Circular</span>
+          <span class="chip" data-h="600" data-k="1.2">Elíptica</span>
+          <span class="chip" data-h="600" data-k="1.4142135623730951">Escape justo</span>
+          <span class="chip" data-h="600" data-k="0.8">Cae a la Tierra</span>
+          <span class="chip" data-h="400" data-k="1">Estación espacial</span>
+          <span class="chip" data-h="35860" data-k="1">Geoestacionario</span>
+        </div>
+        <div class="verdict" id="verdict"></div>
+        <div class="ctrl">
+          <label for="hR">Altura de lanzamiento <b><span id="hVal"></span> km</b></label>
+          <input type="range" id="hR" min="200" max="40000" step="20" value="600">
+        </div>
+        <div class="ctrl">
+          <label for="kR">Velocidad de lanzamiento <b><span id="vVal"></span> km/s</b></label>
+          <input type="range" id="kR" min="0.5" max="1.6" step="0.01" value="1">
+          <p class="note" style="margin-top:8px" id="kNote"></p>
+        </div>
+        <div class="ctrl" style="margin-bottom:0">
+          <label for="mR">Masa del satélite <b><span id="mVal"></span> kg</b></label>
+          <input type="range" id="mR" min="100" max="5000" step="100" value="500">
+        </div>
+      </div>
+
+      <div class="steps" id="steps" style="margin-top:14px"></div>
+    </div>
+  </div>
+
+  <footer>Hecho para entender, no solo para aprobar · G = 6,67·10⁻¹¹ N·m²/kg² · M<sub>T</sub> = 5,97·10²⁴ kg · R<sub>T</sub> = 6 370 km</footer>
+</div>
+
+<script>
+"use strict";
+/* ======================================================================
+   DATOS Y ESTADO  (todo en SI)
+====================================================================== */
+const G = 6.67e-11, MT = 5.97e24, RT = 6.37e6, MU = G*MT;
+const S = {
+  h:600,            // altura de lanzamiento, km
+  k:1,              // velocidad de lanzamiento en «veces la circular»
+  m:500,            // masa del satélite, kg
+  show:{vectors:true,path:true,fast:false},
+  paused:window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+};
+let O = null;       // la órbita que sale de esos datos
+let sim = null;     // dónde está ahora el satélite
+
+/* ======================================================================
+   TEMA (claro / oscuro) — igual que en el Laboratorio de Campos
+====================================================================== */
+function isLight(){ return document.documentElement.dataset.theme==='light'; }
+function ink(a){ return isLight() ? 'rgba(20,28,48,'+Math.min(1,a*1.9).toFixed(3)+')' : 'rgba(255,255,255,'+a+')'; }
+function hexA(hex,a){ const h=hex.replace('#',''); return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')'; }
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{ localStorage.setItem('labTema',t); }catch(e){}
+  document.getElementById('themeBtn').textContent = t==='light' ? '🌙 Modo oscuro' : '☀ Modo claro';
+}
+(function(){ let t='dark'; try{ t=localStorage.getItem('labTema')||'dark'; }catch(e){} document.documentElement.dataset.theme = t==='light'?'light':'dark'; })();
+
+/* ======================================================================
+   FÍSICA
+   Lanzamiento horizontal desde r0 con velocidad v = k·v_circular:
+     energía por kg  ε = v²/2 − μ/r0        semieje  a = −μ/(2ε)
+     excentricidad   e = |k² − 1|           parámetro p = r0·k²
+   k < 1: el punto de lanzamiento es el apogeo.  k > 1: es el perigeo.  k ≥ √2: no vuelve.
+====================================================================== */
+function calcOrbit(){
+  const r0 = RT + S.h*1e3, vc = Math.sqrt(MU/r0), ve = Math.SQRT2*vc, v = S.k*vc;
+  const eps = v*v/2 - MU/r0, e = Math.abs(S.k*S.k - 1), p = r0*S.k*S.k;
+  const bound = S.k < Math.SQRT2 - 1e-9;
+  const o = {r0, vc, ve, v, eps, e, p, bound, th0: S.k>=1 ? 0 : Math.PI};
+  o.Ec = 0.5*S.m*v*v; o.Ep = -MU*S.m/r0; o.E = o.Ec + o.Ep;
+  if (bound){
+    o.a = -MU/(2*eps); o.rp = o.a*(1-e); o.ra = o.a*(1+e);
+    o.T = 2*Math.PI*Math.sqrt(o.a*o.a*o.a/MU);
+    o.crash = o.rp < RT;
+  }
+  o.tipo = !bound ? (Math.abs(S.k-Math.SQRT2)<1e-6 ? 'parabola' : 'hiperbola')
+         : o.crash ? 'cae' : (e < 0.004 ? 'circular' : 'eliptica');
+  return o;
+}
+function resetSim(){ sim = {x:O.r0, y:0, vx:0, vy:O.v, t:0, estado:'gira', espera:0}; }
+
+/** Avanza el satélite dt segundos (salto de rana, con más pasos cuanto más cerca está de la Tierra). */
+function avanza(dt){
+  const r = Math.hypot(sim.x, sim.y), local = 2*Math.PI*Math.sqrt(r*r*r/MU);
+  const n = Math.max(4, Math.min(400, Math.ceil(dt/(0.002*local)))), h = dt/n;
+  for (let i=0;i<n;i++){
+    let r3 = Math.pow(sim.x*sim.x+sim.y*sim.y, 1.5);
+    sim.vx -= 0.5*h*MU*sim.x/r3; sim.vy -= 0.5*h*MU*sim.y/r3;
+    sim.x += h*sim.vx; sim.y += h*sim.vy;
+    r3 = Math.pow(sim.x*sim.x+sim.y*sim.y, 1.5);
+    sim.vx -= 0.5*h*MU*sim.x/r3; sim.vy -= 0.5*h*MU*sim.y/r3;
+    if (sim.x*sim.x+sim.y*sim.y < RT*RT){ sim.estado='choca'; sim.espera=80; break; }
+  }
+  sim.t += dt;
+}
+
+/* ======================================================================
+   FORMATO DE NÚMEROS
+====================================================================== */
+function coma(x,d){ return x.toFixed(d).replace('.',','); }
+function miles(x){ return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g,'\u202f'); }
+function tiempo(s){
+  if (s < 7200) return coma(s/60, 1)+' min';
+  if (s < 3*86400) return coma(s/3600, 1)+' h';
+  return coma(s/86400, 1)+' días';
+}
+function fmtH(x){   // número con potencia de diez, para texto normal
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e5||a<1e-3){ const e=x.toExponential(2).split('e'); return e[0].replace('.',',')+'·10<sup>'+parseInt(e[1],10)+'</sup>'; }
+  return (''+Number(x.toPrecision(3))).replace('.',',');
+}
+/* --- TeX --- */
+function M(tex){
+  try{ if(window.katex) return katex.renderToString(tex,{displayMode:true,throwOnError:false,strict:'ignore'}); }catch(e){}
+  return '<div>'+tex.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
+}
+function tn(x,sig){
+  sig=sig||3;
+  if(!isFinite(x)) return '\\infty';
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e5||a<1e-3){
+    const e=x.toExponential(2).split('e'), m=Number(e[0]), ex=parseInt(e[1],10);
+    return (m===1?'':(m===-1?'-':(''+m).replace('.','{,}')+'\\cdot'))+'10^{'+ex+'}';
+  }
+  return (''+Number(x.toPrecision(sig))).replace('.','{,}');
+}
+function tc(v,tex){ return '\\textcolor{'+getCSS(v)+'}{'+tex+'}'; }
+function tu(u){ return '\\,\\mathrm{'+u+'}'; }
+function tT(s){ return s<7200 ? tn(s/60)+tu('min') : (s<3*86400 ? tn(s/3600)+tu('h') : tn(s/86400)+'\\,\\text{días}'); }
+
+/* ======================================================================
+   LIENZO
+====================================================================== */
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+let W=900,H=620,DPR=1, SC=1, CX=0, CY=0;   // SC: píxeles por metro; (CX,CY): dónde cae la Tierra
+function resize(){
+  const cssW=cv.parentElement.clientWidth, cssH=Math.max(360,Math.min(640,Math.round(cssW*0.8)));
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cssW*DPR; cv.height=cssH*DPR; cv.style.height=cssH+'px';
+  W=cssW; H=cssH; encuadre(); draw();
+}
+/** Coloca la Tierra y la escala para que quepa la órbita entera (o un buen trozo, si se escapa). */
+function encuadre(){
+  const m=1.22;
+  if (O.bound && !O.crash){
+    const a=Math.min(O.a, 16*O.r0), b=a*Math.sqrt(Math.max(0,1-O.e*O.e));
+    SC=Math.min(W/(2*a*m), H/(2*Math.max(b,RT*1.2)*m));
+    const cxMundo = O.th0===0 ? (O.r0-O.ra)/2 : (O.r0-O.rp)/2;      // centro de la elipse, visto desde la Tierra
+    CX=W/2 - Math.max(-a, Math.min(a, cxMundo))*SC; CY=H/2;
+  } else {
+    const R = O.bound ? O.r0*1.25 : O.r0*5;
+    SC=Math.min(W,H)/(2*R); CX=W/2 + (O.bound?0:O.r0*1.5*SC); CY=H/2 + (O.bound?0:O.r0*1.0*SC);   // si se escapa, sale hacia arriba a la izquierda
+  }
+}
+function w2s(x,y){ return {x:CX+x*SC, y:CY-y*SC}; }
+function arrow(x1,y1,x2,y2,color,width,head){
+  width=width||2.4; head=head||9;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const ang=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath(); ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-head*Math.cos(ang-0.4),y2-head*Math.sin(ang-0.4));
+  ctx.lineTo(x2-head*Math.cos(ang+0.4),y2-head*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill();
+}
+function drawPath(){
+  ctx.setLineDash([6,5]); ctx.lineWidth=1.6; ctx.strokeStyle=hexA(getCSS('--grav'),.85);
+  ctx.beginPath(); let empezado=false;
+  const fin = O.bound && !O.crash ? 720 : 360;   // si cae o se escapa solo existe el tramo que recorre desde el lanzamiento
+  for (let i=0;i<=fin;i++){
+    const th=i/720*2*Math.PI, den=1+O.e*Math.cos(th-O.th0);
+    if (den<0.02){ empezado=false; continue; }               // rama que no existe (hipérbola)
+    const r=O.p/den;
+    if (r<RT){ if (O.crash) break; empezado=false; continue; }   // bajo el suelo
+    if (r>60*O.r0){ empezado=false; continue; }                  // lejísimos
+    const q=w2s(r*Math.cos(th), r*Math.sin(th));
+    if (empezado) ctx.lineTo(q.x,q.y); else { ctx.moveTo(q.x,q.y); empezado=true; }
+  }
+  ctx.stroke(); ctx.setLineDash([]);
+}
+/** Rótulos de perigeo, apogeo y lanzamiento: se pintan después de la Tierra, para que no los tape. */
+function drawMarks(){
+  if (O.tipo==='eliptica' && S.show.path){
+    ctx.font="11px 'JetBrains Mono',monospace"; ctx.fillStyle=ink(.6);
+    const pe=w2s(O.th0===0?O.r0:-O.rp, 0), ap=w2s(O.th0===0?-O.ra:O.r0, 0);
+    [[pe,'perigeo',O.th0===0],[ap,'apogeo',O.th0!==0]].forEach(([q,t,lanz])=>{
+      ctx.beginPath(); ctx.arc(q.x,q.y,3,0,7); ctx.fill();
+      etiqueta(q, t, lanz);
+    });
+  } else {
+    ctx.fillStyle=ink(.55); ctx.font="11px 'JetBrains Mono',monospace";
+    etiqueta(w2s(O.r0,0),'lanzamiento',true);
+  }
+}
+/** Rótulo de un punto de la órbita: a la derecha del de la derecha y a la izquierda del otro; si no cabe, debajo. */
+function etiqueta(q,t,derecha){
+  const w=ctx.measureText(t).width;
+  let x = derecha ? q.x+10 : q.x-w-10, y=q.y+4;
+  if (x+w>W-4 || x<4){ x=Math.max(4,Math.min(W-w-4,q.x-w/2)); y=q.y+20; }
+  ctx.fillText(t,x,y);
+}
+function drawEarth(){
+  const c=w2s(0,0), R=Math.max(4,RT*SC);
+  const halo=R+Math.min(R*0.9,26);
+  const g=ctx.createRadialGradient(c.x,c.y,R*0.9,c.x,c.y,halo);
+  g.addColorStop(0,hexA(getCSS('--neg'),.35)); g.addColorStop(1,hexA(getCSS('--neg'),0));
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(c.x,c.y,halo,0,7); ctx.fill();
+  const g2=ctx.createRadialGradient(c.x-R*0.35,c.y-R*0.35,R*0.1,c.x,c.y,R);
+  g2.addColorStop(0,'#7cc4ff'); g2.addColorStop(1,'#1f6fc4');
+  ctx.fillStyle=g2; ctx.beginPath(); ctx.arc(c.x,c.y,R,0,7); ctx.fill();
+  if (R>26){ ctx.fillStyle='#06203a'; ctx.font="600 12px 'JetBrains Mono',monospace"; ctx.textAlign='center'; ctx.fillText('Tierra',c.x,c.y+4); ctx.textAlign='left'; }
+}
+function drawSat(){
+  const q=w2s(sim.x,sim.y), col=getCSS('--pos');
+  if (S.show.vectors && sim.estado==='gira'){
+    const r=Math.hypot(sim.x,sim.y), v=Math.hypot(sim.vx,sim.vy);
+    const Lv=Math.max(14,Math.min(120, 46*v/O.vc)), Lf=Math.max(12,Math.min(110, 40*(O.r0*O.r0)/(r*r)));
+    arrow(q.x,q.y, q.x-sim.x/r*Lf, q.y+sim.y/r*Lf, getCSS('--grav'), 2.4);
+    arrow(q.x,q.y, q.x+sim.vx/v*Lv, q.y-sim.vy/v*Lv, getCSS('--result'), 2.8, 10);
+    ctx.font="600 12px 'JetBrains Mono',monospace";
+    ctx.fillStyle=getCSS('--result'); ctx.fillText('v', q.x+sim.vx/v*Lv+5, q.y-sim.vy/v*Lv-4);
+    ctx.fillStyle=getCSS('--grav');   ctx.fillText('F', q.x-sim.x/r*Lf+5, q.y+sim.y/r*Lf+12);
+  }
+  const g=ctx.createRadialGradient(q.x,q.y,1,q.x,q.y,18);
+  g.addColorStop(0,hexA(col,.8)); g.addColorStop(1,hexA(col,0));
+  ctx.fillStyle=g; ctx.beginPath(); ctx.arc(q.x,q.y,18,0,7); ctx.fill();
+  ctx.fillStyle=col; ctx.beginPath(); ctx.arc(q.x,q.y,6,0,7); ctx.fill();
+  if (sim.estado==='choca'){ ctx.fillStyle=getCSS('--warn'); ctx.font="600 13px 'Sora',sans-serif"; ctx.fillText('¡Impacto!', q.x+12, q.y-12); }
+}
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0); ctx.clearRect(0,0,W,H);
+  // punto de lanzamiento
+  const l=w2s(O.r0,0); ctx.strokeStyle=ink(.45); ctx.lineWidth=1; ctx.setLineDash([3,4]);
+  const c=w2s(0,0); ctx.beginPath(); ctx.moveTo(c.x,c.y); ctx.lineTo(l.x,l.y); ctx.stroke(); ctx.setLineDash([]);
+  if (S.show.path) drawPath();
+  drawEarth();
+  drawMarks();
+  drawSat();
+  if (sim.estado==='fuera'){ ctx.fillStyle=getCSS('--warn'); ctx.font="600 13px 'Sora',sans-serif"; ctx.fillText('Se ha ido: no vuelve', 14, 24); }
+}
+
+/* ======================================================================
+   ANIMACIÓN
+====================================================================== */
+function vivo(){
+  const r=Math.hypot(sim.x,sim.y), v=Math.hypot(sim.vx,sim.vy);
+  document.getElementById('lvH').textContent = miles(Math.max(0,(r-RT)/1e3))+' km';
+  document.getElementById('lvV').textContent = coma(v/1e3,2)+' km/s';
+  document.getElementById('lvT').textContent = tiempo(sim.t);
+}
+function frame(){
+  if (!S.paused){
+    if (sim.estado==='gira'){
+      const Tc=2*Math.PI*Math.sqrt(O.r0*O.r0*O.r0/MU);
+      const dt=(O.bound ? Math.min(O.T, 40*Tc)/720 : Tc/420) * (S.show.fast?3:1);   // una vuelta ≈ 12 s
+      avanza(dt);
+      const q=w2s(sim.x,sim.y);
+      if (!O.bound && (q.x<-60||q.x>W+60||q.y<-60||q.y>H+60)){ sim.estado='fuera'; sim.espera=110; }
+    } else if (--sim.espera<=0) resetSim();
+    vivo(); draw();
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ======================================================================
+   MANDOS, VEREDICTO Y EXPLICACIÓN
+====================================================================== */
+const TIPOS = {
+  circular:{t:'Órbita circular', c:'with', d:'Velocidad justa: la gravedad hace exactamente de fuerza centrípeta y la altura no cambia.'},
+  eliptica:{t:'Órbita elíptica', c:'with', d:''},
+  cae:{t:'Cae a la Tierra', c:'against', d:'Va demasiado lento: la elipse que le tocaría pasa por debajo de la superficie.'},
+  parabola:{t:'Escapa (por los pelos)', c:'against', d:'Velocidad de escape exacta: energía mecánica cero. Se aleja para siempre, cada vez más despacio.'},
+  hiperbola:{t:'Escapa', c:'against', d:'Supera la velocidad de escape: energía mecánica positiva, no vuelve.'}
+};
+function renderAll(){
+  O=calcOrbit(); resetSim(); encuadre();
+  document.getElementById('hVal').textContent=miles(S.h);
+  document.getElementById('vVal').textContent=coma(O.v/1e3,2);
+  document.getElementById('mVal').textContent=miles(S.m);
+  document.getElementById('hR').value=S.h; document.getElementById('kR').value=S.k; document.getElementById('mR').value=S.m;
+  document.getElementById('kNote').textContent='Eso es '+coma(S.k,2)+' veces la velocidad de la órbita circular a esa altura ('+coma(O.vc/1e3,2)+' km/s). La de escape es '+coma(O.ve/1e3,2)+' km/s.';
+  const tp=TIPOS[O.tipo];
+  let d=tp.d;
+  if (O.tipo==='eliptica') d = S.k>1 ? 'Va más rápido que la circular: se aleja hasta el apogeo y vuelve. El punto de lanzamiento es el perigeo.'
+                                     : 'Va más lento que la circular: baja hasta el perigeo y vuelve a subir. El punto de lanzamiento es el apogeo.';
+  document.getElementById('verdict').innerHTML='<b>'+tp.t+'</b><span class="tag '+tp.c+'" style="margin-left:0;flex:none">'+(O.E<0?'E &lt; 0 · ligada':'E ≥ 0 · libre')+'</span><span>'+d+'</span>';
+  document.querySelectorAll('#presets .chip').forEach(c=>c.classList.toggle('on', +c.dataset.h===S.h && Math.abs(+c.dataset.k-S.k)<1e-6));
+  document.getElementById('legend').innerHTML =
+    '<span><i class="d" style="background:var(--pos)"></i>satélite</span>'+
+    '<span><i style="background:var(--result)"></i>velocidad</span>'+
+    '<span><i style="background:var(--grav)"></i>fuerza de la gravedad</span>'+
+    '<span><i style="background:var(--grav);opacity:.6"></i>trayectoria</span>';
+  renderSteps(); vivo(); draw();
+}
+function renderSteps(){
+  const box=document.getElementById('steps');
+  const abiertos=[...box.querySelectorAll('.step')].map(x=>!x.classList.contains('collapsed'));
+  const r='r', kkm=x=>tn(x/1e3)+tu('km/s');
+  let h=`
+  <div class="step">
+    <div class="sh"><span class="idx">01</span><span class="t">Las dos velocidades clave</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>La distancia se mide <b>desde el centro de la Tierra</b>, no desde el suelo.</p>
+      <div class="eq">
+        ${M(`r = R_T + h = ${tn(RT/1e3,4)} + ${tn(S.h,5)} = ${tc('--result',tn(O.r0/1e3,4))}${tu('km')}`)}
+        <span class="lab">Órbita circular: la gravedad hace de fuerza centrípeta</span>
+        ${M(`\\begin{aligned} G\\,\\frac{M_T\\,m}{r^{2}} &= m\\,\\frac{v_{c}^{2}}{r} \\\\ v_{c} &= \\sqrt{\\frac{G\\,M_T}{r}} = ${tc('--result',kkm(O.vc))} \\end{aligned}`)}
+        <span class="lab">Escape: energía mecánica cero</span>
+        ${M(`\\begin{aligned} \\tfrac12\\,m\\,v_{e}^{2} - G\\,\\frac{M_T\\,m}{r} &= 0 \\\\ v_{e} &= \\sqrt{\\frac{2\\,G\\,M_T}{r}} = ${tc('--warn',kkm(O.ve))} \\end{aligned}`)}
+      </div>
+      <p class="note">Siempre se cumple v<sub>e</sub> = √2 · v<sub>c</sub>. Ninguna de las dos depende de la masa del satélite.</p>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="sh"><span class="idx">02</span><span class="t">Energía mecánica</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>Con tu velocidad de lanzamiento, <b>${coma(O.v/1e3,2)} km/s</b>, y un satélite de ${miles(S.m)} kg:</p>
+      <div class="eq">
+        ${M(`\\begin{aligned} E_c &= \\tfrac12\\,m\\,v^{2} = ${tc('--field1',tn(O.Ec))}${tu('J')} \\\\ E_p &= -G\\,\\frac{M_T\\,m}{r} = ${tc('--field2',tn(O.Ep))}${tu('J')} \\\\ E &= E_c + E_p = ${tc('--result',tn(O.E))}${tu('J')} \\end{aligned}`)}
+      </div>
+      <p class="bignum">E = ${fmtH(O.E)} <small>J</small>
+        <span class="tag ${O.E<0?'with':'against'}">${O.E<0?'negativa: está ligado a la Tierra':'no negativa: se escapa'}</span></p>
+      <p class="note" style="margin-top:10px">${O.tipo==='circular' ? 'En una órbita circular la energía mecánica es justo la mitad de la potencial: E = −G·M·m / (2r).' : 'La energía se reparte de otra forma en cada punto de la órbita, pero la suma es siempre la misma.'}</p>
+    </div>
+  </div>`;
+  if (O.bound){
+    h+=`
+  <div class="step${O.tipo==='circular'?'':' collapsed'}">
+    <div class="sh"><span class="idx">03</span><span class="t">${O.crash?'Por qué cae':'Forma de la órbita y periodo'}</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>La energía fija el <b>semieje mayor</b> de la órbita, y el semieje fija el periodo (3.ª ley de Kepler).</p>
+      <div class="eq">
+        ${M(`\\begin{aligned} E &= -G\\,\\frac{M_T\\,m}{2a} \\\\ a &= ${tc('--result',tn(O.a/1e3,4))}${tu('km')} \\end{aligned}`)}
+        ${M(`\\begin{aligned} h_{\\text{perigeo}} &= ${tc(O.crash?'--pos':'--field2',tn((O.rp-RT)/1e3,4))}${tu('km')} \\\\ h_{\\text{apogeo}} &= ${tc('--field1',tn((O.ra-RT)/1e3,4))}${tu('km')} \\end{aligned}`)}
+        ${O.crash ? '' : `<span class="lab">Periodo</span>`+M(`T = 2\\pi\\sqrt{\\frac{a^{3}}{G\\,M_T}} = ${tc('--result',tT(O.T))}`)}
+      </div>
+      <p class="note">${O.crash ? 'El perigeo sale con altura negativa: está por debajo del suelo. El satélite choca antes de llegar.'
+        : (O.tipo==='circular' ? 'En la circular a = r: perigeo y apogeo están a la misma altura.' : 'Las alturas son sobre la superficie. Cuanto más alargada la órbita, más tarda en dar la vuelta.')}</p>
+    </div>
+  </div>`;
+  } else {
+    h+=`
+  <div class="step collapsed">
+    <div class="sh"><span class="idx">03</span><span class="t">¿Y con qué velocidad llega lejos?</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>Muy lejos la energía potencial es cero, así que toda la energía mecánica que le queda es cinética.</p>
+      <div class="eq">
+        ${M(`\\begin{aligned} \\tfrac12\\,m\\,v_{\\infty}^{2} &= E \\\\ v_{\\infty} &= \\sqrt{\\frac{2E}{m}} = ${tc('--result',tn(Math.sqrt(Math.max(0,2*O.E/S.m))/1e3))}${tu('km/s')} \\end{aligned}`)}
+      </div>
+      <p class="note">Con la velocidad de escape justa llegaría al infinito con velocidad cero.</p>
+    </div>
+  </div>`;
+  }
+  box.innerHTML=h;
+  const clave=O.bound?'b':'u';
+  if (box.dataset.clave===clave) box.querySelectorAll('.step').forEach((x,i)=>{ if(i<abiertos.length) x.classList.toggle('collapsed',!abiertos[i]); });
+  box.dataset.clave=clave;
+  box.querySelectorAll('.step .sh').forEach(s=>s.addEventListener('click',()=>s.parentElement.classList.toggle('collapsed')));
+}
+
+/* ======================================================================
+   EVENTOS
+====================================================================== */
+document.getElementById('hR').addEventListener('input',e=>{ S.h=+e.target.value; renderAll(); });
+document.getElementById('kR').addEventListener('input',e=>{ S.k=+e.target.value; renderAll(); });
+document.getElementById('mR').addEventListener('input',e=>{ S.m=+e.target.value; renderAll(); });
+document.getElementById('presets').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  S.h=+c.dataset.h; S.k=+c.dataset.k; renderAll();
+});
+document.getElementById('toggles').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c) return;
+  const k=c.dataset.tg; S.show[k]=!S.show[k]; c.classList.toggle('on',S.show[k]); draw();
+});
+function pintaPlay(){ document.getElementById('playBtn').textContent = S.paused ? '▶ Seguir' : '⏸ Pausa'; }
+document.getElementById('playBtn').addEventListener('click',()=>{ S.paused=!S.paused; pintaPlay(); });
+document.getElementById('themeBtn').addEventListener('click',()=>{ setTheme(isLight()?'dark':'light'); renderSteps(); draw(); });
+window.addEventListener('resize',resize);
+
+setTheme(isLight()?'light':'dark');
+pintaPlay();
+O=calcOrbit(); resetSim();
+renderAll(); resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

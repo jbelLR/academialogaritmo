@@ -9,6 +9,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="katex/katex.min.css">
+<script src="katex/katex.min.js"></script>
 <style>
 :root{
   --bg:#0c0f16;
@@ -27,13 +29,25 @@
   --grav:#b89bff;      /* acento gravitatorio */
   --warn:#ffd166;
   --shadow:0 18px 50px -20px rgba(0,0,0,.8);
+  --eq-bg:#0e1320; --chip-on:#1b2230; --stage:linear-gradient(180deg,#0a0d14,#0b0f18);
+  --on-ink:#0b0e15; --on-result:#082015; --glow1:rgba(91,242,163,.06); --glow2:rgba(122,200,255,.06);
+}
+/* MODO CLARO (22 dic 2026): mismos nombres, otros valores. El lienzo lee estas variables al dibujar. */
+:root[data-theme="light"]{
+  --bg:#f3f5f9; --panel:#ffffff; --panel-2:#eef1f6;
+  --ink:#141a26; --ink-dim:#465066; --ink-faint:#6f7a90;
+  --line:#dbe0ea; --line-2:#bcc5d6;
+  --pos:#e2502e; --neg:#1f7fd6; --field1:#c06a00; --field2:#0f7fae; --result:#0b8a50; --grav:#7350d0; --warn:#a56f00;
+  --shadow:0 14px 34px -22px rgba(20,30,60,.45);
+  --eq-bg:#f6f8fc; --chip-on:#e3e8f1; --stage:linear-gradient(180deg,#fcfdff,#f4f7fb);
+  --on-ink:#ffffff; --on-result:#ffffff; --glow1:rgba(11,138,80,.07); --glow2:rgba(31,127,214,.07);
 }
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
 body{
   background:
-    radial-gradient(1200px 700px at 80% -10%, rgba(91,242,163,.06), transparent 60%),
-    radial-gradient(900px 600px at -10% 110%, rgba(122,200,255,.06), transparent 55%),
+    radial-gradient(1200px 700px at 80% -10%, var(--glow1), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, var(--glow2), transparent 55%),
     var(--bg);
   color:var(--ink);
   font-family:'Sora',system-ui,sans-serif;
@@ -54,7 +68,7 @@ h1 em{font-style:italic;color:var(--result)}
 .modeswitch{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:var(--shadow)}
 .modeswitch button{appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-size:14px;font-weight:500;padding:10px 18px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.18s}
 .modeswitch button .dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
-.modeswitch button.active{color:#0b0e15;background:var(--ink)}
+.modeswitch button.active{color:var(--on-ink);background:var(--ink)}
 .modeswitch button.active .dot{background:var(--pos)}
 body[data-mode="gravity"] .modeswitch button.active .dot{background:var(--grav)}
 
@@ -64,8 +78,7 @@ body[data-mode="gravity"] .modeswitch button.active .dot{background:var(--grav)}
 
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
 .stage{padding:14px}
-.canvas-shell{position:relative;border-radius:12px;overflow:hidden;background:
-  linear-gradient(180deg,#0a0d14,#0b0f18);border:1px solid var(--line)}
+.canvas-shell{position:relative;border-radius:12px;overflow:hidden;background:var(--stage);border:1px solid var(--line)}
 canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
 canvas.dragging{cursor:grabbing}
 .stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
@@ -73,7 +86,7 @@ canvas.dragging{cursor:grabbing}
 .toggles{display:flex;flex-wrap:wrap;gap:7px}
 .chip{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.02em;color:var(--ink-dim);background:var(--panel-2);border:1px solid var(--line);padding:7px 11px;border-radius:9px;cursor:pointer;user-select:none;transition:.15s;display:inline-flex;align-items:center;gap:7px}
 .chip .sw{width:8px;height:8px;border-radius:2px;background:var(--ink-faint)}
-.chip.on{color:var(--ink);border-color:var(--line-2);background:#1b2230}
+.chip.on{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
 .chip.on .sw{background:var(--result)}
 
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);margin-top:10px}
@@ -114,9 +127,9 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .signtoggle button.neg.active{background:var(--neg)}
 
 .btn{appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);font-family:'Sora';font-weight:500;font-size:13px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s}
-.btn:hover{background:#1d2433}
+.btn:hover{background:var(--chip-on)}
 .btn.full{width:100%}
-.btn.primary{background:var(--result);color:#082015;border-color:transparent;font-weight:600}
+.btn.primary{background:var(--result);color:var(--on-result);border-color:transparent;font-weight:600}
 .btn.primary:hover{filter:brightness(1.06)}
 .btnrow{display:flex;gap:9px;margin-top:4px}
 
@@ -133,7 +146,15 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;bac
 .step .body p{margin:0 0 10px}
 .step .body p:last-child{margin-bottom:0}
 
-.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);background:#0e1320;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;overflow-x:auto;line-height:1.7}
+.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);background:var(--eq-bg);border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;overflow-x:auto;line-height:1.7}
+/* fórmulas con KaTeX dentro de la caja */
+.eq .katex-display{margin:.45em 0;text-align:left}
+.eq .katex-display>.katex{text-align:left;white-space:nowrap}
+.eq .katex{font-size:1.06em}
+.eq .lab{display:block;font-size:11.5px;letter-spacing:.04em;margin-top:.9em}
+.eq .lab:first-child{margin-top:0}
+.head-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.layout>*{min-width:0}
 .eq .hl{color:var(--result)}
 .eq .v1{color:var(--field1)}
 .eq .v2{color:var(--field2)}
@@ -153,7 +174,7 @@ sub,sup{font-family:'JetBrains Mono'}
 
 .workmodes{display:flex;gap:6px;margin-bottom:14px}
 .workmodes button{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-dim);font-family:'Sora';font-size:12.5px;padding:9px;border-radius:9px;cursor:pointer}
-.workmodes button.active{color:var(--ink);border-color:var(--line-2);background:#1b2230}
+.workmodes button.active{color:var(--ink);border-color:var(--line-2);background:var(--chip-on)}
 .hidden{display:none!important}
 footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBrains Mono';text-align:center}
 </style>
@@ -169,9 +190,12 @@ footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBra
       <h1>Laboratorio de <em id="modeword">Campos</em></h1>
       <p class="sub">Arrastra las cargas y el punto. Mira cómo se suma el campo (vectorial), el potencial (escalar) y cuánto trabajo cuesta mover una carga. Eléctrico y gravitatorio con la misma lógica.</p>
     </div>
+    <div class="head-tools">
     <div class="modeswitch" id="modeswitch">
       <button data-mode="electric" class="active"><span class="dot"></span>Campo eléctrico</button>
       <button data-mode="gravity"><span class="dot"></span>Campo gravitatorio</button>
+    </div>
+    <button class="btn" id="themeBtn" type="button">☀ Modo claro</button>
     </div>
   </header>
 
@@ -186,6 +210,7 @@ footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBra
           <span class="chip on" data-tg="vectors"><span class="sw"></span>Vectores en P</span>
           <span class="chip" data-tg="heatmap"><span class="sw"></span>Mapa de potencial</span>
           <span class="chip" data-tg="fieldlines"><span class="sw"></span>Líneas de campo</span>
+          <span class="chip" data-tg="arrows"><span class="sw"></span>Flechas de campo</span>
           <span class="chip" data-tg="grid"><span class="sw"></span>Rejilla</span>
         </div>
         <button class="btn" id="resetBtn">↺ Problema tipo Madrid</button>
@@ -286,10 +311,24 @@ const S = {
   workMode:'AB',
   A:{x:5,y:4}, B:{x:0,y:4},
   I:{x:0,y:4},
-  show:{vectors:true,heatmap:false,fieldlines:false,grid:true},
+  show:{vectors:true,heatmap:false,fieldlines:false,arrows:false,grid:true},
   vscale:1,
   fly:null,                        // animación
 };
+
+/* ======================================================================
+   TEMA (claro / oscuro) y colores del lienzo
+====================================================================== */
+function isLight(){ return document.documentElement.dataset.theme==='light'; }
+/** Tinta del lienzo: blanca en oscuro, azul muy oscuro en claro (algo más marcada para que se vea). */
+function ink(a){ return isLight() ? 'rgba(20,28,48,'+Math.min(1,a*1.9).toFixed(3)+')' : 'rgba(255,255,255,'+a+')'; }
+function hexA(hex,a){ const h=hex.replace('#',''); return 'rgba('+parseInt(h.slice(0,2),16)+','+parseInt(h.slice(2,4),16)+','+parseInt(h.slice(4,6),16)+','+a+')'; }
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  try{ localStorage.setItem('labTema',t); }catch(e){}
+  const b=document.getElementById('themeBtn'); if(b) b.textContent = t==='light' ? '🌙 Modo oscuro' : '☀ Modo claro';
+}
+(function(){ let t='dark'; try{ t=localStorage.getItem('labTema')||'dark'; }catch(e){} document.documentElement.dataset.theme = t==='light'?'light':'dark'; })();
 
 /* ======================================================================
    FÍSICA  (todo en SI)
@@ -385,19 +424,14 @@ function s2w(px,py){ return {x:(px-OX)/SCALE, y:(OY-py)/SCALE}; }
 /* ---------- colormap potencial ---------- */
 function lerp(a,b,t){return a+(b-a)*t;}
 function potColor(V,scale){
-  // diverging para eléctrico, secuencial para gravitatorio
+  // divergente para eléctrico (rojo +, azul −), secuencial para gravitatorio; el cero es el fondo del tema
+  const L=isLight(), b0=L?[246,248,252]:[14,18,28];
+  const mix=(c,t)=>'rgb('+Math.round(lerp(b0[0],c[0],t))+','+Math.round(lerp(b0[1],c[1],t))+','+Math.round(lerp(b0[2],c[2],t))+')';
   if(S.mode==='electric'){
-    let t=Math.max(-1,Math.min(1,V/scale));
-    if(t>=0){ // rojo
-      return `rgb(${Math.round(lerp(14,255,t))},${Math.round(lerp(18,90,t))},${Math.round(lerp(28,66,t))})`;
-    }else{ // azul
-      t=-t;
-      return `rgb(${Math.round(lerp(14,60,t))},${Math.round(lerp(18,140,t))},${Math.round(lerp(28,255,t))})`;
-    }
-  }else{
-    let t=Math.max(0,Math.min(1,(-V)/scale)); // V negativo; más profundo = más cerca de masa
-    return `rgb(${Math.round(lerp(12,180,t))},${Math.round(lerp(15,150,t))},${Math.round(lerp(26,255,t))})`;
+    const t=Math.max(-1,Math.min(1,V/scale));
+    return t>=0 ? mix(L?[226,80,46]:[255,90,66],t) : mix(L?[31,127,214]:[60,140,255],-t);
   }
+  return mix(L?[115,80,208]:[180,150,255], Math.max(0,Math.min(1,(-V)/scale)));   // V negativo; más hondo = más cerca de la masa
 }
 function drawHeatmap(){
   const step=14;
@@ -426,7 +460,7 @@ function drawHeatmap(){
 function drawGrid(){
   ctx.lineWidth=1;
   if(S.show.grid){
-    ctx.strokeStyle='rgba(255,255,255,.045)';
+    ctx.strokeStyle=ink(.045);
     ctx.beginPath();
     for(let gx=-WORLD_HALF;gx<=WORLD_HALF;gx++){
       const p=w2s(gx,0);
@@ -440,26 +474,26 @@ function drawGrid(){
     ctx.stroke();
   }
   // ejes
-  ctx.strokeStyle='rgba(255,255,255,.22)';
+  ctx.strokeStyle=ink(.22);
   ctx.lineWidth=1.4;
   const o=w2s(0,0);
   ctx.beginPath();
   ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);
   ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);
   ctx.stroke();
-  ctx.fillStyle='rgba(255,255,255,.4)';
+  ctx.fillStyle=ink(.4);
   ctx.font="11px 'JetBrains Mono',monospace";
   ctx.fillText('x',W-14,o.y-7);
   ctx.fillText('y',o.x+7,14);
   // marcas cada 5
-  ctx.fillStyle='rgba(255,255,255,.3)';
+  ctx.fillStyle=ink(.3);
   for(let gx=-10;gx<=10;gx+=5){ if(gx===0)continue; const p=w2s(gx,0); ctx.fillText(gx,p.x-6,o.y+15); }
   for(let gy=-10;gy<=10;gy+=5){ if(gy===0)continue; const p=w2s(0,gy); ctx.fillText(gy,o.x+6,p.y+3); }
 }
 
 /* ---------- líneas de campo ---------- */
 function drawFieldLines(){
-  ctx.strokeStyle=S.mode==='electric'?'rgba(180,200,255,.32)':'rgba(184,155,255,.34)';
+  ctx.strokeStyle=isLight() ? (S.mode==='electric'?'rgba(40,80,160,.38)':'rgba(105,70,200,.42)') : (S.mode==='electric'?'rgba(180,200,255,.32)':'rgba(184,155,255,.34)');
   ctx.lineWidth=1.1;
   const seeds=[];
   if(S.mode==='electric'){
@@ -495,6 +529,32 @@ function drawFieldLines(){
   }
 }
 
+/* ---------- flechas de campo por todo el plano (como las limaduras de un imán) ----------
+   Una flecha en cada punto de una rejilla: apunta hacia donde apunta el campo ahí y es más
+   larga cuanto más intenso es (cerca de la fuente), más corta lejos. La longitud va con la
+   raíz del módulo para que las de lejos no desaparezcan. */
+function drawFieldArrows(){
+  const paso=2, ymax=Math.floor((H/2)/SCALE/paso)*paso, pts=[];
+  for(let gx=-12; gx<=12; gx+=paso){
+    for(let gy=-ymax; gy<=ymax; gy+=paso){
+      if(S.sources.some(s=>Math.hypot(gx-s.x,gy-s.y)<1.1)) continue;   // pegado a la fuente el campo se dispara
+      const E=fieldAt(gx,gy), m=Math.hypot(E.x,E.y);
+      if(m>1e-30) pts.push({x:gx,y:gy,E:E,m:m});
+    }
+  }
+  if(!pts.length) return;
+  const mags=pts.map(p=>p.m).sort((a,b)=>a-b), ref=mags[Math.floor(mags.length/2)]||1e-30;
+  const Lmax=paso*SCALE*0.92, Lmin=Math.min(7,Lmax*0.4);
+  for(const p of pts){
+    const L=Math.max(Lmin,Math.min(Lmax, Lmax*0.5*Math.sqrt(p.m/ref)));
+    const ux=p.E.x/p.m, uy=p.E.y/p.m, c=w2s(p.x,p.y);
+    const fuerza=Math.min(1,0.35+0.65*(L-Lmin)/(Lmax-Lmin||1));
+    const col=isLight() ? (S.mode==='electric' ? 'rgba(35,75,160,'+fuerza.toFixed(2)+')' : 'rgba(100,65,195,'+fuerza.toFixed(2)+')')
+                        : (S.mode==='electric' ? 'rgba(170,200,255,'+fuerza.toFixed(2)+')' : 'rgba(184,155,255,'+fuerza.toFixed(2)+')');
+    arrow(c.x-ux*L/2, c.y+uy*L/2, c.x+ux*L/2, c.y-uy*L/2, col, 1.4, Math.max(3.5,Math.min(6,L*0.32)));
+  }
+}
+
 /* ---------- flechas ---------- */
 function arrow(x1,y1,x2,y2,color,width,head){
   width=width||2.4; head=head||9;
@@ -520,7 +580,7 @@ function drawVectorsAtP(){
   const tip=w2s(P.x+Et.x*pxPer/SCALE, P.y+Et.y*pxPer/SCALE);
   // dashed components
   ctx.save();
-  ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(91,242,163,.4)'; ctx.lineWidth=1;
+  ctx.setLineDash([4,4]); ctx.strokeStyle=hexA(getCSS('--result'),.5); ctx.lineWidth=1;
   ctx.beginPath(); ctx.moveTo(pp.x,pp.y); ctx.lineTo(tip.x,pp.y); ctx.lineTo(tip.x,tip.y); ctx.stroke();
   ctx.restore();
   // E1, E2
@@ -564,7 +624,7 @@ function drawPoint(P,color,label){
 function drawWork(){
   if(S.workMode==='AB'){
     const a=w2s(S.A.x,S.A.y), b=w2s(S.B.x,S.B.y);
-    ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,209,102,.7)'; ctx.lineWidth=2;
+    ctx.setLineDash([6,5]); ctx.strokeStyle=hexA(getCSS('--warn'),.75); ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]);
     drawPoint(S.A,getCSS('--warn'),'A');
     drawPoint(S.B,getCSS('--result'),'B');
@@ -572,7 +632,7 @@ function drawWork(){
     const i=w2s(S.I.x,S.I.y);
     // flecha desde el borde (infinito) hacia el destino
     const edge=w2s(WORLD_HALF*0.98, S.I.y);
-    ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,209,102,.6)'; ctx.lineWidth=2;
+    ctx.setLineDash([6,5]); ctx.strokeStyle=hexA(getCSS('--warn'),.65); ctx.lineWidth=2;
     ctx.beginPath(); ctx.moveTo(edge.x,edge.y); ctx.lineTo(i.x,i.y); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle=getCSS('--warn'); ctx.font="11px 'JetBrains Mono'"; ctx.fillText('∞',edge.x-14,edge.y-6);
     drawPoint(S.I,getCSS('--result'),'destino');
@@ -598,6 +658,7 @@ function draw(){
   if(S.show.heatmap) drawHeatmap();
   drawGrid();
   if(S.show.fieldlines) drawFieldLines();
+  if(S.show.arrows) drawFieldArrows();
   if(S.tab==='work') drawWork();
   if(S.show.vectors && S.tab==='field') drawVectorsAtP();
   drawSources();
@@ -650,43 +711,75 @@ function vecAngle(vx,vy){ let a=Math.atan2(vy,vx)*180/Math.PI; return a; }
 
 function renderSteps(){
   const box=document.getElementById('steps');
+  const abiertos=[...box.querySelectorAll('.step')].map(x=>!x.classList.contains('collapsed'));
+  const mismaPestana = box.dataset.tab===S.tab+S.workMode;
   if(S.tab==='field') box.innerHTML=stepsField();
   else box.innerHTML=stepsWork();
+  if(mismaPestana) box.querySelectorAll('.step').forEach((x,k)=>{ if(k<abiertos.length) x.classList.toggle('collapsed',!abiertos[k]); });
+  box.dataset.tab=S.tab+S.workMode;
   // re-enganchar plegado
   box.querySelectorAll('.step .sh').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('collapsed')));
 }
+
+/* ---------- fórmulas con KaTeX (22 dic 2026) ----------
+   Javier: «la raíz, corchete, paréntesis… es muy lenguaje de texto plano». Ahora van compuestas
+   como en un libro: fracciones, raíces y vectores. Si KaTeX no carga, se ve el texto de la fórmula. */
+function M(tex){
+  try{ if(window.katex) return katex.renderToString(tex,{displayMode:true,throwOnError:false,strict:'ignore'}); }catch(e){}
+  return '<div>'+tex.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
+}
+function tn(x,sig){            // un número, en TeX y con coma decimal
+  sig=sig||3;
+  if(!isFinite(x)) return '\\infty';
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e5||a<1e-3){
+    const e=x.toExponential(2).split('e'), m=Number(e[0]), ex=parseInt(e[1],10);
+    return (m===1?'':(m===-1?'-':(''+m).replace('.','{,}')+'\\cdot'))+'10^{'+ex+'}';
+  }
+  return (''+Number(x.toPrecision(sig))).replace('.','{,}');
+}
+function tp(x){ return x<0 ? '('+tn(x)+')' : tn(x); }            // los negativos, entre paréntesis
+function tc(v,tex){ return '\\textcolor{'+getCSS(v)+'}{'+tex+'}'; } // con el color de su flecha
+function tu(u){ return '\\,\\mathrm{'+u+'}'; }
+function kTex(){ return S.mode==='electric' ? 'k' : 'G'; }
 
 function stepsField(){
   const P=S.P;
   const E1=fieldOne(S.sources[0],P.x,P.y);
   const E2=fieldOne(S.sources[1],P.x,P.y);
   const Et={x:E1.x+E2.x, y:E1.y+E2.y};
-  const m1=Math.hypot(E1.x,E1.y), m2=Math.hypot(E2.x,E2.y), mt=Math.hypot(Et.x,Et.y);
+  const mt=Math.hypot(Et.x,Et.y);
   const V1=potSign()*konst()*srcVal(S.sources[0])/Math.hypot(P.x-S.sources[0].x,P.y-S.sources[0].y);
   const V2=potSign()*konst()*srcVal(S.sources[1])/Math.hypot(P.x-S.sources[1].x,P.y-S.sources[1].y);
   const Vt=V1+V2;
   const ang=vecAngle(Et.x,Et.y);
-  const SF=symField(), SS=symSrc();
+  const SF=symField(), SS=symSrc(), el=S.mode==='electric';
+  const vec='\\vec{'+SF+'}';
 
   // textos por modo
-  const dirTxt = S.mode==='electric'
+  const dirTxt = el
     ? 'apunta alejándose de las cargas positivas y hacia las negativas'
     : 'siempre apunta hacia la masa (el campo gravitatorio solo atrae)';
 
   function srcLine(idx,E){
-    const s=S.sources[idx];
-    const ux=(E.dx/E.r), uy=(E.dy/E.r);
-    const cls=idx===0?'v1':'v2';
+    const s=S.sources[idx], n=idx+1, col=idx===0?'--field1':'--field2';
     const Emag = konst()*Math.abs(srcVal(s))/(E.r*E.r);
+    const th = vecAngle(E.x,E.y);
+    const src = el ? '|'+SS+'_{'+n+'}|' : SS+'_{'+n+'}';
     return `<div class="eq">`+
-      `<span class="lab">// ${SF}${idx+1} de ${SS}${idx+1}</span><br>`+
-      `r${idx+1} = √[(${P.x}−${s.x})² + (${P.y}−${s.y})²] = <span class="${cls}">${fmt(E.r)}</span> m<br>`+
-      `|${SF}${idx+1}| = k·|${SS}|/r${idx+1}² = <span class="${cls}">${fmt(Emag)}</span> ${unitE()}<br>`+
-      `<span class="lab">// dirección û=(Δx,Δy)/r y descomposición</span><br>`+
-      `${SF}${idx+1}<sub>x</sub> = |${SF}${idx+1}|·cosθ = <span class="${cls}">${fmt(E.x)}</span><br>`+
-      `${SF}${idx+1}<sub>y</sub> = |${SF}${idx+1}|·senθ = <span class="${cls}">${fmt(E.y)}</span>`+
+      `<span class="lab">Distancia de ${SS}${n} a P</span>`+
+      M(`\\begin{aligned} r_{${n}} &= \\sqrt{(x_P-x_{${n}})^{2}+(y_P-y_{${n}})^{2}} \\\\ &= \\sqrt{(${tn(P.x)}-${tp(s.x)})^{2}+(${tn(P.y)}-${tp(s.y)})^{2}} = ${tc(col,tn(E.r))}${tu('m')} \\end{aligned}`)+
+      `<span class="lab">Módulo del campo que crea</span>`+
+      M(`\\begin{aligned} |${vec}_{${n}}| &= ${kTex()}\\,\\frac{${src}}{r_{${n}}^{2}} = \\frac{${tn(konst())}\\cdot ${tn(Math.abs(srcVal(s)))}}{${tn(E.r)}^{2}} \\\\ &= ${tc(col,tn(Emag))}${tu(unitE())} \\end{aligned}`)+
+      `<span class="lab">Dirección y componentes</span>`+
+      M(`\\begin{aligned} \\theta_{${n}} &= ${tn(th)}^{\\circ} \\\\ ${SF}_{${n}x} &= |${vec}_{${n}}|\\cos\\theta_{${n}} = ${tc(col,tn(E.x))} \\\\ ${SF}_{${n}y} &= |${vec}_{${n}}|\\,\\mathrm{sen}\\,\\theta_{${n}} = ${tc(col,tn(E.y))} \\end{aligned}`)+
     `</div>`;
   }
+
+  const Vform = el
+    ? `V = k\\,\\frac{q_{1}}{r_{1}} + k\\,\\frac{q_{2}}{r_{2}}`
+    : `V = -G\\,\\frac{m_{1}}{r_{1}} - G\\,\\frac{m_{2}}{r_{2}}`;
 
   return `
   <div class="step">
@@ -697,10 +790,9 @@ function stepsField(){
       ${srcLine(1,E2)}
       <p style="margin-top:12px">Sumamos componente a componente:</p>
       <div class="eq">
-        ${SF}<sub>x</sub> = ${SF}₁<sub>x</sub> + ${SF}₂<sub>x</sub> = <span class="hl">${fmt(Et.x)}</span> ${unitE()}<br>
-        ${SF}<sub>y</sub> = ${SF}₁<sub>y</sub> + ${SF}₂<sub>y</sub> = <span class="hl">${fmt(Et.y)}</span> ${unitE()}<br>
-        |${SF}| = √(${SF}<sub>x</sub>²+${SF}<sub>y</sub>²) = <span class="hl">${fmt(mt)}</span> ${unitE()}<br>
-        θ = atan(${SF}<sub>y</sub>/${SF}<sub>x</sub>) = <span class="hl">${fmt(ang,3)}</span>°
+        ${M(`\\begin{aligned} ${SF}_{x} &= ${SF}_{1x}+${SF}_{2x} = ${tc('--result',tn(Et.x))}${tu(unitE())} \\\\ ${SF}_{y} &= ${SF}_{1y}+${SF}_{2y} = ${tc('--result',tn(Et.y))}${tu(unitE())} \\end{aligned}`)}
+        ${M(`|${vec}| = \\sqrt{${SF}_{x}^{2}+${SF}_{y}^{2}} = ${tc('--result',tn(mt))}${tu(unitE())}`)}
+        ${M(`\\theta = \\arctan\\frac{${SF}_{y}}{${SF}_{x}} = ${tc('--result',tn(ang,3))}^{\\circ}`)}
       </div>
       <p class="note">Las líneas verdes discontinuas del dibujo son justo ${SF}<sub>x</sub> y ${SF}<sub>y</sub>: la resultante es su hipotenusa.</p>
     </div>
@@ -711,12 +803,10 @@ function stepsField(){
     <div class="body">
       <p>El potencial es <b>escalar</b>: se suman números con su signo, sin ángulos ni componentes. Mucho más fácil que el campo.</p>
       <div class="eq">
-        V = k·${SS}₁/r₁ + k·${SS}₂/r₂<br>
-        V₁ = <span class="v1">${fmt(V1)}</span> ${unitV()}<br>
-        V₂ = <span class="v2">${fmt(V2)}</span> ${unitV()}<br>
-        V = <span class="hl">${fmt(Vt)}</span> ${unitV()}
+        ${M(Vform)}
+        ${M(`\\begin{aligned} V_{1} &= ${tc('--field1',tn(V1))}${tu(unitV())} \\\\ V_{2} &= ${tc('--field2',tn(V2))}${tu(unitV())} \\\\ V &= V_{1}+V_{2} = ${tc('--result',tn(Vt))}${tu(unitV())} \\end{aligned}`)}
       </div>
-      ${ S.mode==='electric' && Math.abs(Vt)<1e-9*Math.max(Math.abs(V1),1) ?
+      ${ el && Math.abs(Vt)<1e-9*Math.max(Math.abs(V1),1) ?
         `<p class="note">Aquí V≈0: P equidista de dos cargas iguales y opuestas, así que sus potenciales se cancelan. ¡Pero el campo NO es cero! Potencial cero y campo cero son cosas distintas.</p>` :
         `<p class="note">El campo puede ser cero donde el potencial no lo es, y al revés. Son magnitudes independientes ligadas por E = −dV/dr.</p>` }
     </div>
@@ -733,19 +823,20 @@ function stepsField(){
 }
 
 function stepsWork(){
-  const ST=symTest();
-  let Vi,Vf,iLabel,fLabel,pi,pf;
+  const ST=symTest(), el=S.mode==='electric';
+  const T0 = el ? 'q_{0}' : 'm_{0}';
+  let Vi,Vf,iLabel,fLabel,iT,fT;
   if(S.workMode==='AB'){
     Vi=potAt(S.A.x,S.A.y); Vf=potAt(S.B.x,S.B.y);
-    iLabel=`A(${S.A.x}, ${S.A.y})`; fLabel=`B(${S.B.x}, ${S.B.y})`;
+    iLabel=`A(${S.A.x}, ${S.A.y})`; fLabel=`B(${S.B.x}, ${S.B.y})`; iT='V_{A}'; fT='V_{B}';
   }else{
     Vi=0; Vf=potAt(S.I.x,S.I.y);
-    iLabel='∞'; fLabel=`(${S.I.x}, ${S.I.y})`;
+    iLabel='∞'; fLabel=`(${S.I.x}, ${S.I.y})`; iT='V_{\\infty}'; fT='V_{\\text{destino}}';
   }
   const q0=testVal();
   const Wfield = q0*(Vi-Vf);          // trabajo del campo
   const Wext   = -Wfield;             // trabajo externo
-  const q0disp = S.mode==='electric'?S.test:Math.abs(S.test);
+  const q0disp = el?S.test:Math.abs(S.test);
   const againstField = Wext>0;       // hay que aportar energía
   const tag = againstField
     ? `<span class="tag against">en contra del campo</span>`
@@ -757,10 +848,10 @@ function stepsWork(){
     <div class="body">
       <p>Como el campo es <b>conservativo</b>, el trabajo solo depende del potencial en los extremos. La trayectoria da igual: recta, curva o en zig-zag, el resultado es el mismo.</p>
       <div class="eq">
-        <span class="lab">// trabajo que hace el campo sobre la carga</span><br>
-        W<sub>campo</sub> = ${ST}·(V<sub>inicial</sub> − V<sub>final</sub>)<br><br>
-        <span class="lab">// trabajo que TÚ haces (agente externo)</span><br>
-        W<sub>ext</sub> = ${ST}·(V<sub>final</sub> − V<sub>inicial</sub>) = −W<sub>campo</sub>
+        <span class="lab">Trabajo que hace el campo sobre la ${el?'carga':'masa'}</span>
+        ${M(`W_{\\text{campo}} = ${T0}\\,\\bigl(V_{\\text{inicial}} - V_{\\text{final}}\\bigr)`)}
+        <span class="lab">Trabajo que haces TÚ (agente externo)</span>
+        ${M(`W_{\\text{ext}} = ${T0}\\,\\bigl(V_{\\text{final}} - V_{\\text{inicial}}\\bigr) = -W_{\\text{campo}}`)}
       </div>
     </div>
   </div>
@@ -769,14 +860,12 @@ function stepsWork(){
     <div class="sh"><span class="idx">02</span><span class="t">Con tus números</span><span class="chev">▾</span></div>
     <div class="body">
       <div class="eq">
-        ${ST} = <span class="hl">${fmtPlain(q0disp)}</span> ${S.mode==='electric'?'nC':'·10¹⁰ kg'} = ${fmt(q0)} ${S.mode==='electric'?'C':'kg'}<br>
-        V(${iLabel}) = <span class="v1">${fmt(Vi)}</span> ${unitV()}<br>
-        V(${fLabel}) = <span class="v2">${fmt(Vf)}</span> ${unitV()}<br>
-        ΔV = V<sub>final</sub> − V<sub>inicial</sub> = <span class="hl">${fmt(Vf-Vi)}</span> ${unitV()}
+        <span class="lab">De ${iLabel} a ${fLabel}</span>
+        ${M(`${T0} = ${el ? tn(q0disp)+tu('nC') : tn(q0disp)+'\\cdot10^{10}'+tu('kg')} = ${tc('--result',tn(q0))}${tu(el?'C':'kg')}`)}
+        ${M(`\\begin{aligned} ${iT} &= ${tc('--field1',tn(Vi))}${tu(unitV())} \\\\ ${fT} &= ${tc('--field2',tn(Vf))}${tu(unitV())} \\\\ \\Delta V &= ${fT}-${iT} = ${tc('--result',tn(Vf-Vi))}${tu(unitV())} \\end{aligned}`)}
       </div>
       <div class="eq">
-        W<sub>campo</sub> = ${ST}·(V<sub>i</sub>−V<sub>f</sub>) = <span class="hl">${fmt(Wfield)}</span> ${unitW()}<br>
-        W<sub>ext</sub>&nbsp;&nbsp; = ${ST}·(V<sub>f</sub>−V<sub>i</sub>) = <span class="hl">${fmt(Wext)}</span> ${unitW()}
+        ${M(`\\begin{aligned} W_{\\text{campo}} &= ${T0}\\,(${iT}-${fT}) = ${tc('--result',tn(Wfield))}${tu('J')} \\\\ W_{\\text{ext}} &= ${T0}\\,(${fT}-${iT}) = ${tc('--result',tn(Wext))}${tu('J')} \\end{aligned}`)}
       </div>
       <p class="bignum">W<sub>ext</sub> = ${fmt(Wext)} <small>${unitW()}</small> ${tag}</p>
       <p class="note" style="margin-top:10px">${ againstField
@@ -903,6 +992,8 @@ document.getElementById('modeswitch').addEventListener('click',e=>{
   refreshTestLabel();
   buildSourcePanels(); updateLegend(); updateContext(); update();
 });
+// tema claro / oscuro
+document.getElementById('themeBtn').addEventListener('click',()=>{ setTheme(isLight()?'dark':'light'); update(); });
 // tabs
 document.getElementById('tabs').addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b)return;
@@ -981,6 +1072,7 @@ document.getElementById('resetBtn').addEventListener('click',()=>{
    INIT
 ====================================================================== */
 function init(){
+  setTheme(isLight()?'light':'dark');
   buildSourcePanels();
   refreshTestLabel();
   updateLegend();

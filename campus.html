@@ -15,7 +15,7 @@
     · Esta versión es SOLO UNA MUESTRA: la alumna y todos los datos son inventados y la página
       NO habla con la hoja de Fichaje. Lo que se apunta se queda en este navegador y nada más.
     · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
-      ejercicios»), deberes con su hoja, material, notas con estadísticas y calendario de clases.
+      ejercicios»), deberes con su hoja o su simulador, material, notas con estadísticas y calendario de clases.
     · La versión de verdad irá como profe.html: cada alumno mete SU clave, la clave va al Apps
       Script y la hoja devuelve solo lo suyo. En este archivo no habrá nunca datos de alumnos.
 -->
@@ -243,6 +243,7 @@ function sesion(v){ try { v === undefined ? 0 : v ? sessionStorage.setItem('camp
 /* ───────── datos de EJEMPLO (inventados; las fechas se calculan desde hoy) ───────── */
 const MATERIAL = {
   lab:  {tit: 'Laboratorio de campos', que: 'Mueve las masas y las cargas y mira cómo se suman el campo y el potencial.', url: 'material/laboratorio-campos.html', boton: 'Abrir'},
+  orb:  {tit: 'Simulador de órbitas', que: 'Lanza un satélite con más o menos velocidad: circular, elíptica, se escapa o cae.', url: 'material/orbitas.html', boton: 'Abrir'},
   hoja: {tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con la solución de cada ejercicio plegada.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
 };
 /** Día de clase más cercano hacia delante (de lunes a jueves), saltando las vacaciones de Navidad. */
@@ -266,7 +267,7 @@ function ejemplo(){
     examenes: [
       {id: 'p1', asig: 'Matemáticas', fecha: lectivo(6),  tema: 'Determinantes y sistemas',
        temario: ['Determinantes: Sarrus y adjuntos','Propiedades de los determinantes','Matriz inversa','Rango de una matriz','Discusión de sistemas (Rouché)','Regla de Cramer']},
-      {id: 'p2', asig: 'Física', fecha: lectivo(15), tema: 'Gravitación', material: ['lab','hoja'],
+      {id: 'p2', asig: 'Física', fecha: lectivo(15), tema: 'Gravitación', material: ['lab','orb','hoja'],
        temario: ['Leyes de Kepler','Ley de la gravitación universal','Campo gravitatorio y superposición','Energía potencial y potencial','Satélites: velocidad orbital y periodo','Velocidad de escape']},
       {id: 'p3', asig: 'Química', fecha: lectivo(24), tema: 'Recuperación: enlace químico',
        temario: ['Enlace iónico y energía de red','Enlace covalente: Lewis y geometría','Polaridad y fuerzas intermoleculares','Enlace metálico']},
@@ -280,10 +281,11 @@ function ejemplo(){
     ],
     deberes: [
       {id: 'd1', que: 'Gravitación: hoja 1 (fuerza, campo y satélites)', quien: 'Javier', para: lectivo(2), mat: 'hoja'},
+      {id: 'd4', que: 'Simulador de órbitas: consigue una órbita circular a 600 km y apunta su periodo', quien: 'Javier', para: lectivo(2), mat: 'orb'},
       {id: 'd2', que: 'Cuaderno de matrices: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
       {id: 'd3', que: 'Tres determinantes por Sarrus y por adjuntos', quien: 'tu profe', para: lectivo(7)}
     ],
-    material: ['lab','hoja'],
+    material: ['lab','orb','hoja'],
     clases: clases
   };
 }
