@@ -11,8 +11,7 @@
   html,body{height:100%;overflow:hidden;background:#0F3A4D;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
     color:#fff;user-select:none}
-  /* cámara FRONTAL (29 sept 2026): se ve en espejo (.espejo), como un selfi, para que el
-     alumno sepa hacia dónde mover el carné. El lector no se entera del espejo. */
+  /* cámara frontal en espejo, para que sea más fácil centrar el carné */
   #cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
   #cam.espejo{transform:scaleX(-1)}
   #velo{position:fixed;inset:0;background:linear-gradient(180deg,rgba(15,58,77,.55),rgba(15,58,77,.85))}
@@ -30,7 +29,7 @@
     align-items:center;justify-content:space-between;padding:5vh 4vw;pointer-events:none}
   #reposo h1{font-size:clamp(22px,4.4vw,44px);font-weight:800;letter-spacing:-.5px;text-align:center}
   #reposo p{font-size:clamp(15px,2.4vw,24px);opacity:.85;text-align:center;max-width:26ch;margin:0 auto}
-  /* cabecera (29 sept 2026): logotipo + «Punto de fichaje» */
+  /* cabecera: logotipo + «Punto de fichaje» */
   .cabecera{display:flex;flex-direction:column;align-items:center;gap:.8vh;margin-top:-2vh}
   .cabecera img{height:clamp(40px,7vh,80px);width:auto;filter:drop-shadow(0 4px 12px rgba(0,0,0,.35))}
   .cabecera span{font-size:clamp(11px,1.6vw,15px);font-weight:800;letter-spacing:.32em;text-transform:uppercase;
@@ -55,7 +54,7 @@
   .texto{font-size:clamp(17px,3.2vw,32px);line-height:1.4;max-width:26ch;opacity:.95}
   .pie{position:fixed;left:0;right:0;bottom:3vh;font-size:clamp(12px,1.8vw,18px);opacity:.5}
 
-  /* 16 dic 2026 (Javier): los botones se quedaban pequeños para el dedo. Más grandes todos. */
+  /* botones grandes, cómodos para el dedo */
   .ops{display:flex;flex-wrap:wrap;gap:18px;justify-content:center;margin-top:1vh}
   button{font:inherit;font-weight:800;font-size:clamp(22px,3.6vw,38px);
     padding:24px 38px;min-width:190px;min-height:84px;border:0;border-radius:22px;
@@ -70,7 +69,7 @@
   .spin{width:54px;height:54px;border:6px solid rgba(255,255,255,.22);
     border-top-color:#E9A93A;border-radius:50%;animation:g .9s linear infinite}
   @keyframes g{to{transform:rotate(360deg)}}
-  /* la mesa que le toca (29 sept 2026): lo más grande de la pantalla */
+  /* la mesa que toca: lo más grande de la pantalla */
   .mesa{background:rgba(0,0,0,.22);border:3px solid #E9A93A;border-radius:24px;
     padding:2.2vh 5vw;line-height:1.05}
   .mesa small{display:block;font-size:clamp(15px,2.4vw,24px);font-weight:700;
@@ -79,8 +78,7 @@
   .mesa i{font-style:normal;font-size:clamp(20px,3.6vw,38px);font-weight:700;opacity:.75}
   .sinmesa{background:#5C420B;border-radius:16px;padding:1.6vh 4vw;
     font-size:clamp(17px,3vw,28px);font-weight:700}
-  /* plano del aula al lado: su mesa encendida y «AQUÍ». Se ajusta SIEMPRE al alto
-     visible de la tablet (30 sept 2026: en la tablet no se veía la parte de abajo). */
+  /* plano del aula con la mesa encendida, ajustado al alto visible */
   #panel{padding:3vh 3vw}
   .dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:3vw;align-items:center;width:100%;height:100%;min-height:0}
   .dos.elegir{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr)}
@@ -95,7 +93,7 @@
   .dos .mesa{max-width:100%;padding:2vh 2vw}
   .dos .mesa small{letter-spacing:.05em}
   .dos button{min-height:72px}
-  /* plano girado (16 dic 2026): es apaisado, así que se lleva casi toda la pantalla */
+  /* plano girado: apaisado, ocupa casi toda la pantalla */
   .girado .dos{grid-template-columns:minmax(0,.75fr) minmax(0,1.5fr);gap:2vw}
   .girado .dos.elegir{grid-template-columns:minmax(0,.42fr) minmax(0,1.7fr)}
   .girado .dos.elegir .titulo{font-size:clamp(24px,3.6vw,46px)}
@@ -115,7 +113,7 @@
   .saludo{font-size:clamp(18px,2.8vw,28px);font-weight:700}
   .saludo span{display:block;font-size:.65em;font-weight:500;opacity:.75;margin-top:.3em}
   button.si{font-size:clamp(26px,4.4vw,46px);padding:.7em 1.6em;background:#2e9e6a;color:#fff}
-  /* ── entrevista al salir (16 dic 2026) ── */
+  /* ── preguntas al salir ── */
   .ops.dias button{min-width:170px}
   .ops button small{display:block;opacity:.7;font-weight:700;font-size:.55em;margin-top:2px}
   .ops.chips button{min-width:0;padding:20px 28px;background:rgba(255,255,255,.16);color:#fff;border:3px solid transparent}
@@ -131,7 +129,7 @@
   #panel.justo .ops button.si{font-size:clamp(22px,3.4vw,36px);min-height:0;padding:16px 34px}
   #panel.justo .ops button.sec{min-height:0;padding:16px 26px}
   #temas{display:flex;flex-direction:column;align-items:center;gap:1vh;width:100%}
-  /* tercer botón del reposo: alta de quien viene por primera vez (16 dic 2026) */
+  /* botón de alta para quien viene por primera vez */
   #nuevoBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:3vh;z-index:4;font:inherit;font-size:clamp(20px,2.8vw,30px);
     font-weight:800;padding:22px 30px;min-width:0;border-radius:99px;border:2px solid #E9A93A;background:rgba(15,58,77,.8);
     color:#E9A93A;cursor:pointer;display:none}
@@ -143,7 +141,7 @@
   .carnet canvas{width:min(38vh,60vw);height:min(38vh,60vw);image-rendering:pixelated}
   .carnet b{font-size:clamp(22px,3.4vw,36px)}
   .carnet i{font-style:normal;font-weight:800;letter-spacing:.2em;color:#b07a12;font-size:clamp(18px,2.6vw,28px)}
-  /* ── exámenes (18 dic 2026) ── */
+  /* ── exámenes ── */
   .exs{display:flex;flex-direction:column;gap:10px;width:min(92vw,820px);max-height:40vh;overflow:auto}
   .ex{display:flex;align-items:center;gap:14px;background:rgba(0,0,0,.22);border-radius:16px;padding:12px 18px;
     text-align:left;font-size:clamp(19px,2.9vw,32px);font-weight:800;line-height:1.15}
@@ -181,7 +179,7 @@
   #aviso{position:fixed;top:0;left:0;right:0;background:#B3261E;color:#fff;
     padding:12px;text-align:center;font-size:15px;font-weight:700;display:none;z-index:9}
 
-  /* ── FICHAR SIN QR (28 oct 2026): botón abajo a la izquierda + teclado propio ── */
+  /* ── fichar sin QR: botón y teclado propio ── */
   #manBtn{position:fixed;left:2.5vw;bottom:3vh;z-index:4;font:inherit;font-size:clamp(26px,3.8vw,42px);font-weight:800;
     padding:26px 40px;min-width:0;border-radius:99px;border:0;background:#E9A93A;color:#20160A;cursor:pointer;
     box-shadow:0 4px 14px rgba(0,0,0,.3)}
@@ -196,7 +194,7 @@
   .tk-busca .cursor{width:3px;align-self:stretch;margin:14px 0;background:#E9A93A;animation:parpadeo 1s steps(1) infinite}
   @keyframes parpadeo{50%{opacity:0}}
   .tk-cab button{min-width:0;min-height:0;padding:18px 26px}
-  /* como mucho 2 nombres (Javier, 28 oct 2026): nada de listas */
+  /* como mucho 2 nombres */
   .tk-lista{flex:1 1 auto;min-height:0;display:flex;flex-wrap:wrap;gap:16px;align-content:center;justify-content:center}
   .tk-al{flex:0 1 min(42vw,460px);min-width:0;padding:2.4vh 24px;border-radius:18px;background:#2e9e6a;color:#fff;
     font-size:clamp(24px,4vw,46px);text-align:center;line-height:1.1;touch-action:manipulation}
@@ -232,18 +230,9 @@
 <div id="aviso"></div>
 
 <script>
-/* ─────────────────────────────────────────────────────────────
-   CONFIGURACIÓN — lo único que hay que tocar
-   Pega aquí la URL /exec de la aplicación web del FICHAJE.
-   (Apps Script → Implementar → Nueva implementación → Aplicación web,
-    ejecutar como TÚ, con acceso "Cualquier persona".)
-   29 sept 2026: al fichar la entrada enseña en grande su mesa («Tu mesa: Newton · M11»).
-   30 sept 2026: la mesa la ELIGE el alumno pulsando su silla en el plano del aula.
-   ───────────────────────────────────────────────────────────── */
+/* CONFIGURACIÓN: dirección del servidor. */
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
-/* 18 dic 2026 — CLAVE DE ESTA PANTALLA (la del fichaje, propiedad CLAVE_TABLET del Apps Script).
-   Se pone UNA vez abriendo esta página con ?k=LACLAVE al final de la dirección: se guarda en
-   esta tablet/tele y se quita de la dirección. Nunca va escrita en este archivo (es público). */
+/* Clave de esta pantalla. Se guarda en el dispositivo; nunca va escrita en este archivo. */
 var CLAVE_TABLET = (function(){
   try {
     var u = new URL(location.href), k = u.searchParams.get('k');
@@ -255,9 +244,7 @@ var CLAVE_TABLET = (function(){
 const CIERRE       = '20:30'; // la academia cierra a esta hora: ninguna opción pasa de aquí
 const ESPERA_FINAL = 10;   // segundos que se queda el mensaje antes de volver a la cámara
 const RELECTURA    = 4000; // ms de bloqueo tras leer, para no leer dos veces
-/* 1 oct 2026: antes se esperaba 10 s. La hoja a veces tarda más (sobre todo la primera
-   vez que se usa en un rato) y la tablet daba «error» aunque el fichaje SÍ se había
-   apuntado. Ahora espera hasta 25 s y, si pasa el carné otra vez, se retoma su entrada. */
+/* Espera larga: la respuesta puede tardar. Si se vuelve a pasar el carné, se retoma la entrada. */
 const ESPERA_HOJA  = 25;
 
 /* ───────────────────────── estado ───────────────────────── */
@@ -297,14 +284,9 @@ function ocultar(){
   ocupado = false;
 }
 
-/* ─────────────── el plano del aula (30 sept 2026) ───────────────
-   La imagen del aula que eligió Javier (vista desde arriba, pizarra arriba).
-   Al fichar la entrada, el alumno PULSA SU SILLA: solo se pueden pulsar las libres
-   de su zona. Después, el plano con «AQUÍ» le acompaña hasta que se sienta.
-   No sirve para nada más.
-   SILLA = rectángulo de cada mesa sobre la imagen (776 × 1040), por su número.
-   Si una mesa cambia de sitio en el aula, hay que cambiar la imagen y esta lista.
-   Los nombres NO van aquí: llegan de la pestaña «Mesas» con cada fichaje. */
+/* ───────── plano del aula ─────────
+   Al entrar se pulsa una silla libre. SILLA = rectángulo de cada mesa sobre la imagen (776 × 1040), por su número.
+   Si una mesa cambia de sitio en el aula, hay que cambiarla aquí. */
 const SILLA = {
    8:[101,148,165,198],   7:[180,150,242,198],  24:[276,150,342,200],  23:[359,150,425,200],   // arriba
   11:[299,322,382,386],   3:[387,322,470,386],                                                 // tarima central
@@ -316,9 +298,8 @@ const SILLA = {
   21:[632,615,705,670],  19:[633,735,707,790],  18:[635,853,709,908],
    5:[206,895,270,955],   9:[318,895,382,955],   1:[434,895,498,955]                             // abajo
 };
-const SITIO = SILLA;   // compatibilidad: «¿tiene sitio en el plano?»
-/* 16 dic 2026 (Javier): el plano se enseña GIRADO 90° en sentido antihorario.
-   La imagen y la lista SILLA no se tocan: se gira al pintar. Pon false para verlo como antes. */
+const SITIO = SILLA;   // compatibilidad: ¿tiene sitio en el plano?
+/* El plano se enseña girado 90° en sentido antihorario. Con false, sin girar. */
 const GIRAR_PLANO = true;
 const PL_W = 776, PL_H = 1040;                       // tamaño de la imagen original
 const VB_W = GIRAR_PLANO ? PL_H : PL_W;              // tamaño del plano tal como se pinta
@@ -347,7 +328,7 @@ function planoAula(modo, mesas, opc){
     const txt = lin.map((t,i) => '<text x="' + cx + '" y="' + (cy + (lin.length>1 ? -3 + i*15 : 5)) + '"' +
                  (t.length * 8.6 > w - 6 ? ' textLength="' + (w-8) + '" lengthAdjust="spacingAndGlyphs"' : '') + '>' + escapar(t) + '</text>').join('');
     if (modo === 'elegir'){
-      const puede = im.libre && im.puede;   // el Codigo.gs decide (días de letras, reserva…)
+      const puede = im.libre && im.puede;   // lo decide el servidor
       capas += puede
         ? '<g class="pl-pick" data-n="' + n + '"><rect x="' + (x-4) + '" y="' + (y-4) + '" width="' + (w+8) + '" height="' + (h+8) + '" rx="8"/>' + txt + '</g>'
         : '<g class="pl-no"><rect x="' + (x-3) + '" y="' + (y-3) + '" width="' + (w+6) + '" height="' + (h+6) + '" rx="6"/>' + txt + '</g>';
@@ -371,7 +352,7 @@ function planoSVG(suya, mesas){ return planoAula('aqui', mesas, {suya: suya}); }
 
 function pantallaLeyendo(manual){
   clearTimeout(temporizador);
-  // si la hoja tarda, que se vea que sigue trabajando y no parezca colgada
+  // si tarda, que se vea que sigue trabajando
   temporizador = setTimeout(() => {
     const t = panel.querySelector('.texto');
     if (t) t.textContent = manual ? 'La hoja va un poco lenta. Espera…'
@@ -380,7 +361,7 @@ function pantallaLeyendo(manual){
   mostrar('<div class="spin"></div>' +
           '<div class="titulo">' + (manual ? 'Fichando…' : 'Carné leído') + '</div>' +
           '<div class="texto">' + (manual ? 'Un momento…' : 'Ya puedes retirar el móvil. Un momento…') + '</div>' +
-          // 18 dic 2026 (Javier): que sepa que ahora vienen unas preguntas
+          // aviso de que vienen unas preguntas
           '<div class="texto" style="opacity:.8;font-size:.8em">Ahora te hacemos unas preguntas rápidas 👇</div>');
 }
 
@@ -393,7 +374,7 @@ function pantallaError(msg){
   setTimeout(() => { if (panel.className.includes('on')) ocultar(); }, 8000);
 }
 
-/* «Tu mesa: Newton (M11)» en grande. Si no quedaba ninguna libre, el aviso. */
+/* La mesa, en grande. Si no quedaba ninguna libre, el aviso. */
 function htmlMesa(r){
   if (r && r.mesa && r.mesa.nombre){
     return '<div class="mesa"><small>Recuerda, tu mesa es</small><b>' + escapar(r.mesa.nombre) + '</b>' +
@@ -421,13 +402,8 @@ function pantallaFinal(icono, titulo, texto, clase, segundos, mesa){
   temporizador = setTimeout(ocultar, s*1000);
 }
 
-/* ═════════════════════════ EL FLUJO (30 sept 2026) ═════════════════════════
-   Tres pasos y nada más (Javier):
-     1. acerca el móvil
-     2. PREGUNTA 1 de 2 — ¿hasta qué hora te quedas?  (confirmar la suya o tocar otra)
-     3. PREGUNTA 2 de 2 — elige tu mesa               (pulsar una silla que brille)
-   y una pantalla final: «Tu mesa: X» con el AQUÍ, que vuelve sola a la cámara.
-   Si Javier ha puesto una pregunta en la pestaña «Preguntas», va como una más. */
+/* ───────── recorrido al entrar ─────────
+   1. acercar el carné   2. hasta qué hora   3. elegir mesa   y pantalla final, que vuelve sola a la cámara. */
 
 const TIEMPO_HORA   = 30;   // s para contestar la hora; si no, «no lo sé»
 const TIEMPO_ELEGIR = 45;   // s para elegir mesa; si no, una libre al azar
@@ -501,7 +477,7 @@ function pantallaElegir(r, k, total, despues, aviso){
   const elegir = async (n) => {
     if (hecho) return; hecho = true;
     clearTimeout(temporizador);
-    // 1 oct 2026: que se vea que está guardando (si no, parece colgada y tocan otra)
+    // que se vea que está guardando
     const nom = n ? ((r.mesas || []).find(m => m[0] === n) || [0, ''])[1] : '';
     mostrar('<div class="spin"></div>' +
             '<div class="titulo">' + (nom ? escapar(nom) : 'Buscándote mesa') + '</div>' +
@@ -523,8 +499,8 @@ function pantallaElegir(r, k, total, despues, aviso){
   temporizador = setTimeout(() => elegir(0), TIEMPO_ELEGIR*1000);
 }
 
-/* ── preguntas a medida de un alumno (pestaña «Preguntas») ──
-   16 dic 2026: pueden ser varias, al entrar o al salir, y con opción múltiple (preg.varias).
+/* ── preguntas a medida ──
+   Pueden ser varias, al entrar o al salir, y con opción múltiple (preg.varias).
    alExpirar: qué hacer si pasa el tiempo sin tocar nada. */
 function preguntarUna(r, preg, cab, despues, alExpirar){
   clearTimeout(temporizador);
@@ -560,7 +536,7 @@ function preguntarUna(r, preg, cab, despues, alExpirar){
     };
   });
 }
-/** Las preguntas a medida que manda la hoja (vale también la respuesta de un Codigo.gs antiguo). */
+/* Las preguntas a medida que llegan del servidor (también las de una versión anterior). */
 function preguntasDe(r){
   return (r.preguntas && r.preguntas.length) ? r.preguntas : (r.pregunta ? [r.pregunta] : []);
 }
@@ -574,7 +550,7 @@ function pantallaListo(r, corto){
     'verde', 12, htmlMesa(r));
 }
 
-/* manual = true → viene de «Fichar sin QR»: mismo fichaje, pero la hoja apunta Origen «Autofichado manual». */
+/* manual = true → viene de «Fichar sin QR»: mismo recorrido. */
 async function fichar(codigo, manual){
   ocupado = true;
   planoActual = '';
@@ -597,7 +573,7 @@ async function fichar(codigo, manual){
     pantallaFinal('👍', r.titulo, r.texto, 'verde', r.espera, htmlMesa(r)); return;
   }
   if (r.tipo === 'salida'){
-    // 16 dic 2026: la salida YA está apuntada en la hoja. Ahora, tres preguntas rápidas.
+    // la salida ya está apuntada; ahora, unas preguntas rápidas
     if (ENTREVISTA_SALIDA && r.id) entrevistaSalida(r);
     else pantallaFinal('👋', r.titulo, r.texto, 'verde', r.espera);
     return;
@@ -620,29 +596,18 @@ async function fichar(codigo, manual){
   preguntarSalida(r, corto, ++k, total, conMesa);
 }
 
-/* ═════════════════════════ LAS PREGUNTAS (16 dic 2026, 2.ª versión) ═════════════════════════
-   Javier: «cuando viene un niño mi pregunta es ¿qué vamos a hacer hoy?, y a la salida
-   ¿cuándo te vuelvo a ver? y ¿qué te llevas de deberes?».
-     AL ENTRAR  · ¿Qué vas a ver hoy?   asignaturas (varias) y, de cada una, el tema.
-     AL SALIR   · 1. ¿Cuándo vuelves?   Si tiene horario fijo NO se le pregunta el día: se le
-                      dice su próximo día y solo confirma («sí», «sí, pero a otra hora», «no»).
-                      Eso lo sabe la hoja (r.proxima). Si la hoja no lo manda, elige día y hora.
-                · 2. ¿Te llevas deberes? Sí → de qué. No → de qué los quiere (Javier se los manda).
-   La salida YA está apuntada antes de preguntar nada: si se va sin contestar, no pasa nada.
-   Todo va a la pestaña «Respuestas» con la acción «responder».
-   OJO: el tablero busca P_VUELVE con ese texto exacto y la respuesta empezando por
-   «aaaa-mm-dd hh:mm». Si se cambia aquí, hay que cambiarlo también allí.
-   Para quitarlas: PREGUNTA_HOY = false y/o ENTREVISTA_SALIDA = false. */
+/* ───────── preguntas ─────────
+   Al entrar: qué se va a ver. Al salir: cuándo se vuelve y qué deberes hay. */
 const PREGUNTA_HOY      = true;
 const ENTREVISTA_SALIDA = true;
 const TIEMPO_ENTREVISTA = 30;                 // s por pregunta
-const TIEMPO_HOY        = 45;                 // 18 dic 2026: «¿qué vas a ver hoy?» un poco más (hay que marcar tema)
+const TIEMPO_HOY        = 45;                 // algo más de tiempo: hay que marcar tema
 const P_HOY     = '¿Qué vas a ver hoy?';
-const P_TIPO    = '¿Lo de hoy es…?';   // 18 dic 2026: lo que dan ahora / algo atrasado / un examen
+const P_TIPO    = '¿Lo de hoy es…?';   // lo que se da ahora, algo atrasado o un examen
 const P_VUELVE  = '¿Cuándo vuelves?';
 const P_DEBERES = '¿Qué deberes te llevas?';
 const DIAS_VUELTA  = 6;                       // cuántos días se ofrecen para volver
-/* Javier: por la mañana se abre de 10 a 14; por la tarde, desde las 16. Hay medias horas. */
+/* Horario de apertura, con medias horas. */
 const HORAS_VUELTA = {'Por la mañana':['10:00','10:30','11:00','11:30','12:00','12:30','13:00'],
                       'Por la tarde':['16:00','16:30','17:00','17:30','18:00','18:30','19:00','19:30']};
 const ASIGNATURAS  = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
@@ -789,19 +754,11 @@ function preguntarHoy(r, corto, k, total, despues){
   temporizador = setTimeout(fin, TIEMPO_HOY*1000);
 }
 
-/* ═════════════════════════ EXÁMENES (18 dic 2026) ═════════════════════════
-   Javier: «que en la entrada la tablet tenga para poner fechas de exámenes».
-   Al entrar, después de «¿Qué vas a ver hoy?»: «¿Tienes algún examen?».
-     · Se le enseñan los que ya tiene apuntados (los manda la hoja en r.examenes), con
-       «✕ Ya no» para quitar el que se haya cancelado.
-     · «➕ Apuntar un examen»: asignatura → día (calendario de lunes a viernes) → tema (si quiere).
-   Van a la pestaña «Exámenes» de Fichaje Logaritmo (acciones «examen» y «examenQuitar»).
-   · Si el Codigo.gs aún es el antiguo (no manda r.examenes), la pregunta no sale.
-   · Si ficha dos veces el mismo día, la segunda ya no se le pregunta.
-   Para quitarla: PREGUNTA_EXAMENES = false. */
+/* ───────── exámenes ─────────
+   Se enseñan los ya apuntados, que se pueden quitar, y se añaden otros: asignatura, día y tema. */
 const PREGUNTA_EXAMENES = true;
-const SEMANAS_EXAMEN    = 5;     // semanas que enseña el calendario (con «Más adelante ›» pasa a las siguientes)
-const MAX_EXAMENES      = 8;     // igual que en Codigo.gs
+const SEMANAS_EXAMEN    = 5;     // semanas que enseña el calendario; «Más adelante ›» pasa a las siguientes
+const MAX_EXAMENES      = 8;     // igual que en el servidor
 
 function examenHecho(id, marcar){
   try {
@@ -815,7 +772,7 @@ function diasHasta(iso){
   const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), h = new Date(); h.setHours(12,0,0,0);
   return Math.round((d - h) / 86400000);
 }
-/** «jueves 14 de enero · en 5 días» */
+/* «jueves 14 de enero · en 5 días» */
 function fechaExamen(iso){
   const p = String(iso).split('-'), d = new Date(+p[0], +p[1]-1, +p[2], 12), n = diasHasta(iso);
   const txt = d.toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'});
@@ -928,9 +885,9 @@ function preguntarExamenes(r, corto, cab, despues){
     $('#exOk').onclick = () => guardar(nuevo, temas.filter(t => marcados[t]).join(', '));
   };
 
-  /* Se apunta en la lista al momento y se manda a la hoja por detrás. */
+  /* Se apunta en la lista al momento y se envía por detrás. */
   const guardar = (nuevo, tema) => {
-    // recuperación: se apunta delante del tema («Recuperación: Ondas»), así se ve en la lista y en la hoja
+    // recuperación: se apunta delante del tema
     if (nuevo.tipo === 'Recuperación') tema = 'Recuperación' + (tema ? ': ' + tema : '');
     const e = {asig: nuevo.asig, fecha: nuevo.fecha, tema: tema};
     const ya = lista.find(x => x.asig === e.asig && x.fecha === e.fecha);
@@ -955,8 +912,7 @@ function entrevistaSalida(r){
   planoActual = '';
   const corto = (r.nombre || '').trim().split(/\s+/)[0] || '';
   const adios = (extra) => pantallaFinal('👋', r.titulo || '¡Hasta luego!', (extra ? extra + ' ' : '') + (r.texto || ''), 'verde', extra ? 9 : 6);
-  /* Si Javier le ha preparado preguntas para la salida (pestaña «Preguntas», Cuándo = salida),
-     van EN LUGAR de la de deberes de siempre: suelen ser justo eso, pero a su medida. */
+  /* Si hay preguntas a medida para la salida, van en lugar de la de deberes. */
   const mias = (r.preguntas && r.preguntas.length) ? r.preguntas : [];
   const TOT = 1 + (mias.length || 1);
   const pinta = (k, titulo, cuerpo) => {
@@ -972,7 +928,7 @@ function entrevistaSalida(r){
 
   /* ── 1. ¿Cuándo vuelves? ── */
   const prox = (r.proxima && /^\d{4}-\d{2}-\d{2}$/.test(r.proxima.fecha || '')) ? r.proxima : null;
-  // 18 dic 2026: si Javier ya sabe que es su última clase (columna «Última clase»), no se pregunta.
+  // si es la última clase, no se pregunta
   const p1 = () => r.sinVuelta ? p2() : prox ? p1confirma() : p1dia();
   // tiene horario fijo: no se le pregunta, se le dice y confirma
   const p1confirma = () => {
@@ -989,8 +945,7 @@ function entrevistaSalida(r){
       else { guardarRespuesta(r, P_VUELVE, 'No lo sé'); p2(); }
     });
   };
-  /* 18 dic 2026 (Javier): además de un día concreto, «después de las vacaciones» (solo si están
-     cerca) y «aún no lo sé · os escribo por WhatsApp». Nada de «no voy a volver»: es muy bestia. */
+  /* Además de un día concreto: después de las vacaciones o aún sin fecha. */
   const vacaciones = () => {
     const hoy = isoDia(new Date()), en14 = isoDia(new Date(Date.now() + 14*86400000));
     return CERRADO.find(c => c[0] > hoy && c[0] <= en14) || null;
@@ -1027,7 +982,7 @@ function entrevistaSalida(r){
       if (i >= mias.length) return adios(avisoJavier);
       return preguntarUna(r, mias[i], htmlPaso(2 + i, TOT), () => p2(i + 1), ocultar);
     }
-    /* 18 dic 2026 (Javier): saber si son deberes de la academia, del colegio, de los dos o ninguno. */
+    /* Deberes de la academia, del colegio, de los dos o ninguno. */
     pinta(2, '¿Te llevas deberes?',
       '<div class="ops"><button class="si" data-x="academia">De la academia</button><button data-x="colegio">Del colegio</button></div>' +
       '<div class="ops"><button data-x="los dos">De los dos</button><button class="sec" data-x="no">Ninguno</button></div>');
@@ -1053,12 +1008,8 @@ function entrevistaSalida(r){
   p1();
 }
 
-/* ═════════════════════════ PRIMERA VEZ AQUÍ: ALTA EN LA TABLET (16 dic 2026) ═════════════════════════
-   Javier: «que la inscripción se la haga el niño». Escribe su nombre → la hoja le da el
-   siguiente código y lo apunta en Alumnos → dice su horario si lo sabe → sale su carné QR
-   para hacerle una foto → ficha la entrada.
-   Textos en impersonal, para no preguntar si es chico o chica.
-   El botón solo aparece si el Codigo.gs del fichaje sabe dar altas (lo dice su «ping»). */
+/* ───────── primera vez: alta en la tablet ─────────
+   Nombre, horario si se sabe y carné QR. Textos en impersonal. */
 const TIEMPO_ALTA = 90;
 const DIAS_ALTA  = [['L','Lunes'],['Ma','Martes'],['Mi','Miércoles'],['Ju','Jueves'],['Vi','Viernes'],['Sa','Sábado']];
 let alta = null;      // {texto, id, nombre, horario} mientras está abierta
@@ -1202,17 +1153,11 @@ function escapar(s){
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-/* ═════════════════════════ FICHAR SIN QR (28 oct 2026) ═════════════════════════
-   Para quien no trae el móvil. Botón abajo a la izquierda → teclado propio (no el de
-   la tablet) → escribe su nombre → «¿Eres Ana P.?» → el MISMO flujo que con el carné.
-   La hoja lo apunta con Origen «Autofichado manual»; si ya estaba dentro, es su salida.
-   NADIE debe poder sacar la lista de alumnos (Javier): aquí no va ningún nombre (el
-   repo es público) y la tablet nunca recibe una lista. Manda las letras escritas
-   (mínimo MIN_LETRAS) a la acción «buscar» del Codigo.gs, que contesta con 1 o 2
-   nombres como mucho, y solo de un grupo reducido (ver apiBuscar allí). */
+/* ───────── fichar sin QR ─────────
+   Teclado propio y confirmación del nombre. Aquí no hay ningún nombre ni se recibe ninguna lista. */
 const TIEMPO_MANUAL = 60;    // s sin tocar nada → vuelve a la cámara
-const MIN_LETRAS    = 3;     // lo mismo que SUG_MIN_LETRAS del Codigo.gs
-const ESPERA_TECLA  = 350;   // ms tras la última letra antes de preguntar a la hoja
+const MIN_LETRAS    = 3;     // igual que en el servidor
+const ESPERA_TECLA  = 350;   // ms de espera tras la última letra
 const TECLAS = ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'];
 let manual = null;           // {texto, res, mas, estado, error, n, t} mientras está abierto
 
@@ -1340,7 +1285,7 @@ function confirmarManual(a){
   temporizador = setTimeout(cerrarManual, 30000);
 }
 
-/* ───────────────────────── hablar con Apps Script ───────────────────────── */
+/* conexión con el servidor */
 function llamar(params){
   return new Promise((resolve, reject) => {
     const cb = 'cb_' + Date.now() + '_' + Math.floor(Math.random()*100000);
@@ -1381,8 +1326,7 @@ const lienzo = document.createElement('canvas');
 const ctx = lienzo.getContext('2d', {willReadFrequently:true});
 let detector = null;
 
-/* Frontal por defecto: la pantalla mira al alumno mientras ficha. El botón de abajo
-   a la derecha cambia a la trasera; la tablet se acuerda de la elección (Javier, 29 sept 2026). */
+/* Cámara frontal por defecto. El botón cambia a la trasera y se recuerda la elección. */
 let modoCam = 'user';
 try { if (localStorage.getItem('camara') === 'environment') modoCam = 'environment'; } catch(e){}
 let flujo = null, bucle = false;
@@ -1390,7 +1334,7 @@ let flujo = null, bucle = false;
 function pintarBotonCam(){
   $('#camBtn').textContent = modoCam === 'user' ? '📷 Cámara frontal' : '📷 Cámara trasera';
   video.classList.toggle('espejo', modoCam === 'user');
-  // 1 oct 2026: dónde tiene que poner el móvil, según la cámara que esté puesta
+  // dónde poner el carné, según la cámara
   if (modoCam === 'user'){
     $('#instr1').textContent = 'Pon el móvil por DELANTE';
     $('#instr2').textContent = 'Frente a la pantalla, dentro del recuadro. Se lee solo.';

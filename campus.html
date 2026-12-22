@@ -7,30 +7,9 @@
 <meta name="theme-color" content="#0F3A4D">
 <title>Campus · Academia Logaritmo</title>
 <link rel="icon" href="favicon.png">
-<!--
-  CAMPUS DEL ALUMNO — Academia Logaritmo (22 dic 2026) · EN PRUEBAS
-  ─────────────────────────────────────────────────────────────
-  Javier: «una especie de campus virtual de la academia: deberes, exámenes, que pueda poner ahí
-  sus exámenes… privado, pero útil a los padres o a los alumnos».
-    · Dos maneras de entrar. «Ver un ejemplo»: todo inventado y se queda en este navegador. Con clave: habla con
-      el Apps Script del campus (proyecto aparte, «CAMPUS — Codigo.gs») y la hoja devuelve solo lo de ese alumno.
-      Solo entran los códigos que Javier ha abierto en el script (ABIERTOS). En este archivo no hay datos de alumnos.
-    · Lo que pide con clave (reservar, no puedo ir, examen, nota, ejercicios) es una PETICIÓN: cae en la pestaña
-      «Campus peticiones» y la academia contesta sí o no. Su ficha y el temario visto
-      van a la pestaña «Campus fichas»; los deberes y temas de examen que tacha se quedan en su navegador.
-    · Recursos: cada alumno ve los suyos (columna «Recursos» de la pestaña «Campus») y los de sus deberes.
-    · «Qué vamos a ver» y el progreso salen de la pestaña «Campus programa». En la próxima clase se pregunta
-      «¿Vas a venir?»: el sí solo queda apuntado; el no lleva motivo y, si quiere, a qué día la mueve.
-    · Cuatro zonas separadas: «Estudio» (exámenes, deberes, notas), «Recursos» (simuladores y hojas),
-      «Mis clases» (lo administrativo: asistencia y calendario) y «Mi ficha» (lo que la academia necesita
-      saber del alumno para preparar sus clases).
-    · En «Estudio», el índice de los 32 cuadernos de la academia (material/cuadernos.js) para ir tachando
-      lo que ha visto de cada uno: sirve para ver, ante una recuperación, qué ha visto y qué le falta.
-    · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
-      ejercicios»), deberes con su hoja o su simulador, material, notas con estadísticas y calendario de clases
-      (asistencia confirmada, en revisión la última semana, clases previstas, faltas y festivos). El calendario
-      es interactivo: se toca un día para reservar una clase suelta o para avisar de que no se viene.
--->
+<!-- CAMPUS DEL ALUMNO — Academia Logaritmo
+  Se entra con la clave que da la academia, o a un ejemplo inventado. Cuatro zonas: Estudio, Recursos, Mis clases y Mi ficha.
+  Lo que se pide aquí queda pendiente hasta que la academia lo confirma. En este archivo no hay datos de alumnos. -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   [hidden]{display:none!important}
@@ -134,12 +113,12 @@
   .calG button{position:relative;aspect-ratio:1;padding:0;font-size:16px;font-weight:600;background:transparent;color:#fff;border-radius:12px;
     font-variant-numeric:tabular-nums}
   .calG button.cl{background:#2e9e6a;font-weight:800}
-  /* 22 dic 2026 — más tipos de día: en revisión, prevista, falta y festivo */
+  /* más tipos de día: en revisión, prevista, falta y festivo */
   .calG button.rv{background:repeating-linear-gradient(135deg,rgba(255,255,255,.26) 0 4px,rgba(255,255,255,.08) 4px 8px);font-weight:800}
   .calG button.pr{border:2px dashed rgba(255,255,255,.6)}
   .calG button.fa{border:2px solid #ff8a80;color:#ffb3ad;text-decoration:line-through}
   .calG button.fe{background:rgba(255,255,255,.05);color:#ff9d94}
-  /* calendario interactivo (22 dic 2026): reservas del alumno y avisos de «no voy» */
+  /* calendario interactivo: reservas y avisos de ausencia */
   .prog ul,.prog ol{margin:6px 0 0;padding-left:20px;font-size:16px;line-height:1.45}
   .prog .cuando{display:block;font-weight:800;font-size:18px;color:#E9A93A}
   .prog + .prog{margin-top:10px}
@@ -285,7 +264,7 @@
   </div>
   <div class="prueba" id="avisoPrueba"><b>Esto es una prueba.</b> La alumna y sus datos son inventados. Lo que apuntes se queda solo en este móvil.</div>
 
-  <!-- Tres zonas separadas (22 dic 2026): lo de estudiar, los recursos y lo administrativo de sus clases -->
+  <!-- Zonas separadas: estudio, recursos y clases -->
   <div class="zonas" role="tablist" aria-label="Zonas del campus">
     <button role="tab" data-zona="estudio">Estudio</button>
     <button role="tab" data-zona="recursos">Recursos</button>
@@ -294,7 +273,7 @@
   </div>
 
   <div class="zona" id="zEstudio" role="tabpanel">
-    <!-- Javier (22 dic 2026): «el progreso, qué vamos a ver hoy, programación de las clases» -->
+    <!-- Progreso y programa de las clases -->
     <div class="tanda"><span>Qué vamos a ver</span></div>
     <div id="lProg"></div>
 
@@ -347,11 +326,7 @@
     <div id="lRes"></div>
   </div>
 
-  <!-- MI FICHA (22 dic 2026). Javier: «una plantilla para un alumno… planificar las clases, saber los exámenes
-       que ha hecho, fechas de exámenes que tiene y temario… desde su propio perfil». Lleva lo que Javier
-       pregunta siempre: curso y centro, asignaturas, nota de la última evaluación, por dónde van en clase,
-       qué le cuesta (se eligen del índice de los cuadernos), su horario y qué otros días podría venir.
-       El plan de clases hasta cada examen se quitó el mismo día: «demasiada información inútil». Sin teléfonos, direcciones ni nada de salud. -->
+  <!-- Mi ficha: curso y centro, asignaturas, temario visto y horario -->
   <div class="zona" id="zFicha" role="tabpanel">
     <h2 class="soloImp">Ficha para planificar las clases</h2>
     <p class="zonaQue">Lo que la academia necesita saber de ti para preparar tus clases. Tenlo al día: es un minuto y se guarda solo.</p>
@@ -449,7 +424,7 @@ const MATERIAL = {
   perp: {pon: 'perpendicular', tipo: 'sim', tit: 'Perpendicular común a dos rectas', que: 'Dos rectas en paramétricas, en 3D: el vector perpendicular, los dos planos y su intersección, paso a paso.', url: 'material/perpendicular-comun.html', boton: 'Abrir'},
   hoja: {pon: 'gravitacion', tipo: 'hoja', tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con cronómetro. La solución se abre cuando metes tu número.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
 };
-/** En la hoja Javier escribe «órbitas» o «gravitación»; aquí se busca a qué recurso corresponde. */
+/* Busca a qué recurso corresponde cada nombre. */
 function recurso(t){
   const x = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return Object.keys(MATERIAL).find(k => k === x || MATERIAL[k].pon === x) || '';
@@ -463,15 +438,12 @@ function lectivo(n){
   while (d.getDay() === 0 || d.getDay() >= 5) d.setDate(d.getDate() + 1);
   return iso(d);
 }
-/* Festivos de Madrid capital del curso 2026-27 (calendario laboral oficial) y cierre de la academia en Navidad.
-   En la versión de verdad esto saldrá de la hoja, no de aquí. */
+/* Festivos del curso 2026-27 y cierre de Navidad. */
 const FESTIVOS = {'2026-10-12':'Fiesta Nacional','2026-11-02':'Todos los Santos (trasladado)','2026-11-09':'La Almudena',
   '2026-12-07':'Día de la Constitución (trasladado)','2026-12-08':'La Inmaculada','2026-12-25':'Navidad','2027-01-01':'Año Nuevo',
   '2027-01-06':'Reyes','2027-03-19':'San José','2027-03-25':'Jueves Santo','2027-03-26':'Viernes Santo'};
 function festivo(s){ return FESTIVOS[s] || (s >= '2026-12-24' && s <= '2027-01-01' ? 'Academia cerrada por Navidad' : ''); }
-/* Cuándo abre la academia, en minutos desde medianoche. De lunes a viernes, de 11 a 13 y de 16 a 20:30; sábados
-   de 10 a 14; domingos y festivos, cerrado. Del 2 al 9 de enero de 2027, solo mañanas de 10 a 14.
-   En la versión de verdad esto saldrá de la hoja, y las horas libres, del reparto de mesas. */
+/* Horario de apertura, en minutos desde medianoche. */
 const SOLO_MANANA = {'2027-01-02':1,'2027-01-04':1,'2027-01-05':1,'2027-01-07':1,'2027-01-08':1,'2027-01-09':1};
 function tramos(s){
   const w = deIso(s).getDay();
@@ -553,7 +525,7 @@ function vistoEjemplo(que){
 const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}, reservas: {}, novoy: {}, vengo: {}, ficha: null, visto: null});
 let mio = VACIO();
 let real = false, clave = '', cajon = 'campusPrueba2';     // real = ha entrado con clave
-const DE_LA_HOJA = ['ex', 'notas', 'pedidos', 'reservas', 'novoy', 'vengo'];   // con clave, esto lo dice la hoja y no se guarda aquí
+const DE_LA_HOJA = ['ex', 'notas', 'pedidos', 'reservas', 'novoy', 'vengo'];   // con clave, llega del servidor y no se guarda aquí
 function leeMio(){ mio = VACIO(); try { const j = JSON.parse(localStorage.getItem(cajon) || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
 function guardaMio(){
   const g = Object.assign({}, mio); if (real) DE_LA_HOJA.forEach(k => delete g[k]);
@@ -561,13 +533,13 @@ function guardaMio(){
   try { localStorage.setItem(cajon, JSON.stringify(g)); } catch(e){}
 }
 
-/* ───────── la ficha, a la hoja: se manda sola unos segundos después del último cambio ───────── */
-let version = 0;                                          // la del Apps Script que ha contestado
-let fichaEnHoja = false, mandado = '', relojFicha = 0;     // fichaEnHoja = el Apps Script ya sabe guardarla (versión 2)
+/* la ficha se guarda sola unos segundos después del último cambio */
+let version = 0;                                          // versión del servidor
+let fichaEnHoja = false, mandado = '', relojFicha = 0;     // el servidor ya sabe guardar la ficha
 function retrato(){ return JSON.stringify([mio.ficha, mio.visto]); }
 function diceFicha(t){ $('#fGuardado').textContent = t; }
 function programaFicha(){ diceFicha('Guardando…'); clearTimeout(relojFicha); relojFicha = setTimeout(mandaFicha, 2500); }
-/** Lo mismo que la ficha, pero escrito para leerlo en la hoja: nombre del cuaderno y temas vistos de cada asignatura. */
+/* La ficha en texto: cuaderno y temas vistos de cada asignatura. */
 function textosFicha(){
   const t = {};
   ficha().asigs.forEach(x => {
@@ -588,8 +560,8 @@ async function mandaFicha(){
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && mio.pend) mandaFicha(); });
 
-/* ───────── hablar con la hoja (solo si ha entrado con clave) ───────── */
-/* Dirección del Apps Script DEL CAMPUS (no la del fichaje). Vacía = las claves no están activadas. */
+/* conexión con el servidor (solo con clave) */
+/* Dirección del servidor. Vacía = las claves no están activadas. */
 const API = 'https://script.google.com/macros/s/AKfycbxUAd48OOoK8O9JwNCVDrX0ZTX7fv9WU5Qb3HsQ0cDfU17zufihdN08I71VrAvZj55kEw/exec';
 async function api(params){
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
@@ -611,7 +583,7 @@ function ponPeticiones(l){
   peticiones = l || [];
   mio.ex = []; mio.notas = {}; mio.pedidos = {}; mio.reservas = {}; mio.novoy = {}; mio.vengo = {};
   peticiones.filter(p => p.estado !== 'no').forEach(p => {
-    const id = p.fecha + '|' + p.asig + (p.tipo === 'examen' && !p.fecha ? ' · ' + p.detalle : '');     // igual que idExamen_ en el Apps Script
+    const id = p.fecha + '|' + p.asig + (p.tipo === 'examen' && !p.fecha ? ' · ' + p.detalle : '');     // igual que en el servidor
     if (p.tipo === 'reserva'){ const m = p.detalle.match(/^(\d\d:\d\d) · (\d+)/); if (m) mio.reservas[p.fecha] = {hora: m[1], min: +m[2], ref: p.ref, si: p.estado === 'si', pago: p.estado === 'pago', resp: p.respuesta}; }
     if (p.tipo === 'novoy') mio.novoy[p.fecha] = {ref: p.ref, si: p.estado === 'si', resp: p.respuesta};
     if (p.tipo === 'vengo') mio.vengo[p.fecha] = {ref: p.ref};
@@ -680,7 +652,7 @@ function proximaClase(){
   for (let n = 0; n <= MAX_DIAS; n++){ const s = iso(mas(n)); if (['pr', 'cf', 'nv'].indexOf(tipoDia(s, {})) >= 0) return s; }
   return '';
 }
-/** Javier (22 dic 2026): «que aparezca un botón de ¿vas a venir? Sí, confirmo; y si es que no, que diga por qué y la movemos». */
+/* Confirmar asistencia, o avisar de que no se puede y pedir un cambio. */
 function vasAVenir(s){
   if (diasA(s) > 7 || (real && version < 5)) return '';
   const nv = mio.novoy[s];
@@ -692,7 +664,7 @@ async function siVengo(s, b){
   if (real){ b.disabled = true; const mal = await pedir({accion: 'vengo', fecha: s}); if (!datos) return; pintar(); return toast(mal || '✔ Confirmado. Te esperamos.'); }
   delete mio.novoy[s]; mio.vengo[s] = 1; guardaMio(); pintar(); toast('✔ Confirmado. En el ejemplo no le llega a nadie.');
 }
-const MOTIVOS = ['Entrenamiento u otra actividad', 'Tengo que estudiar para un examen', 'Viaje o plan familiar', 'Otra cosa'];   // los mismos que en el Apps Script
+const MOTIVOS = ['Entrenamiento u otra actividad', 'Tengo que estudiar para un examen', 'Viaje o plan familiar', 'Otra cosa'];   // los mismos que en el servidor
 /** No puede venir: el motivo (de una lista, sin escribir) y, si quiere, a qué día y hora la mueve. */
 function noPuedo(s){
   const suelta = !!mio.reservas[s], porDia = {}, libres = [];
@@ -841,7 +813,7 @@ function pintaCal(){
   pintaReservas();
   pintaHechos();
 }
-/* Lo que acepta antes de pedir (Javier, 22 dic 2026: «poner siempre: esto no está confirmado hasta que…»). */
+/* Condiciones que se aceptan antes de pedir una clase. */
 const HORAS_AVISO = 24;
 function condiciones(id){
   return '<div class="ojo"><b>Esto es una petición, no una reserva.</b> La clase es tuya cuando la academia te dice que hay hueco y está pagada (o descontada de tu bono). Hasta entonces no cuentes con ella.<br>' +
@@ -852,8 +824,8 @@ function condiciones(id){
 function enQueEsta(o){ return o.si ? 'CONFIRMADA' : o.pago ? 'SIN CONFIRMAR: hay hueco, falta el pago' : 'SIN CONFIRMAR: la academia aún no ha contestado'; }
 let leido = false;      // la casilla del panel de varias clases, que se repinta
 
-/* ───────── pedir varias clases de una vez (Javier, 22 dic 2026: «que no las pidas de una en una») ───────── */
-const MAX_DIAS = 60, MAX_DE_GOLPE = 20;       // los mismos topes que tiene el Apps Script
+/* pedir varias clases de una vez */
+const MAX_DIAS = 60, MAX_DE_GOLPE = 20;       // los mismos topes que en el servidor
 const TIEMPOS = [[60, '1 h'], [90, '1 h 30'], [120, '2 h']];
 let varias = null, ultima = null;             // varias = {fecha: {m: minuto en que empieza, d: duración}}; null = no está eligiendo
 /** Horas a las que se puede empezar ese día para estar d minutos. */
@@ -894,7 +866,7 @@ async function pideVarias(b){
   b.disabled = true; b.textContent = 'Enviando…';
   let mal;
   if (version >= 3) mal = await pedir({accion: 'reservas', lista: l});
-  else for (const x of l){                          // con el Apps Script anterior van de una en una
+  else for (const x of l){                          // con una versión anterior del servidor, van de una en una
     mal = await pedir(Object.assign({accion: 'reserva'}, x));
     if (mal) break;
     if (varias) delete varias[x.fecha];
@@ -1170,7 +1142,7 @@ function empezar(){
 function entrarEjemplo(){
   real = false; clave = ''; cajon = 'campusPrueba2'; leeMio(); datos = ejemplo(); sesion(true); empezar();
 }
-/** Entra con la clave: la hoja devuelve solo lo de ese alumno. La clave se recuerda hasta que cierre la pestaña. */
+/* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
   const e = $('#errClave'), b = $('#entrar'), mal = t => { e.textContent = t; e.style.display = 'block'; };
   e.style.display = 'none';
@@ -1189,7 +1161,7 @@ async function entrarClave(c){
     ficha: {centro: '', objetivo: 'Aprobar todo', extra: [], asigs: asigs.map(a => ({a: a, nota: '', cuad: '', vamos: '', cuesta: ''}))}
   });
   version = r.version || 1; fichaEnHoja = 'ficha' in r; mandado = '';
-  if (r.ficha && !mio.pend){ mio.ficha = r.ficha.ficha; mio.visto = r.ficha.visto; }     // manda la hoja, salvo que aquí haya cambios sin enviar
+  if (r.ficha && !mio.pend){ mio.ficha = r.ficha.ficha; mio.visto = r.ficha.visto; }     // manda el servidor, salvo que haya cambios sin enviar
   ficha(); visto(); if (!mio.pend) mandado = retrato();
   diceFicha('');
   ponPeticiones(r.peticiones); empezar();

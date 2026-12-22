@@ -7,21 +7,8 @@
 <meta name="theme-color" content="#0F3A4D">
 <title>Profes · Academia Logaritmo</title>
 <link rel="icon" href="favicon.png">
-<!--
-  PÁGINA DE LOS PROFES — Academia Logaritmo (18 dic 2026)
-  ─────────────────────────────────────────────────────────
-  Javier: «darle a la profe una tablet y que vaya apuntando el progreso de cada niño:
-  hoy se ha portado mal, hoy no sé qué… y que pueda hacer una foto o grabar un audio».
-    · El profe mete SU clave (pestaña «Profes» de Fichaje Logaritmo). Se queda guardada en la tablet.
-    · Ve los alumnos que Javier le ha puesto hoy en «Reparto»: mesa, si ya ha llegado, lo que el
-      alumno dijo en la tablet que iba a ver, sus próximos exámenes y lo que Javier le dice.
-    · Toca a uno y apunta: qué ha trabajado, cómo se ha portado, cómo ha trabajado, una nota,
-      fotos del trabajo. Va a la pestaña «Seguimiento» y a Drive.
-    · 22 dic 2026: arriba, sus alumnos en barras por hora; debajo «Para hacer ahora» y «Para hacer
-      después». Las mesas salen por su nombre (pestaña «Mesas»).
-  No hay ningún dato de alumnos en este archivo: todo llega de la hoja y solo con clave.
-  Habla con el MISMO Apps Script que el scanner (la dirección de abajo), por POST.
--->
+<!-- PÁGINA DE PROFES — Academia Logaritmo
+  Alumnos del día, tareas y seguimiento. Se entra con clave. En este archivo no hay datos de alumnos. -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%}
@@ -69,7 +56,7 @@
   .hecho{font-size:14px;color:#7fe0b0;font-weight:700}
   .quien{font-size:13px;opacity:.65;font-weight:700}
 
-  /* la tarde en barras, «ahora» y «después» (22 dic 2026) */
+  /* la tarde en barras, «ahora» y «después» */
   .caja{background:rgba(255,255,255,.07);border-radius:18px;padding:14px 16px;margin-bottom:16px}
   .caja h2{font-size:19px;margin-bottom:10px}
   .caja.ya{background:rgba(233,169,58,.16);border:2px solid rgba(233,169,58,.55)}
@@ -126,7 +113,7 @@
   .notas{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:6px}
   .notas button{padding:14px 0;font-size:20px;background:rgba(255,255,255,.12);color:#fff;border:3px solid transparent}
   .notas button.on{background:#E9A93A;color:#20160A;border-color:#fff}
-  /* «Para ti»: preguntas y recordatorios para el profe (18 dic 2026) */
+  /* avisos y recordatorios */
   .avs{display:flex;flex-direction:column;gap:10px}
   .av{background:#fff;color:#12303d;border-radius:16px;padding:12px 14px;border-left:8px solid #E9A93A;display:flex;flex-direction:column;gap:8px}
   .av.pregunta{border-left-color:#B3261E}
@@ -137,7 +124,7 @@
   .av .bs button{padding:11px 14px;font-size:16px}
   .av .bs button.sec{background:#e4ebee;color:#12303d}
   .av .bs button.x{background:transparent;color:#6b7d86;margin-left:auto}
-  /* temporizador de cada alumno, como el panel de la tele (18 dic 2026) */
+  /* temporizador de cada alumno */
   .crono{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.22);border-radius:12px;padding:8px 12px}
   .crono .disp{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;color:#e9a93a;min-width:4.2ch}
   .crono .lbl{font-size:13px;font-weight:700;opacity:.75;line-height:1.2}
@@ -173,11 +160,11 @@
   .barraAbajo{position:fixed;left:0;right:0;bottom:0;padding:12px 18px calc(12px + env(safe-area-inset-bottom));
     background:#0b2d3c;display:flex;gap:12px;box-shadow:0 -6px 20px rgba(0,0,0,.3)}
   .barraAbajo button{flex:1;font-size:22px;padding:18px}
-  /* elegir mesa (18 dic 2026) */
+  /* elegir mesa */
   .mesa.toca{cursor:pointer;border:2px solid transparent}
   .mesa.toca:after{content:' ✎';font-size:13px}
   .mesa.sin{background:rgba(255,255,255,.14);color:#fff}
-  /* ── AULA (18 dic 2026): el mismo plano que «Aula de hoy» del tablero ── */
+  /* ── plano del aula ── */
   #pAula{padding:12px 14px}
   #pAula.on{display:flex;flex-direction:column;height:100%}
   .aula{flex:1;min-height:0;display:flex;gap:14px}
@@ -230,7 +217,7 @@
 </head>
 <body>
 
-<!-- 1 · clave -->
+<!-- 1 · entrar -->
 <div class="pant" id="pEntrar">
   <img src="logo.png" alt="" onerror="this.style.display='none'">
   <h1>Profes</h1>
@@ -327,8 +314,7 @@
   </div>
 </div>
 <div id="pregunta"></div>
-<!-- cámara dentro de la página (18 dic 2026): sin salir a la app de cámara, que en móviles con
-     poca memoria cerraba Chrome y se perdía la ficha («falta de memoria»). Varias fotos seguidas. -->
+<!-- cámara dentro de la página; permite varias fotos seguidas -->
 <div id="cam"><video id="camV" playsinline muted autoplay></video>
   <div class="camBar"><span id="camN"></span><button class="ok" id="camDisp">📸 Hacer foto</button><button class="sec" id="camFin">Listo</button></div>
   <div id="camFlash"></div></div>
@@ -337,7 +323,7 @@
 
 <script src="material/cuadernos.js"></script>
 <script>
-/* La MISMA dirección /exec que pone scanner.html (Apps Script «Fichaje Logarimto»). */
+/* Dirección del servidor. */
 const API = 'https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec';
 
 const MAX_FOTOS   = 6;
@@ -353,13 +339,11 @@ const TEMAS = {   /* los mismos que la tablet de la entrada */
   'Inglés':['Grammar','Writing','Reading','Vocabulary']
 };
 
-/* Frases rápidas: el profe toca y no escribe (Javier: «cuanto menos tenga que escribir, mejor»). */
+/* Frases rápidas, para no tener que escribir. */
 const RAPIDAS = ['Le cuesta este tema','Tiene dudas para Javier','Se ha distraído con el móvil',
                  'No le he podido atender mucho','Ha tenido que esperar mucho','Estaba molesto'];
-/* Temas por CURSO y TRIMESTRE (Javier, 18 dic 2026: «que salga lo mínimo posible»).
-   Se enseñan los del trimestre en el que estamos; «+ Otros temas» abre el resto.
-   El curso sale de la columna «Curso» de Alumnos. Sin curso, los temas quedan plegados.
-   En ESO, Física y Química van juntas (FyQ). Se pueden cambiar sin tocar nada más. */
+/* Temas por curso y trimestre. Se enseñan los del trimestre actual; «+ Otros temas» abre el resto.
+   Sin curso, los temas quedan plegados. En ESO, Física y Química van juntas (FyQ). */
 const TEMARIO = {
   '1ESO': {'Matemáticas':[['Números naturales','Divisibilidad','Números enteros'],['Fracciones','Decimales','Proporcionalidad'],['Álgebra','Geometría','Estadística']]},
   '2ESO': {'Matemáticas':[['Enteros y fracciones','Potencias y raíces','Proporcionalidad'],['Expresiones algebraicas','Ecuaciones','Sistemas'],['Funciones','Pitágoras y semejanza','Estadística']],
@@ -487,11 +471,8 @@ function tarjeta(a, i, grupo){
     (a.hechos ? '<div class="hecho">✍️ Seguimiento apuntado' + (a.hechos > 1 ? ' (' + a.hechos + ')' : '') + '</div>' : '') +
     '</div>';
 }
-/* ───────── «Para ti» (18 dic 2026) ─────────
-   Javier: «si un niño no ha fichado al irse, que le pregunte al profe: ¿sigue Pepito?
-   ¿se ha ido a su hora o 15 min más tarde?». Y recordatorios: pídele foto del cuaderno,
-   ¿sabes la fecha de sus exámenes?, al entrar ha dicho que tiene examen.
-   Lo que el profe quita con ✕ no vuelve a salir ese día (en esa tablet o móvil). */
+/* ───────── avisos ─────────
+   Salidas sin fichar, exámenes cercanos y fotos pendientes. Lo que se quita con ✕ no vuelve a salir ese día. */
 const CIERRE = '20:30';
 function hmDe(m){ return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); }
 const abiertoSal = {};   // qué submenú tiene abierto cada pregunta de salida
@@ -502,7 +483,7 @@ function avisos(){
   mios().forEach((a, i) => {
     const n = a.nombre.split(' ')[0];
     if (a.estado === 'dentro' && a.prevista && ahora >= minutos(a.prevista) && !q['sal' + a.id]){
-      // Javier: primero «se fue a su hora / más tarde / se va ahora / sigue»; si elige «más tarde» o
+      // primero se pregunta si se fue o sigue; si hace falta,
       // «sigue», entonces pregunta cuánto (15 min, 30 min, 1 h…).
       const p = minutos(a.prevista), k = 'sal' + a.id, abierto = abiertoSal[k], bs = [];
       const masTarde = [15, 30, 45, 60, 90].map(x => p + x).filter(m => m < ahora);
@@ -544,7 +525,7 @@ function avisos(){
   mios().forEach((a, i) => { if (a.estado === 'dentro') deberesDe(a).filter(d => d.puesto !== datos.fecha && (!d.para || d.para <= datos.fecha) && !q['deb' + d.fila + d.que]).forEach(d =>
     out.unshift({k: 'deb' + d.fila + d.que, tipo: '', i: i, deb: d, q: '📚 ' + esc(corto(a)) + ': ¿ha hecho los deberes?<small>' + esc(d.que) + (d.puesto ? ', desde el ' + fechaCorta(d.puesto) : '') +
       (d.dice ? '. En la tablet ha dicho: ' + esc(d.dice) : '') + '</small>', bs: botonesDeber()})); });
-  // los encargos de Javier (pestaña «Encargos»): el texto y lo que se pide salen de la hoja
+  // encargos de la academia
   mios().forEach((a, i) => encargosDe(a).filter(e => tocaEncargo(e, a)).forEach(e => out.unshift({k: 'enc' + e.fila, tipo: '', i: i, enc: e,
     q: '📌 ' + esc(corto(a)) + '<small style="font-size:17px;opacity:1">' + esc(e.que) + '</small>',
     bs: e.tipo === 'foto' ? [['📷 Hacer la foto', 'ficha']] : e.tipo === 'texto' ? [['Guardar', 'encargo']] : [['Hecho', 'encargo']]})));
@@ -562,8 +543,7 @@ function avisos(){
   // primero las preguntas de salida
   return out.sort((x, y) => (y.tipo === 'pregunta') - (x.tipo === 'pregunta'));
 }
-/* ───────── encargos y asistencia (22 dic 2026) ─────────
-   Javier: «que lo que se le pide al profe dependa de lo que la página lea, no del código». */
+/* ───────── encargos y asistencia ───────── */
 const noVienen = {};     // a quién ha tocado el profe como «no ha venido», antes de confirmar
 function encargosDe(a){ return (datos.encargos || []).filter(e => e.id === a.id); }
 function tocaEncargo(e, a){
@@ -576,7 +556,7 @@ async function hacerEncargo(e, a, texto){
   if (!r.ok){ if (r.clave) salir(); else toast(r.error || 'No se ha guardado.', true); return false; }
   datos.encargos = datos.encargos.filter(x => x.fila !== e.fila); return true;
 }
-/** Confirma quién está y quién no. Va a la hoja: fichaje de hoy o «Excepciones». */
+/* Confirma quién está y quién no. */
 async function pasarLista(presentes, faltan){
   const r = await api({accion:'asistencia', presentes: presentes.map(a => a.id), faltan: faltan.map(a => a.id)}, 60);
   if (!r.ok){ if (r.clave) salir(); else toast(r.error || 'No se ha guardado.', true); return false; }
@@ -587,7 +567,7 @@ async function pasarLista(presentes, faltan){
   Object.keys(noVienen).forEach(k => delete noVienen[k]);
   return true;
 }
-/* Sin lista ni sugerencias: Javier no quiere que nadie vea quién viene o suele venir. */
+/* Se escribe a mano: no se enseña ni se sugiere ningún nombre. */
 function alguienMas(){
   preguntar('<b>Ha venido alguien más</b><br><input id="otroNom" class="libre" type="text" autocomplete="off" placeholder="Nombre y apellido" style="color:#12303d;background:#fff;margin:8px 0">',
     [['Avisar a Javier', async () => {
@@ -599,9 +579,8 @@ function alguienMas(){
   $('#otroNom').focus();
 }
 
-/* ───────── deberes y fotos de los cuadernos (22 dic 2026) ─────────
-   Javier: «si hace fotos al cuaderno de integrales, me debe los ejercicios; sin hacerlos, no hay más fotos».
-   Los deberes son los de «Campus deberes». Los cuadernos y sus bloques, los de material/cuadernos.js. */
+/* ───────── deberes y fotos de los cuadernos ─────────
+   Los cuadernos y sus bloques están en material/cuadernos.js. */
 const CUADS = window.CUADERNOS || [];
 let cuad = null;        // {id, de, a} mientras se apunta un cuaderno
 function deberesDe(a){ return (datos.deberes || []).filter(d => d.id === a.id); }
@@ -671,13 +650,12 @@ function ponCuad(a){
   };
 }
 
-/* ───────── la tarde en barras (22 dic 2026) ─────────
-   Javier: «como el tablero, en barritas horizontales, pero solo con sus alumnos». Cada profe ve los
-   suyos; quien «ve todo», también los demás que están dentro. Al tocar una fila se abre su ficha. */
+/* ───────── la tarde en barras ─────────
+   Al tocar una fila se abre la ficha del alumno. */
 const SE_VA = 10, SIN_FICHAR = 5;
 /* De quién le salen avisos: los suyos; a quien «ve todo», también los que están dentro sin reparto. */
 function mios(){ return datos.todos ? datos.alumnos.concat(datos.otros) : datos.alumnos; }
-function puede(x){ return !!(datos.puede && datos.puede[x]); }   // lo que sabe hacer el Codigo.gs publicado
+function puede(x){ return !!(datos.puede && datos.puede[x]); }   // lo que admite la versión actual del servidor
 function sinFichar(a){ return a.estado === 'falta' && !a.noViene && !!a.espera && ahoraMin() >= minutos(a.espera) + SIN_FICHAR; }
 function htmlFranja(){
   const ahora = ahoraMin();
@@ -711,7 +689,7 @@ function htmlFranja(){
       esc([x.a.mesa ? mesaTxt(x.a.mesa) : '', x.a.dice || ''].filter(Boolean).join(' · ')) + '</span><em class="' + x.am + '">' + esc(x.tx) + '</em></div>' +
       '<div class="pista">' + rs + raya + '<b class="' + x.c + '" style="left:' + pc(x.ini) + ';width:calc(' + pc(x.fin) + ' - ' + pc(x.ini) + ')"></b></div></div>').join('') + '</div>';
 }
-/* Lo que tocará más tarde: sube solo a «Para hacer ahora» cuando llega su hora. */
+/* Lo que toca más tarde: pasa solo a «Para hacer ahora» cuando llega su hora. */
 function htmlDespues(){
   const ahora = ahoraMin(), l = [];
   mios().forEach(a => {
@@ -742,7 +720,7 @@ function htmlAvisos(){
     (v.bs || []).map(b => '<button class="' + (/^hora|^ficha|^visto|^sigue|^asistencia|^encargo|^deber:hecha/.test(b[1]) ? 'ok' : 'sec') + '" data-a="' + esc(b[1]) + '">' + esc(b[0]) + '</button>').join('') +
     (v.k === 'nofi' || v.enc ? '' : '<button class="x" data-a="x" aria-label="Quitar">✕</button>') + '</div></div>').join('') + '</div></div>';
 }
-/* El profe apunta un examen del alumno (asignatura + día). Va a la pestaña «Exámenes», como los de la tablet. */
+/* Apuntar un examen del alumno: asignatura y día. */
 function apuntarExamen(a, k){
   const hoy = new Date(), min = hoy.toISOString().slice(0, 10);
   preguntar('<b>Examen de ' + esc(a.nombre) + '</b><br>' +
@@ -830,11 +808,9 @@ function pintarHoy(){
   });
 }
 
-/* ───────── el aula (18 dic 2026) ─────────
-   Javier: «que cambiar la mesa sea como lo que tengo en el tablero» (Aula de hoy).
-   Mismo plano y mismas posiciones. Tocar alumno → tocar mesa. Ocupada → ¿intercambiar?
-   La mesa es la misma que usan la tablet, la tele y el fichaje.
-   Dónde está cada mesa sobre la imagen (776 × 1040): COPIA de SILLA de scanner.html y Aula.html. */
+/* ───────── el aula ─────────
+   Tocar un alumno y luego su mesa; si está ocupada, se pregunta si se intercambian.
+   SILLA = rectángulo de cada mesa sobre la imagen (776 × 1040). Es el mismo que en scanner.html. */
 const SILLA = {
    8:[101,148,165,198],   7:[180,150,242,198],  24:[276,150,342,200],  23:[359,150,425,200],
   11:[299,322,382,386],   3:[387,322,470,386],   2:[299,388,382,452],  10:[387,388,470,452],
@@ -850,11 +826,10 @@ let selAula = null, vueltaAula = 'pHoy';
 function todos(){ return datos ? datos.alumnos.concat(datos.otros) : []; }
 function porId(id){ return todos().find(a => a.id === id); }
 function enMesa(n){ return todos().find(a => a.estado === 'dentro' && a.mesa === n); }
-/* 18 dic 2026: quien aún no ha llegado y tiene mesa (del reparto o porque el profe le ha
-   arrastrado ahí) sale en esa silla en gris: «reservada». Si llega otro y se sienta, manda el que está. */
+/* Quien aún no ha llegado y tiene mesa sale en gris («reservada»). Si llega otro y se sienta, manda el que está. */
 function reservada(n){ return datos.alumnos.concat(datos.otros).find(a => a.estado === 'falta' && a.mesa === n); }
 function corto(a){ const p = String(a.nombre).split(/\s+/); return p[0] + (p[1] ? ' ' + p[1][0] + '.' : ''); }
-/* La mesa por su personaje (pestaña «Mesas»): el número no le dice nada a nadie. */
+/* Nombre de la mesa. */
 function mesaTxt(n){ const m = ((datos && datos.mesas) || []).find(x => +x[0] === +n); return m && m[1] ? m[1] : 'Mesa ' + n; }
 function esMio(a){ return datos.alumnos.indexOf(a) >= 0; }
 
@@ -984,7 +959,7 @@ function abrirFicha(a){
   pintarAsig(); pintarFotos();
   ver('pFicha');
 }
-/* Lo que hay que saber del alumno: a qué viene, sus exámenes y lo que dice Javier. */
+/* Resumen del alumno: a qué viene, exámenes y notas. */
 function pintarContexto(a){
   const exs = (a.examenes || []).map(e => esc(e.asig) + (e.tema ? ' (' + esc(e.tema) + ')' : '') + ' · <b>' + diasA(e.fecha) + '</b>').join('<br>');
   $('#fContexto').innerHTML = '<div class="bloque" style="font-size:17px;line-height:1.45">' + (a.dice ? '<div>📖 Viene a ver: <b>' + esc(a.dice) + '</b></div>' : '') +
@@ -1125,8 +1100,7 @@ $('#fRapidas').onclick = e => {
 };
 $('#fMasBtn').onclick = () => { $('#fMasBtn').hidden = true; $('#fMas').hidden = false; };
 $('#fEscribir').onclick = () => { $('#fEscribir').hidden = true; $('#fNota').hidden = false; $('#fNota').focus(); };
-/* Cámara dentro de la página. Solo fotos hechas en el momento (Javier: «no de la galería»).
-   Si el móvil no deja usar la cámara aquí, se abre la cámara del sistema (una foto cada vez). */
+/* Solo fotos hechas en el momento. Si no se puede usar la cámara aquí, se abre la del sistema. */
 let camStream = null;
 async function abrirCamara(){
   if (ficha.fotos.length >= MAX_FOTOS){ toast('Como mucho ' + MAX_FOTOS + ' fotos.', true); return; }
@@ -1161,7 +1135,7 @@ $('#fFoto').onchange = async e => {
   pintarFotos();
 };
 
-/* 🚨 Aviso urgente a Javier (le llega por Telegram). Con alumno (desde su ficha) o sin él. */
+/* Aviso urgente a la academia, con alumno o sin él. */
 async function urgente(a, que){
   if (que === 'otro'){
     preguntar('¿Qué pasa? <input id="urgTxt" class="libre" type="text" placeholder="Escríbelo corto" style="color:#12303d;background:#fff;margin:8px 0">',

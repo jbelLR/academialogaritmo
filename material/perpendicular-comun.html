@@ -6,21 +6,8 @@
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="../favicon.png">
 <title>Perpendicular común a dos rectas · Geometría analítica</title>
-<!--
-  PERPENDICULAR COMÚN A DOS RECTAS — Academia Logaritmo (22 dic 2026)
-  Javier: «un simulador de geometría analítica para el caso en concreto de recta perpendicular común a
-  dos rectas dadas, cuando esas dos rectas te las dan en paramétricas».
-    · Se escriben las dos rectas (punto y vector director) y se ven en 3D; el dibujo se gira con el dedo.
-    · MÉTODO DE LOS DOS PLANOS (el de Javier, el que sale por defecto): se fabrica el vector perpendicular
-      w = u × v; el plano π₁ que contiene a r y a w; el plano π₂ que contiene a s y a w; y la perpendicular
-      común es la intersección de los dos planos (sistema compatible indeterminado). El dibujo enseña la
-      construcción por fases: vector, plano π₁, plano π₂, intersección.
-    · También está el método del punto genérico (P en r, Q en s, PQ·u = 0 y PQ·v = 0), para quien lo use.
-      Todo con fracciones exactas, como se hace a mano, y con las fórmulas compuestas con KaTeX.
-    · Distingue los casos: se cruzan, se cortan, paralelas o la misma recta.
-    · Modo práctica: esconde la solución hasta que el alumno mete su distancia.
-  Hermano del «Laboratorio de Campos»: mismo aspecto y mismo modo claro/oscuro. Aquí no hay datos de alumnos.
--->
+<!-- PERPENDICULAR COMÚN A DOS RECTAS — Academia Logaritmo
+  Se escriben las dos rectas y se ven en 3D. Se resuelve por el método de los dos planos. -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -47,7 +34,7 @@
   --eq-bg:#0e1320; --chip-on:#1b2230; --stage:linear-gradient(180deg,#0a0d14,#0b0f18);
   --on-ink:#0b0e15; --on-result:#082015; --glow1:rgba(91,242,163,.06); --glow2:rgba(122,200,255,.06);
 }
-/* MODO CLARO (22 dic 2026): mismos nombres, otros valores. El lienzo lee estas variables al dibujar. */
+/* Modo claro: mismos nombres, otros valores. */
 :root[data-theme="light"]{
   --bg:#f3f5f9; --panel:#ffffff; --panel-2:#eef1f6;
   --ink:#141a26; --ink-dim:#465066; --ink-faint:#6f7a90;

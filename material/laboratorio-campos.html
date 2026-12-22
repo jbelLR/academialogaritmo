@@ -32,7 +32,7 @@
   --eq-bg:#0e1320; --chip-on:#1b2230; --stage:linear-gradient(180deg,#0a0d14,#0b0f18);
   --on-ink:#0b0e15; --on-result:#082015; --glow1:rgba(91,242,163,.06); --glow2:rgba(122,200,255,.06);
 }
-/* MODO CLARO (22 dic 2026): mismos nombres, otros valores. El lienzo lee estas variables al dibujar. */
+/* Modo claro: mismos nombres, otros valores. */
 :root[data-theme="light"]{
   --bg:#f3f5f9; --panel:#ffffff; --panel-2:#eef1f6;
   --ink:#141a26; --ink-dim:#465066; --ink-faint:#6f7a90;
@@ -721,9 +721,8 @@ function renderSteps(){
   box.querySelectorAll('.step .sh').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('collapsed')));
 }
 
-/* ---------- fórmulas con KaTeX (22 dic 2026) ----------
-   Javier: «la raíz, corchete, paréntesis… es muy lenguaje de texto plano». Ahora van compuestas
-   como en un libro: fracciones, raíces y vectores. Si KaTeX no carga, se ve el texto de la fórmula. */
+/* ───────── fórmulas con KaTeX ─────────
+   Si no carga, se ve el texto de la fórmula. */
 function M(tex){
   try{ if(window.katex) return katex.renderToString(tex,{displayMode:true,throwOnError:false,strict:'ignore'}); }catch(e){}
   return '<div>'+tex.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';

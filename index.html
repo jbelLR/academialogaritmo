@@ -216,7 +216,7 @@ nav a:hover, nav a.active { background: transparent; color: var(--amarillo); }
 nav a:hover::after, nav a.active::after { transform: scaleX(1); }
 .header-cta { background: var(--amarillo); color: var(--azul-oscuro); font-weight: 800; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; padding: 11px 22px; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: transform .2s ease, box-shadow .2s ease; }
 .header-cta:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,0.22); }
-/* Acceso al campus de alumnos, al lado de «Contáctanos» (22 dic 2026) */
+/* Acceso al campus de alumnos */
 .header-acciones { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .header-campus { color: #fff; border: 2px solid rgba(255,255,255,0.55); font-weight: 800; font-size: 0.8rem; letter-spacing: 1px; text-transform: uppercase; padding: 9px 18px; border-radius: 999px; text-decoration: none; white-space: nowrap; transition: color .2s ease, border-color .2s ease; }
 .header-campus:hover { color: var(--amarillo); border-color: var(--amarillo); background: transparent; }
@@ -1779,19 +1779,8 @@ l.classList.add('active');
   ];
   var MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
 
-  /* ============================================================
-     DÍAS QUE LA ACADEMIA NO ABRE  —  ESTA ES LA LISTA QUE SE TOCA
-     ------------------------------------------------------------
-     Dos formatos:
-        ['2026-10-12', 'motivo']                    -> un solo día
-        ['2026-12-24', '2027-01-06', 'motivo']      -> un rango, los dos incluidos
-     De dónde sale lo que hay puesto:
-       · Festivos oficiales de la Comunidad de Madrid 2026.
-       · La Almudena (9 nov) es festivo LOCAL de Madrid capital: quítalo si abres.
-       · Navidad: cerrado del 24 dic al 1 ene, vuelta el sábado 2 (Javier, 4 dic 2026).
-       · 2027: solo domingos y festivos (Javier, 13 dic 2026). Festivos de Madrid
-         capital 2027 hasta marzo: 1 y 6 ene, 19, 25 y 26 mar.
-     ============================================================ */
+  /* Días de cierre.
+   Formatos: ['2026-10-12', 'motivo'] un solo día; ['2026-12-24', '2027-01-06', 'motivo'] un rango, los dos incluidos. */
   var CIERRES=[
     ['2026-10-12', 'Fiesta Nacional'],
     ['2026-11-02', 'Todos los Santos'],
@@ -1804,8 +1793,7 @@ l.classList.add('active');
     ['2027-03-25', 'Jueves Santo'],
     ['2027-03-26', 'Viernes Santo']
   ];
-  /* Meses que se pueden mirar. Ni antes ni después: el calendario del curso
-     llega hasta aquí, y enseñar 2028 solo sirve para que alguien reserve en el vacío. */
+  /* Meses que se pueden mirar. */
   var MES_MIN='2026-09', MES_MAX='2027-03';
 
   var CERRADO={};                                   // 'YYYY-MM-DD' -> motivo
@@ -1903,7 +1891,7 @@ l.classList.add('active');
   function claveMes(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'); }
   function nomMes(k){ var p=k.split('-'); return MESES[parseInt(p[1],10)-1]+' '+p[0]; }
   // Por debajo del bono mínimo (4 h en el mes) se cobran clases sueltas.
-  // 18 dic 2026 (Javier): 3 h sueltas tienen que salir un poco MÁS BARATAS que el bono
+  // horas sueltas: algo más baratas que el bono
   // de 4 h (antes salían igual, 49 €). Tope de las sueltas: SUELTA_TOPE.
   var SUELTA=16.5, SUELTA_TOPE=45;
   function calcula(horas){
@@ -1922,7 +1910,7 @@ l.classList.add('active');
     var ph=base.precio/base.hMes;
     var total=horas*ph;
     // nunca mas caro que el bono siguiente entero. Si llega a ese precio, se le avisa
-    // de que por lo mismo tiene el bono entero (Javier, 18 dic 2026).
+    // de que por el mismo precio hay un bono entero.
     var mejor=null;
     if(sig && total>=sig.precio){ total=sig.precio; mejor=sig; ph=total/horas; }
     return { total: total, ph: ph, tramo: base, mejor: mejor };
@@ -1978,7 +1966,7 @@ l.classList.add('active');
     for(var d=1; d<=dias; d++){
       (function(d){
         var f=new Date(ver.getFullYear(), ver.getMonth(), d);
-        // El sábado SE PUEDE marcar (Javier, 28 ago: «sábados solo si pagan»).
+        // El sábado se puede marcar.
         // El domingo no, y los días de CIERRES tampoco.
         var domingo=(f.getDay()===0);
         var motivo=CERRADO[iso(ver.getFullYear(), ver.getMonth(), d)] || null;

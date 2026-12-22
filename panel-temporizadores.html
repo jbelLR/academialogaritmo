@@ -60,7 +60,7 @@
   }
 
   .clockbox{justify-self:center;display:flex;flex-direction:column;align-items:stretch}
-  /* la única cosa que se mueve cada segundo: una raya fina bajo el reloj (Javier, 17 sept) */
+  /* raya fina bajo el reloj: lo único que se mueve cada segundo */
   .segs{height:calc(var(--u)*.35);margin-top:calc(var(--u)*.5);border-radius:99px;background:rgba(233,169,58,.14);overflow:hidden}
   .segs b{display:block;height:100%;width:0;background:var(--gold);border-radius:99px;transition:width 1s linear}
   .clock{
@@ -95,8 +95,7 @@
     margin:calc(var(--u)*1.4) 0;
   }
 
-  /* Tarjeta cuadrada (Javier, 17 sept 2026): mesa · cuenta atrás · hora de salida · nombre.
-     Sin parpadeos, sin brillos: el color cambia y ya. */
+  /* Tarjeta: mesa, cuenta atrás, hora de salida y nombre. Sin parpadeos. */
   .card{
     position:relative;width:var(--card);height:var(--card);
     border-radius:calc(var(--card)*.07);
@@ -109,7 +108,7 @@
     align-items:center;justify-content:center;gap:calc(var(--card)*.03);
     padding:9% 8% 14%;text-align:center;
   }
-  /* 29 sept 2026: en GRANDE el personaje de la mesa; debajo, muy pequeño, el alumno */
+  /* en grande la mesa; debajo, pequeño, el alumno */
   .card .mesa{
     font-size:calc(var(--card)*.15);font-weight:800;line-height:1.05;color:var(--gold);
     letter-spacing:.01em;
@@ -290,11 +289,9 @@
 
 <script>
 /* ===================== CONFIG ===================== */
-/* ⬇️ PEGA AQUI la URL /exec del Apps Script NUEVO del fichaje, la misma que el scanner. */
+/* Dirección del servidor. */
 var BACKEND_URL = "https://script.google.com/macros/s/AKfycbxLbfrRn5U4dxrv2pc7D8tM6a09sK4Fg2ZDy8aKWwmiQUJCfLwIG29anCY22S8HDEMG/exec";
-/* 18 dic 2026 — CLAVE DE ESTA PANTALLA (la del fichaje, propiedad CLAVE_TABLET del Apps Script).
-   Se pone UNA vez abriendo esta página con ?k=LACLAVE al final de la dirección: se guarda en
-   esta tablet/tele y se quita de la dirección. Nunca va escrita en este archivo (es público). */
+/* Clave de esta pantalla. Se guarda en el dispositivo; nunca va escrita en este archivo. */
 var CLAVE_TABLET = (function(){
   try {
     var u = new URL(location.href), k = u.searchParams.get('k');
@@ -302,15 +299,12 @@ var CLAVE_TABLET = (function(){
     return localStorage.getItem('claveFichaje') || '';
   } catch(e){ return ''; }
 })();
-/* Ya no hay contrasena. La que habia estaba escrita en claro en este
-   archivo, y este archivo es publico en academialogaritmo.com: cualquiera podia leerla.
-   El backend nuevo no pide token, asi que no hay nada que esconder aqui. */
+
 var POLL_MS     = 10000;             // cada cuanto pregunta al backend quien esta en clase
 var AVISO_SEG   = 300;               // ultimos 5 min: el aro avisa en amarillo
 
-/* --- tamano de las tarjetas (Javier, 3 sept 2026) ---
-   Antes el tope era 40 unidades: con UN solo alumno el circulo se comia la tele entera.
-   CARD_MAX es el lado maximo en unidades del lienzo (100 = ancho completo). */
+/* --- tamaño de las tarjetas ---
+   CARD_MAX es el lado máximo en unidades del lienzo (100 = ancho completo). */
 var CARD_MAX    = 21;                // sube este numero si los quieres mas grandes
 var CARD_MIN_PX = 60;
 
@@ -322,25 +316,20 @@ var ROTA_MS     = 12000;             // cada cuanto rotan las tarjetas que NO so
 
 var MARGEN_SALIDA = 300;             // 5 min para recoger y fichar la salida; despues, tiempo de mas
 
-/* --- los que se van sin fichar la salida (Javier, 16 dic 2026) ---
-   Quien lleva OCULTAR_SEG segundos pasado de su hora de salida prevista deja de salir en la tele:
-   se da por hecho que se ha ido sin fichar. En la hoja NO se toca nada: su fila sigue abierta
-   y Javier pone la salida de verdad por la noche, desde el tablero.
-   Quien no tiene hora prevista no se oculta nunca. Pon 0 para no ocultar a nadie. */
+/* --- salidas sin fichar ---
+   Pasados OCULTAR_SEG segundos de la hora prevista, deja de salir en pantalla. Con 0 no se oculta a nadie. */
 var OCULTAR_SEG = 900;               // 15 minutos
 
-/* --- margen de entrada (Javier, 9 sept 2026) ---
-   Los primeros minutos no son clase: son para sentarse y sacar los deberes y el material.
-   La tablet se lo dice al fichar y aqui se ve quien esta todavia en ese hueco. */
+/* --- margen de entrada ---
+   Los primeros minutos son para sentarse y sacar el material. */
 var MARGEN_ENTRADA = 300;            // 5 minutos
 
-/* --- hora de cierre (Javier, 3 sept 2026) ---
-   Nadie tiene salida prevista mas tarde de esto: si el backend manda una hora posterior,
-   el panel la recorta. Evita cuentas atras que terminan con la academia cerrada. */
+/* --- hora de cierre ---
+   Ninguna salida prevista pasa de esta hora. */
 var CIERRE_HHMM = "20:30";
 
 var TK_LAP      = 360;                // segundos que tarda la banda en dar una vuelta entera
-var TK_VEL_MIN  = 10;                 // limites de velocidad (px/s). Mas despacio desde el 17 sept (Javier)
+var TK_VEL_MIN  = 10;                 // límites de velocidad (px/s)
 var TK_VEL_MAX  = 20; 
 /* ================================================== */
 
@@ -360,13 +349,10 @@ var elRota   = document.getElementById('rota');
 var conn     = document.getElementById('conn');
 var connTxt  = document.getElementById('connTxt');
 
-/* Sin sonido (Javier, 17 sept 2026): el aula tiene que estar en silencio. */
+/* Sin sonido. */
 
-/* ---- estado ----
-   la clave interna es la ref (ID del alumno) y NUNCA se muestra.
-   29 sept 2026: en grande, el PERSONAJE de la mesa que le tocó al fichar («Newton»);
-   debajo, muy pequeño, nombre e inicial del apellido («Elena G.»). Quien no tiene mesa (fichado por
-   el bot o el tablero) sale con su nombre de pila en grande, como antes. */
+/* --- estado ---
+   La clave interna no se muestra nunca. En grande, la mesa; debajo, nombre e inicial. */
 var sesiones = {};
 var vista = { modo:null, sigCards:'', sigTk:'', cards:{}, tk:{} };
 var ultimaOk = 0;
@@ -673,8 +659,7 @@ function tick(){
     var st = estado(s, nowMs);
     var texto, etiqueta;
 
-    /* Sin cuenta atrás (Javier, 17 sept 2026): en grande, la HORA DE SALIDA.
-       La barra de abajo ya enseña cuánto ha pasado. */
+    /* En grande, la hora de salida. La barra enseña cuánto ha pasado. */
     texto = s.prevista || '—';
     if(st.cls==='prep'){
       etiqueta = 'Saca el material';
@@ -770,7 +755,7 @@ function demo(){
     lista.push({
       ref:'A'+pad(i),
       mesa:NOMBRES[i%NOMBRES.length],
-      /* nombres INVENTADOS: este archivo es público en GitHub (29 sept 2026) */
+      /* nombres inventados */
       nombre:['Ana Prueba','Luis Ejemplo','Marta Demo','Pedro Ficticio','Rosa Inventada','Hugo Modelo','Irene Muestra','Tomás Ensayo','Ana Ejemplo','Luis Prueba'][i%10],
       entrada: toHHMM(m-transcurrido),
       prevista: sinLimite ? '' : toHHMM(m-transcurrido+dur)
