@@ -242,6 +242,8 @@
   .poR button{background:rgba(255,255,255,.12);color:#fff;font-size:15px;padding:13px 10px;display:flex;align-items:center;gap:9px;text-align:left}
   .poR i{font-style:normal;font-size:19px}
   @media(min-width:640px){.poR{grid-template-columns:repeat(4,1fr)}}
+  .oaI{font-size:15.5px;line-height:1.45;margin:10px 0 2px}
+  .plA{display:block;font-size:12.5px;font-weight:800;color:#E9A93A;margin-bottom:1px}
   .fmX{font-size:15px;line-height:1.4;opacity:.82;margin:0 2px 11px}
   .debL{background:rgba(255,255,255,.08);border-radius:16px;padding:3px 14px;margin-bottom:10px}
   .debL>div{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(255,255,255,.14)}
@@ -408,6 +410,8 @@
     <div data-f="casa">
       <div id="fmAvisos" style="margin-top:14px"></div>
       <div id="fmProx" style="margin-top:10px"></div>
+      <div class="tanda"><span id="fmCalT">Asistencia de este mes</span></div>
+      <div id="fmCal"></div>
       <div id="fmNav" style="margin-top:22px"></div>
     </div>
     <div data-f="tramites">
@@ -422,6 +426,8 @@
     </div>
     <div data-f="alumno">
       <p class="fmX" id="fmIntro" style="margin-top:14px"></p>
+      <div id="fmSegC"><div class="tanda"><span>Qué seguimiento le hacemos</span></div>
+      <div id="fmSeg"></div></div>
       <div class="tanda"><span>Asignaturas en la academia</span></div>
       <div id="fmAsigs"></div>
       <div class="tanda"><span>Preguntar por otra asignatura</span></div>
@@ -450,7 +456,7 @@
     <div class="ojo soloAl"><b>Pedir no es reservar.</b> Una clase que pides aquí no está confirmada hasta que ponga «Confirmada».</div>
     <div class="tanda soloAl" style="margin-top:14px"><span>Asistencia</span></div>
     <button class="ancho" id="calVarias" style="margin-bottom:12px">＋ Pedir varias clases</button>
-    <div class="cal soloAl">
+    <div class="cal">
       <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
       <div class="calG" id="calG"></div>
       <div class="ley" id="calLey"></div>
@@ -762,7 +768,7 @@ function irFamilia(v, a){ fmV = v; fmA = a || ''; pintaFamilia(); window.scrollT
 function resumenAsignaturas(){
   const deb = datos.deberes || [];
   return susAsignaturas().map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
-    return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
+    return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : planes(a).length ? planes(a)[0].tema : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
 }
 /** La portada: lo importante del alumno sin tener que entrar, y lo que más se usa a un toque. */
 function portada(){
@@ -778,6 +784,9 @@ function portada(){
     '<button class="poT" data-ir="alumno">Ver todo lo de ' + esc(nom) + '</button></div>' +
     '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '<button data-papel="pdf"><i>📄</i>Pedir el PDF</button></div>';
 }
+/** En qué se le está haciendo seguimiento: las filas de progreso que no llevan ejercicios, solo un texto. */
+const planes = a => (datos.progreso || []).filter(x => !x.hechos && !x.de && x.trabajar && (!a || misma(x.asig, a)));
+const planesF = (l, conAsig) => l.length ? '<div class="caja fmL">' + l.map(x => '<div class="fmP">' + (conAsig && x.asig ? '<small class="plA">' + esc(x.asig) + '</small>' : '') + '<b>' + esc(x.tema) + '</b>' + esc(x.trabajar) + '</div>').join('') + '</div>' : '';
 function pintaFamilia(){
   const quien = esc(datos.nombre), cab = {casa: ['Hola, familia de ' + quien, datos.curso], tramites: ['La academia', 'Papeles, pagos e información'], alumno: [quien, 'Seguimiento académico · ' + datos.curso], asig: [esc(fmA), datos.nombre + ' · ' + datos.curso]}[fmV];
   $('#hola').innerHTML = cab[0] + '<small>' + esc(cab[1]) + '</small>';
@@ -812,11 +821,12 @@ function pintaAlumno(){
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS), notas = datos.notas || [], sus = susAsignaturas();
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1), con = !real || version >= 13;
   $('#fmAsigs').innerHTML = sus.map(a => { const de = l => l.filter(x => misma(x.asig, a)), l = de(datos.progreso || []), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = de(deb).length;
-    const que = [c ? c + ' ejercicios corregidos' : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
+    const que = [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Preguntado. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmDeb').innerHTML = (deb.length ? '' : '<div class="vacio">Ahora mismo no tiene nada programado.</div>') + deberesF(deb, true, otros);
   const nom = datos.nombre.split(' ')[0], neg = sus.map(a => '<b>' + esc(a) + '</b>'), ult = neg.length - 1;
+  $('#fmSegC').hidden = !planes().length; $('#fmSeg').innerHTML = planesF(planes(), true);
   $('#fmIntro').innerHTML = (sus.length ? esc(nom) + ' está cursando en la academia ' + (ult ? neg.slice(0, -1).join(', ') + (/ y /.test(sus[ult]) || sus.slice(0, -1).some(a => / y /.test(a)) ? ', y ' : ' y ') : '') + neg[ult] + '. ' : '') + 'Aquí tenéis cómo va, lo que tiene para casa, sus notas, sus exámenes y su horario.';
   $('#fmOtras').innerHTML = otrasAsignaturas().map(a => '<button class="sec" data-otra="' + esc(a) + '">' + esc(a) + '</button>').join('');
   $('#fmCalen').hidden = !paraCalendario().length; $('#fmIA').hidden = !deb.length && !(datos.progreso || []).length;
@@ -825,7 +835,7 @@ function pintaAlumno(){
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
   if (fmV !== 'asig') return;
   const una = sus.length === 1, d = deb.filter(x => misma(x.asig, fmA) || (una && !x.asig)), n = notas.filter(x => misma(x.asig, fmA)), e = ex.filter(x => misma(x.asig, fmA)), caja = (t, h) => h ? '<div class="tanda"><span>' + t + '</span></div>' + h : '';
-  $('#fmUna').innerHTML = caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', deberesF(d));
+  $('#fmUna').innerHTML = caja('Qué seguimiento le hacemos', planesF(planes(fmA))) + caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', deberesF(d));
 }
 /** Lo que tiene día: tareas y exámenes. Las clases no, porque pueden cambiar. */
 function paraCalendario(){
@@ -851,6 +861,7 @@ function textoIA(){
     bloque('Lo que tiene que hacer en casa:', deb.map(d => (d.asig ? d.asig + ': ' : '') + tituloCorto(d.que) + (d.para ? dia(d.para) : ''))) +
     bloque('Lo que está reforzando:', p.filter(x => x.trabajar).map(x => x.tema + ': ' + x.trabajar)) +
     bloque('Lo que ya lleva mejor:', p.filter(x => !x.trabajar).map(x => x.tema)) +
+    bloque('El material con el que trabaja:', planes().map(x => (x.asig ? x.asig + ': ' : '') + x.tema)) +
     bloque('Próximos exámenes:', ex.map(e => e.asig + (e.tema ? ', ' + e.tema : '') + dia(e.fecha))) +
     '\n\nAyúdame así:\n- Explícame cada tema con palabras sencillas, para que yo pueda acompañarle aunque no me acuerde de estas asignaturas.\n- No le des los ejercicios resueltos. Dame pistas y preguntas para que llegue solo.\n- Si te pido ejercicios parecidos, que sean de su nivel, de uno en uno y con la solución aparte.';
 }
@@ -865,7 +876,7 @@ function copiaIA(){
 function preguntaAsignatura(cual){
   if (real && version < 13) return void window.open($('#dudas').href.split('?')[0] + '?text=' + encodeURIComponent('Hola, soy de la familia de ' + datos.nombre + '. Quería preguntar por ' + (cual && cual !== 'Otra' ? cual : 'otra asignatura') + ': '), '_blank', 'noopener');
   abrir('<h2>Otra asignatura</h2><label for="oaA">¿Cuál?</label><select id="oaA">' + otrasAsignaturas().map(a => '<option>' + a + '</option>').join('') + '</select>' +
-    '<div id="oaO" hidden><label for="oaT">¿Qué asignatura es?</label><input id="oaT" type="text" maxlength="40"></div>' +
+    '<p class="oaI" id="oaI" hidden></p><div id="oaO" hidden><label for="oaT">¿Qué asignatura es?</label><input id="oaT" type="text" maxlength="40"></div>' +
     '<label for="oaC">¿Qué días y a qué hora le vendría bien? (opcional)</label><input id="oaC" type="text" maxlength="160" placeholder="Por ejemplo: martes o jueves, desde las 17:00">' +
     '<div class="ojo">Es solo una pregunta: no se apunta a nada. Os decimos por WhatsApp si hay sitio, el horario y el precio.</div>',
     async () => {
@@ -874,7 +885,7 @@ function preguntaAsignatura(cual){
       else { if (peticiones.some(p => p.tipo === 'asignatura' && p.asig === a)) return 'Ya has preguntado por esa.'; peticiones.push({tipo: 'asignatura', asig: a, detalle: c, estado: ''}); }
       pintaFamilia(); toast('✔ Preguntado. Os contestamos por WhatsApp.');
     }, 'Preguntar');
-  const v = () => { $('#oaO').hidden = $('#oaA').value !== 'Otra'; }; if (cual) $('#oaA').value = cual; $('#oaA').onchange = v; v();
+  const v = () => { const a = $('#oaA').value, i = (datos.informacion || []).find(x => /^asig/.test(x.tipo) && llano(x.titulo) === llano(a)); $('#oaO').hidden = a !== 'Otra'; $('#oaI').hidden = !i; $('#oaI').innerHTML = i ? esc(i.texto).replace(/\n/g, '<br>') : ''; }; if (cual) $('#oaA').value = cual; $('#oaA').onchange = v; v();
 }
 function apuntaBoletin(){
   const l = susAsignaturas().concat((datos.notas || []).map(x => x.asig), ['Matemáticas', 'Física y Química', 'Física', 'Química', 'Dibujo Técnico', 'Lengua', 'Inglés', 'Biología', 'Geografía e Historia', 'Filosofía']).filter((a, i, t) => t.findIndex(b => llano(b) === llano(a)) === i);
@@ -1200,11 +1211,12 @@ function pintaCal(){
   const solo = !cuenta.cl && cuenta.pr;                  // mes que aún no ha empezado
   $('#nClases').textContent = 'Total · ' + (solo ? cuenta.pr + (solo === 1 ? ' clase prevista' : ' clases previstas') : cuenta.cl + (cuenta.cl === 1 ? ' clase' : ' clases')); $('#nHoras').textContent = solo ? '' : horas(min);
   $('#calMas').textContent = [[cuenta.rv, 'por confirmar'], [solo ? 0 : cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.cf, cuenta.cf === 1 ? 'confirmada' : 'confirmadas'], [cuenta.re, 'sin confirmar'],
-      [cuenta.nv, cuenta.nv === 1 ? 'aviso de que no vienes' : 'avisos de que no vienes'], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
+      [cuenta.nv, (cuenta.nv === 1 ? 'aviso' : 'avisos') + ' de que no viene' + (familia ? '' : 's')], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
     .filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha).filter(Boolean), [hoyI, iso(mas(45))]).sort();
   const k = calY * 12 + calM, a = deIso(ms[0]), b = deIso(ms[ms.length - 1]);
-  $('#calAnt').disabled = k <= a.getFullYear() * 12 + a.getMonth();
+  $('#calAnt').disabled = familia ? k <= hoy().getFullYear() * 12 + hoy().getMonth() : k <= a.getFullYear() * 12 + a.getMonth();
+  $('#fmCalT').textContent = k > hoy().getFullYear() * 12 + hoy().getMonth() ? 'Clases previstas' : 'Asistencia de este mes';
   $('#calSig').disabled = k >= b.getFullYear() * 12 + b.getMonth();
   let txt = '', acc = '';
   if (calSel){
@@ -1510,15 +1522,16 @@ function empezar(){
   const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false;
   try { history.replaceState(null, ''); } catch(e){}
   fmV = 'casa'; fmA = ''; $('#fmAtras').hidden = true; $('#salir').hidden = false;
+  const cal = $('.cal'); familia ? $('#fmCal').append(cal) : $('#lRes').before(cal); $('#fmCalT').textContent = 'Asistencia de este mes';
   if (familia) ['estudio', 'recursos'].forEach(k => $('#' + ZONAS[k]).classList.remove('on'));
   pintar(); if (!familia) verZona(zonaGuardada()); ver('pCampus');
 }
 function entrarEjemplo(){
-  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia){ mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.informacion = [{tipo: 'aviso', titulo: 'Navidad.', texto: 'Aquí salen los avisos de la academia.'}, {tipo: 'pago', titulo: 'Transferencia', texto: 'Aquí sale el número de cuenta y el concepto.'}, {tipo: 'pago', titulo: 'Bizum, tarjeta o efectivo', texto: 'Aquí se explica cómo.'}, {tipo: 'academia', titulo: 'Horario', texto: 'Cuándo abre la academia.'}, {tipo: 'opción', titulo: 'Avisos por Telegram', texto: 'Un mensaje cuando entra y otro cuando sale de la academia. Aquí sale el precio.'}];
+  real = false; familia = MIRA_PADRES; clave = ''; peticiones = []; cajon = familia ? 'campusPrueba2p' : 'campusPrueba2'; leeMio(); datos = ejemplo(); if (familia){ mio.entregas = [{deber: datos.deberes[2].que, fecha: iso(mas(-1)), fotos: 3, corregido: true, comentario: 'Bien. Repasa los signos del 14 y del 17.'}]; datos.informacion = [{tipo: 'aviso', titulo: 'Navidad.', texto: 'Aquí salen los avisos de la academia.'}, {tipo: 'pago', titulo: 'Transferencia', texto: 'Aquí sale el número de cuenta y el concepto.'}, {tipo: 'pago', titulo: 'Bizum, tarjeta o efectivo', texto: 'Aquí se explica cómo.'}, {tipo: 'academia', titulo: 'Horario', texto: 'Cuándo abre la academia.'}, {tipo: 'asignatura', titulo: 'Técnicas de estudio', texto: 'Aquí se explica en qué consiste y qué días hay.'}, {tipo: 'opción', titulo: 'Avisos por Telegram', texto: 'Un mensaje cuando entra y otro cuando sale de la academia. Aquí sale el precio.'}];
     datos.nombre = 'Lucía D.'; datos.asignaturas = ['Matemáticas', 'Física']; datos.deberes.forEach(d => { d.asig = /matri|determin/i.test(d.que) ? 'Matemáticas' : 'Física'; }); datos.notas = [{asig: 'Matemáticas', ev: EVALS[0], nota: 4.5}, {asig: 'Física', ev: EVALS[0], nota: 6}, {asig: 'Inglés', ev: EVALS[0], nota: 7}];
     datos.documentos = [{que: 'Hoja de matrícula', esta: true}, {que: 'Protección de datos', esta: false}];
     datos.importes = [{mes: 'Diciembre de 2026', concepto: '8 horas', importe: '00,00 €', estado: 'ejemplo'}];
-    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices', 'oooooooooo|oooox|ooxox'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos', 'ooooooxn..|x....|.....'], ['Discusión de sistemas', 0, 20, 0, 0, '', '..........|.....|.....']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], mapa: x[6], hasta: iso(mas(-3))})); } sesion(true); empezar();
+    datos.progreso = [['Operaciones con matrices', 20, 20, 17, 3, 'El orden al multiplicar dos matrices', 'oooooooooo|oooox|ooxox'], ['Determinantes', 9, 20, 6, 2, 'Los signos al desarrollar por adjuntos', 'ooooooxn..|x....|.....'], ['Discusión de sistemas', 0, 20, 0, 0, '', '..........|.....|.....']].map(x => ({asig: 'Matemáticas', tema: x[0], hechos: x[1], de: x[2], bien: x[3], mal: x[4], trabajar: x[5], mapa: x[6], hasta: iso(mas(-3))})).concat([{asig: 'Matemáticas', tema: 'Cuaderno de matrices y determinantes', trabajar: 'Un bloque por semana, con corrección en clase.', hechos: 0, de: 0, bien: 0, mal: 0, hasta: ''}]); } sesion(true); empezar();
 }
 /* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
 async function entrarClave(c){
