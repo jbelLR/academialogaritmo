@@ -341,7 +341,7 @@
       <div class="debB"><button data-papel="pdf">📄 PDF de las clases</button><button class="sec" data-papel="factura">🧾 Factura</button></div>
       <div id="fmPedidos"></div>
     </div>
-    <div class="tanda"><span>Próximos exámenes</span></div>
+    <div class="tanda"><span>Próximos exámenes</span><button id="fmMasEx">＋ Apuntar examen</button></div>
     <div id="fmEx"></div>
   </div>
 
@@ -573,7 +573,7 @@ async function pedir(params){
   const r = await api(params);
   cargando('');
   if (!r.ok) return r.error || 'No se ha enviado. Prueba otra vez.';
-  if (familia) peticiones = r.peticiones; else ponPeticiones(r.peticiones);
+  if (familia){ if (r.delAlumno) ponPeticiones(r.delAlumno); peticiones = r.peticiones; } else ponPeticiones(r.peticiones);
 }
 /** Lo que ha pedido, repartido por el campus. Lo que la academia ha dicho que no solo sale en la lista de «Mis clases». */
 function ponPeticiones(l){
@@ -646,7 +646,8 @@ function pintaFamilia(){
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS);
   $('#fmDeb').innerHTML = (deb.map(d => { const ya = loMandado(d.que), tarde = !ya && d.para && diasA(d.para) < 0;
     return '<div class="debC"><span class="txt"><b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + (ya ? '' : (d.para ? ' · ' : '') + (tarde ? '<b class="falta">Sin mandar</b>' : 'Aún no lo ha mandado')) + '</span></span>' + ya + '</div>'; }).join('') || '<div class="vacio">No tiene deberes ahora mismo.</div>') + (otros ? '<div class="debC"><span class="txt"><b>' + OTROS + '</b></span>' + otros + '</div>' : '');
-  const ex = datos.examenes.filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
+  $('#fmMasEx').hidden = real && version < 9;
+  const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
   $('#fmEx').innerHTML = ex.length ? ex.map(e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>').join('') : '<div class="vacio">No hay ningún examen apuntado.</div>';
   $('#fmPedidos').innerHTML = peticiones.filter(p => p.tipo === 'pdf' || p.tipo === 'factura').slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + (p.tipo === 'pdf' ? 'PDF de las clases' : 'Factura') + ' · ' + esc(p.detalle) + '</b>' +
     (p.estado === 'si' ? '✔ Enviado por WhatsApp' : p.estado === 'no' ? 'No ha podido ser' : '⏳ Pedido. Lo estamos preparando') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
@@ -1214,9 +1215,9 @@ function apuntarExamen(){
       if (!fecha && !noSe) return 'Falta el día del examen. Si no lo sabes, marca «Todavía no sé el día».';
       if (fecha && diasA(fecha) < 0) return 'Ese día ya ha pasado.';
       const tema = $('#exTipo').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
-      if (real){ const mal = await pedir({accion: 'examen', asig: $('#exAsig').value, fecha: fecha, tema: tema, cuando: cuando}); if (mal) return mal; pintar(); return void toast('✔ Examen apuntado. Tócalo para poner el temario.'); }
+      if (real){ const mal = await pedir({accion: 'examen', asig: $('#exAsig').value, fecha: fecha, tema: tema, cuando: cuando}); if (mal) return mal; pintar(); return void toast((familia ? '✔ Examen apuntado' : '✔ Examen apuntado. Tócalo para poner el temario.')); }
       mio.ex.push({id: 'm' + Date.now(), asig: $('#exAsig').value, fecha: fecha, cuando: cuando, tema: tema, mio: true});
-      guardaMio(); pintar(); toast('✔ Examen apuntado. Tócalo para poner el temario.');
+      guardaMio(); pintar(); toast((familia ? '✔ Examen apuntado' : '✔ Examen apuntado. Tócalo para poner el temario.'));
     });
   if ($('#exNoSe')) $('#exNoSe').onchange = ev => { $('#exMasOm').hidden = !ev.target.checked; $('#exFecha').disabled = ev.target.checked; };
 }
@@ -1282,7 +1283,7 @@ $('#ejemplo').onclick = entrarEjemplo;
 $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase());
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
 $('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
-$('#masExamen').onclick = apuntarExamen;
+$('#masExamen').onclick = $('#fmMasEx').onclick = apuntarExamen;
 $('#calAnt').onclick = () => mueveMes(-1);
 $('#calSig').onclick = () => mueveMes(1);
 $('#reiniciar').onclick = () => {
