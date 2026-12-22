@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="../favicon.png">
+<title>Laboratorio de Campos · Eléctrico y Gravitatorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=Sora:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0c0f16;
+  --panel:#121620;
+  --panel-2:#171c28;
+  --ink:#e8ecf5;
+  --ink-dim:#97a0b5;
+  --ink-faint:#5d6678;
+  --line:#232a3a;
+  --line-2:#2e3650;
+  --pos:#ff6b4a;       /* carga positiva / masa */
+  --neg:#4aa8ff;       /* carga negativa */
+  --field1:#ffb347;    /* vector de fuente 1 */
+  --field2:#7fd8ff;    /* vector de fuente 2 */
+  --result:#5bf2a3;    /* resultante */
+  --grav:#b89bff;      /* acento gravitatorio */
+  --warn:#ffd166;
+  --shadow:0 18px 50px -20px rgba(0,0,0,.8);
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:
+    radial-gradient(1200px 700px at 80% -10%, rgba(91,242,163,.06), transparent 60%),
+    radial-gradient(900px 600px at -10% 110%, rgba(122,200,255,.06), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Sora',system-ui,sans-serif;
+  font-weight:300;
+  line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1320px;margin:0 auto;padding:28px 22px 80px}
+
+/* ---------- header ---------- */
+header.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:22px}
+.title-block .eyebrow{font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.32em;text-transform:uppercase;color:var(--ink-faint)}
+h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,46px);line-height:1.02;margin:.18em 0 .1em;letter-spacing:-.01em}
+h1 em{font-style:italic;color:var(--result)}
+.sub{color:var(--ink-dim);font-size:14.5px;max-width:60ch}
+
+/* mode switch */
+.modeswitch{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px;box-shadow:var(--shadow)}
+.modeswitch button{appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-size:14px;font-weight:500;padding:10px 18px;border-radius:10px;cursor:pointer;display:flex;align-items:center;gap:8px;transition:.18s}
+.modeswitch button .dot{width:9px;height:9px;border-radius:50%;background:var(--ink-faint)}
+.modeswitch button.active{color:#0b0e15;background:var(--ink)}
+.modeswitch button.active .dot{background:var(--pos)}
+body[data-mode="gravity"] .modeswitch button.active .dot{background:var(--grav)}
+
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(330px,.85fr);gap:22px;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:1fr}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.stage{padding:14px}
+.canvas-shell{position:relative;border-radius:12px;overflow:hidden;background:
+  linear-gradient(180deg,#0a0d14,#0b0f18);border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;touch-action:none;cursor:grab}
+canvas.dragging{cursor:grabbing}
+.stage-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:12px}
+
+.toggles{display:flex;flex-wrap:wrap;gap:7px}
+.chip{font-family:'JetBrains Mono',monospace;font-size:11.5px;letter-spacing:.02em;color:var(--ink-dim);background:var(--panel-2);border:1px solid var(--line);padding:7px 11px;border-radius:9px;cursor:pointer;user-select:none;transition:.15s;display:inline-flex;align-items:center;gap:7px}
+.chip .sw{width:8px;height:8px;border-radius:2px;background:var(--ink-faint)}
+.chip.on{color:var(--ink);border-color:var(--line-2);background:#1b2230}
+.chip.on .sw{background:var(--result)}
+
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-dim);margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend i.d{width:9px;height:9px;border-radius:50%}
+
+/* ---------- right column tabs ---------- */
+.tabs{display:flex;gap:6px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.tabs button{flex:1;appearance:none;border:0;background:transparent;color:var(--ink-dim);font-family:'Sora';font-weight:500;font-size:13.5px;padding:11px;border-radius:9px;cursor:pointer;transition:.16s}
+.tabs button.active{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-2)}
+
+.panel{padding:18px 18px 20px}
+.panel h2{font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 4px}
+.panel .lead{color:var(--ink-dim);font-size:13px;margin:0 0 16px}
+
+.ctrl{margin-bottom:15px}
+.ctrl label{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--ink-dim);margin-bottom:6px}
+.ctrl label b{font-family:'JetBrains Mono',monospace;color:var(--ink);font-weight:500;font-size:13px}
+input[type=range]{-webkit-appearance:none;width:100%;height:4px;border-radius:4px;background:var(--line);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line-2);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--ink);border:2px solid var(--panel);cursor:pointer}
+
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.num{display:flex;flex-direction:column;gap:5px}
+.num span{font-size:11.5px;color:var(--ink-faint);font-family:'JetBrains Mono',monospace}
+.num input{background:var(--panel-2);border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 10px;font-family:'JetBrains Mono',monospace;font-size:13px;width:100%}
+.num input:focus{outline:none;border-color:var(--line-2)}
+
+.src-box{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--panel-2)}
+.src-box .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.src-box .head .name{display:flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12.5px}
+.src-box .head .name .dot{width:14px;height:14px;border-radius:50%}
+.signtoggle{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.signtoggle button{appearance:none;border:0;background:transparent;color:var(--ink-faint);font-family:'JetBrains Mono';font-size:13px;font-weight:700;padding:5px 11px;cursor:pointer}
+.signtoggle button.active{color:#0b0e15}
+.signtoggle button.pos.active{background:var(--pos)}
+.signtoggle button.neg.active{background:var(--neg)}
+
+.btn{appearance:none;border:1px solid var(--line-2);background:var(--panel-2);color:var(--ink);font-family:'Sora';font-weight:500;font-size:13px;padding:10px 14px;border-radius:10px;cursor:pointer;transition:.15s}
+.btn:hover{background:#1d2433}
+.btn.full{width:100%}
+.btn.primary{background:var(--result);color:#082015;border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.06)}
+.btnrow{display:flex;gap:9px;margin-top:4px}
+
+/* ---------- explanation cards ---------- */
+.steps{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.step{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
+.step .sh{display:flex;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;background:var(--panel-2)}
+.step .sh .idx{font-family:'JetBrains Mono';font-size:11px;color:var(--result);border:1px solid var(--line-2);border-radius:6px;padding:2px 7px}
+.step .sh .t{font-family:'Fraunces',serif;font-size:15.5px;font-weight:600;flex:1}
+.step .sh .chev{color:var(--ink-faint);transition:.2s;font-size:12px}
+.step.collapsed .sh .chev{transform:rotate(-90deg)}
+.step .body{padding:14px 16px 16px;font-size:13.5px;color:var(--ink-dim)}
+.step.collapsed .body{display:none}
+.step .body p{margin:0 0 10px}
+.step .body p:last-child{margin-bottom:0}
+
+.eq{font-family:'JetBrains Mono',monospace;font-size:13.5px;color:var(--ink);background:#0e1320;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin:9px 0;overflow-x:auto;line-height:1.7}
+.eq .hl{color:var(--result)}
+.eq .v1{color:var(--field1)}
+.eq .v2{color:var(--field2)}
+.eq .lab{color:var(--ink-faint)}
+sub,sup{font-family:'JetBrains Mono'}
+.k{color:var(--warn)}
+.tag{display:inline-block;font-family:'JetBrains Mono';font-size:11px;padding:2px 8px;border-radius:6px;margin-left:6px}
+.tag.against{background:rgba(255,107,74,.16);color:var(--pos)}
+.tag.with{background:rgba(91,242,163,.16);color:var(--result)}
+.note{border-left:2px solid var(--line-2);padding:2px 0 2px 12px;color:var(--ink-faint);font-size:12.5px;font-style:italic}
+
+.bignum{font-family:'JetBrains Mono';font-size:21px;color:var(--ink);font-weight:500;letter-spacing:-.01em}
+.bignum small{font-size:13px;color:var(--ink-dim)}
+
+.context-banner{font-size:12.5px;color:var(--ink-faint);background:var(--panel);border:1px dashed var(--line-2);border-radius:12px;padding:11px 14px;margin-top:18px;font-style:italic}
+.context-banner b{color:var(--ink-dim);font-style:normal;font-weight:500}
+
+.workmodes{display:flex;gap:6px;margin-bottom:14px}
+.workmodes button{flex:1;border:1px solid var(--line);background:var(--panel-2);color:var(--ink-dim);font-family:'Sora';font-size:12.5px;padding:9px;border-radius:9px;cursor:pointer}
+.workmodes button.active{color:var(--ink);border-color:var(--line-2);background:#1b2230}
+.hidden{display:none!important}
+footer{margin-top:34px;color:var(--ink-faint);font-size:12px;font-family:'JetBrains Mono';text-align:center}
+</style>
+</head>
+<body data-mode="electric">
+<div class="wrap">
+
+  <a href="../campus.html" style="display:inline-block;margin-bottom:14px;color:var(--ink-dim);font-size:13.5px;text-decoration:none">‹ Volver al campus</a>
+
+  <header class="top">
+    <div class="title-block">
+      <div class="eyebrow">Principio de superposición · EvAU Madrid</div>
+      <h1>Laboratorio de <em id="modeword">Campos</em></h1>
+      <p class="sub">Arrastra las cargas y el punto. Mira cómo se suma el campo (vectorial), el potencial (escalar) y cuánto trabajo cuesta mover una carga. Eléctrico y gravitatorio con la misma lógica.</p>
+    </div>
+    <div class="modeswitch" id="modeswitch">
+      <button data-mode="electric" class="active"><span class="dot"></span>Campo eléctrico</button>
+      <button data-mode="gravity"><span class="dot"></span>Campo gravitatorio</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <!-- ============ LEFT: stage ============ -->
+    <div class="card stage">
+      <div class="canvas-shell">
+        <canvas id="cv"></canvas>
+      </div>
+      <div class="stage-foot">
+        <div class="toggles" id="toggles">
+          <span class="chip on" data-tg="vectors"><span class="sw"></span>Vectores en P</span>
+          <span class="chip" data-tg="heatmap"><span class="sw"></span>Mapa de potencial</span>
+          <span class="chip" data-tg="fieldlines"><span class="sw"></span>Líneas de campo</span>
+          <span class="chip" data-tg="grid"><span class="sw"></span>Rejilla</span>
+        </div>
+        <button class="btn" id="resetBtn">↺ Problema tipo Madrid</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="context-banner" id="ctxBanner"></div>
+    </div>
+
+    <!-- ============ RIGHT: controls + explanation ============ -->
+    <div>
+      <div class="tabs" id="tabs">
+        <button data-tab="field" class="active">Campo y potencial</button>
+        <button data-tab="work">Trabajo</button>
+      </div>
+
+      <!-- ---- controls card ---- -->
+      <div class="card panel" id="controls">
+        <h2 id="ctrlTitle">Las dos fuentes</h2>
+        <p class="lead" id="ctrlLead">Cambia signo, valor y posición. También puedes arrastrarlas en el lienzo.</p>
+
+        <div id="srcContainer"></div>
+
+        <div class="ctrl">
+          <label>Separación entre fuentes <b><span id="sepVal">10</span> m</b></label>
+          <input type="range" id="sep" min="1" max="22" step="0.5" value="10">
+        </div>
+
+        <div class="src-box" style="margin-top:4px">
+          <div class="head"><div class="name"><span class="dot" style="background:var(--result)"></span><span id="plabel">Punto P (donde medimos)</span></div></div>
+          <div class="row2">
+            <div class="num"><span>x (m)</span><input id="px" type="number" step="0.5" value="5"></div>
+            <div class="num"><span>y (m)</span><input id="py" type="number" step="0.5" value="4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ---- work controls (hidden by default) ---- -->
+      <div class="card panel hidden" id="workControls" style="margin-top:14px">
+        <h2>La carga voladora</h2>
+        <p class="lead">El trabajo de un campo conservativo solo depende de los puntos inicial y final, nunca del camino.</p>
+        <div class="workmodes" id="workmodes">
+          <button data-wm="AB" class="active">De un punto a otro</button>
+          <button data-wm="INF">Desde el infinito</button>
+        </div>
+        <div class="ctrl">
+          <label id="testLabel">Carga de prueba q₀ <b><span id="testVal">1</span> nC</b></label>
+          <input type="range" id="testq" min="-10" max="10" step="0.5" value="1">
+        </div>
+        <div id="abInputs">
+          <div class="row2" style="margin-bottom:6px">
+            <div class="num"><span>Inicio xₐ</span><input id="ax" type="number" step="0.5" value="5"></div>
+            <div class="num"><span>Inicio yₐ</span><input id="ay" type="number" step="0.5" value="4"></div>
+          </div>
+          <div class="row2">
+            <div class="num"><span>Fin x_b</span><input id="bx" type="number" step="0.5" value="0"></div>
+            <div class="num"><span>Fin y_b</span><input id="by" type="number" step="0.5" value="4"></div>
+          </div>
+        </div>
+        <div id="infInputs" class="hidden">
+          <div class="row2">
+            <div class="num"><span>Destino x</span><input id="ix" type="number" step="0.5" value="0"></div>
+            <div class="num"><span>Destino y</span><input id="iy" type="number" step="0.5" value="4"></div>
+          </div>
+          <p class="note" style="margin-top:10px">En el infinito el potencial vale 0. Por eso traer la carga desde lejos cuesta exactamente W = q₀·V(destino).</p>
+        </div>
+        <div class="btnrow">
+          <button class="btn primary full" id="flyBtn">▶ Lanzar la carga</button>
+        </div>
+      </div>
+
+      <!-- ---- explanation steps ---- -->
+      <div class="steps" id="steps"></div>
+    </div>
+  </div>
+
+  <footer>Hecho para entender, no solo para aprobar · k = 8,99·10⁹ N·m²/C² · G = 6,674·10⁻¹¹ N·m²/kg²</footer>
+</div>
+
+<script>
+"use strict";
+/* ======================================================================
+   ESTADO
+====================================================================== */
+const K = 8.99e9;          // N·m²/C²
+const G = 6.674e-11;       // N·m²/kg²
+const Q_UNIT = 1e-9;       // carga: el slider va en nC
+const M_UNIT = 1e10;       // masa: el slider va en (·10¹⁰ kg)
+
+const S = {
+  mode:'electric',
+  tab:'field',
+  sources:[
+    {x:5,  y:0, mag:5, sign:+1},   // derecha
+    {x:-5, y:0, mag:5, sign:-1},   // izquierda
+  ],
+  P:{x:5,y:4},
+  test:1,                          // nC ó ·10¹⁰ kg
+  workMode:'AB',
+  A:{x:5,y:4}, B:{x:0,y:4},
+  I:{x:0,y:4},
+  show:{vectors:true,heatmap:false,fieldlines:false,grid:true},
+  vscale:1,
+  fly:null,                        // animación
+};
+
+/* ======================================================================
+   FÍSICA  (todo en SI)
+====================================================================== */
+function srcVal(s){ return S.mode==='electric' ? s.sign*s.mag*Q_UNIT : s.mag*M_UNIT; } // C ó kg
+function konst(){ return S.mode==='electric' ? K : G; }
+function fieldSign(){ return S.mode==='electric' ? +1 : -1; }   // eléctrico: aleja de +; gravitatorio: hacia masa
+function potSign(){ return S.mode==='electric' ? +1 : -1; }      // V eléctrico +kq/r ; V gravitatorio -Gm/r
+function testVal(){ return S.mode==='electric' ? S.test*Q_UNIT : Math.abs(S.test)*M_UNIT; }
+
+// campo total en (x,y): vector SI por unidad de carga/masa
+function fieldAt(x,y){
+  let Ex=0,Ey=0; const f=fieldSign(),c=konst();
+  for(const s of S.sources){
+    const dx=x-s.x, dy=y-s.y, r2=dx*dx+dy*dy, r=Math.sqrt(r2);
+    if(r<1e-4) continue;
+    const m = f*c*srcVal(s)/(r2*r);   // c·Q/r³ con signo
+    Ex+=m*dx; Ey+=m*dy;
+  }
+  return {x:Ex,y:Ey};
+}
+// campo de UNA fuente en (x,y)
+function fieldOne(s,x,y){
+  const dx=x-s.x, dy=y-s.y, r2=dx*dx+dy*dy, r=Math.sqrt(r2)||1e-9;
+  const m = fieldSign()*konst()*srcVal(s)/(r2*r);
+  return {x:m*dx, y:m*dy, r:r, dx:dx, dy:dy};
+}
+// potencial en (x,y)
+function potAt(x,y){
+  let V=0; const p=potSign(),c=konst();
+  for(const s of S.sources){
+    const dx=x-s.x, dy=y-s.y, r=Math.hypot(dx,dy);
+    if(r<1e-4) continue;
+    V += p*c*srcVal(s)/r;
+  }
+  return V;
+}
+
+/* ======================================================================
+   FORMATO DE NÚMEROS
+====================================================================== */
+function fmt(x,sig){
+  sig=sig||3;
+  if(!isFinite(x)) return '∞';
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e5||a<1e-3){
+    const e=x.toExponential(2).split('e');
+    const exp=parseInt(e[1],10);
+    return e[0].replace('.',',')+'·10<sup>'+exp+'</sup>';
+  }
+  let r=Number(x.toPrecision(sig));
+  return (''+r).replace('.',',');
+}
+function fmtPlain(x,sig){
+  sig=sig||3;
+  if(x===0) return '0';
+  const a=Math.abs(x);
+  if(a>=1e5||a<1e-3) return x.toExponential(2);
+  return ''+Number(x.toPrecision(sig));
+}
+function unitE(){ return S.mode==='electric'?'N/C':'N/kg'; }
+function unitV(){ return S.mode==='electric'?'V':'J/kg'; }
+function unitW(){ return 'J'; }
+function symField(){ return S.mode==='electric'?'E':'g'; }
+function symSrc(){ return S.mode==='electric'?'q':'m'; }
+function symTest(){ return S.mode==='electric'?'q₀':'m₀'; }
+
+/* ======================================================================
+   CANVAS
+====================================================================== */
+const cv=document.getElementById('cv');
+const ctx=cv.getContext('2d');
+let W=900,H=620,DPR=1;
+const WORLD_HALF=13; // mundo X ∈ [-13,13]
+let SCALE=1, OX=0, OY=0;
+
+function resize(){
+  const shell=cv.parentElement;
+  const cssW=shell.clientWidth;
+  const cssH=Math.max(440,Math.min(680,Math.round(cssW*0.7)));
+  DPR=Math.min(2,window.devicePixelRatio||1);
+  cv.width=cssW*DPR; cv.height=cssH*DPR;
+  cv.style.height=cssH+'px';
+  W=cssW; H=cssH;
+  SCALE=W/(WORLD_HALF*2);
+  OX=W/2; OY=H/2;
+  draw();
+}
+function w2s(x,y){ return {x:OX+x*SCALE, y:OY-y*SCALE}; }
+function s2w(px,py){ return {x:(px-OX)/SCALE, y:(OY-py)/SCALE}; }
+
+/* ---------- colormap potencial ---------- */
+function lerp(a,b,t){return a+(b-a)*t;}
+function potColor(V,scale){
+  // diverging para eléctrico, secuencial para gravitatorio
+  if(S.mode==='electric'){
+    let t=Math.max(-1,Math.min(1,V/scale));
+    if(t>=0){ // rojo
+      return `rgb(${Math.round(lerp(14,255,t))},${Math.round(lerp(18,90,t))},${Math.round(lerp(28,66,t))})`;
+    }else{ // azul
+      t=-t;
+      return `rgb(${Math.round(lerp(14,60,t))},${Math.round(lerp(18,140,t))},${Math.round(lerp(28,255,t))})`;
+    }
+  }else{
+    let t=Math.max(0,Math.min(1,(-V)/scale)); // V negativo; más profundo = más cerca de masa
+    return `rgb(${Math.round(lerp(12,180,t))},${Math.round(lerp(15,150,t))},${Math.round(lerp(26,255,t))})`;
+  }
+}
+function drawHeatmap(){
+  const step=14;
+  // escala robusta a partir de muestreo
+  let mx=1e-12;
+  for(let i=0;i<40;i++){
+    const x=(Math.random()*2-1)*WORLD_HALF, y=(Math.random()*2-1)*WORLD_HALF*H/W;
+    const v=Math.abs(potAt(x,y));
+    if(isFinite(v)&&v>mx&&v<1e6) mx=Math.max(mx,v);
+  }
+  // usamos percentil suave
+  const scale=mx*0.55+1e-9;
+  ctx.globalAlpha=0.9;
+  for(let py=0;py<H;py+=step){
+    for(let px=0;px<W;px+=step){
+      const w=s2w(px+step/2,py+step/2);
+      const v=potAt(w.x,w.y);
+      ctx.fillStyle=potColor(v,scale);
+      ctx.fillRect(px,py,step,step);
+    }
+  }
+  ctx.globalAlpha=1;
+}
+
+/* ---------- rejilla y ejes ---------- */
+function drawGrid(){
+  ctx.lineWidth=1;
+  if(S.show.grid){
+    ctx.strokeStyle='rgba(255,255,255,.045)';
+    ctx.beginPath();
+    for(let gx=-WORLD_HALF;gx<=WORLD_HALF;gx++){
+      const p=w2s(gx,0);
+      ctx.moveTo(p.x,0);ctx.lineTo(p.x,H);
+    }
+    const ymax=Math.ceil((H/2)/SCALE);
+    for(let gy=-ymax;gy<=ymax;gy++){
+      const p=w2s(0,gy);
+      ctx.moveTo(0,p.y);ctx.lineTo(W,p.y);
+    }
+    ctx.stroke();
+  }
+  // ejes
+  ctx.strokeStyle='rgba(255,255,255,.22)';
+  ctx.lineWidth=1.4;
+  const o=w2s(0,0);
+  ctx.beginPath();
+  ctx.moveTo(0,o.y);ctx.lineTo(W,o.y);
+  ctx.moveTo(o.x,0);ctx.lineTo(o.x,H);
+  ctx.stroke();
+  ctx.fillStyle='rgba(255,255,255,.4)';
+  ctx.font="11px 'JetBrains Mono',monospace";
+  ctx.fillText('x',W-14,o.y-7);
+  ctx.fillText('y',o.x+7,14);
+  // marcas cada 5
+  ctx.fillStyle='rgba(255,255,255,.3)';
+  for(let gx=-10;gx<=10;gx+=5){ if(gx===0)continue; const p=w2s(gx,0); ctx.fillText(gx,p.x-6,o.y+15); }
+  for(let gy=-10;gy<=10;gy+=5){ if(gy===0)continue; const p=w2s(0,gy); ctx.fillText(gy,o.x+6,p.y+3); }
+}
+
+/* ---------- líneas de campo ---------- */
+function drawFieldLines(){
+  ctx.strokeStyle=S.mode==='electric'?'rgba(180,200,255,.32)':'rgba(184,155,255,.34)';
+  ctx.lineWidth=1.1;
+  const seeds=[];
+  if(S.mode==='electric'){
+    for(const s of S.sources){
+      if(s.sign>0){ for(let a=0;a<16;a++){ const th=a/16*2*Math.PI; seeds.push({x:s.x+0.4*Math.cos(th),y:s.y+0.4*Math.sin(th),dir:1}); } }
+    }
+    // si no hay positivas, sembrar en negativas hacia atrás
+    if(!S.sources.some(s=>s.sign>0)){
+      for(const s of S.sources){ for(let a=0;a<16;a++){ const th=a/16*2*Math.PI; seeds.push({x:s.x+0.4*Math.cos(th),y:s.y+0.4*Math.sin(th),dir:-1}); } }
+    }
+  }else{
+    for(let a=0;a<26;a++){ const th=a/26*2*Math.PI; seeds.push({x:WORLD_HALF*0.95*Math.cos(th),y:WORLD_HALF*0.7*Math.sin(th),dir:1}); }
+  }
+  for(const seed of seeds){
+    let x=seed.x,y=seed.y;
+    ctx.beginPath();
+    let p0=w2s(x,y); ctx.moveTo(p0.x,p0.y);
+    const ds=0.18;
+    for(let i=0;i<300;i++){
+      const E=fieldAt(x,y);
+      const mag=Math.hypot(E.x,E.y);
+      if(mag<1e-18) break;
+      x+=seed.dir*ds*E.x/mag;
+      y+=seed.dir*ds*E.y/mag;
+      if(Math.abs(x)>WORLD_HALF+1||Math.abs(y)>WORLD_HALF) break;
+      // parar cerca de una fuente
+      let hit=false;
+      for(const s of S.sources){ if(Math.hypot(x-s.x,y-s.y)<0.35){hit=true;break;} }
+      const p=w2s(x,y); ctx.lineTo(p.x,p.y);
+      if(hit) break;
+    }
+    ctx.stroke();
+  }
+}
+
+/* ---------- flechas ---------- */
+function arrow(x1,y1,x2,y2,color,width,head){
+  width=width||2.4; head=head||9;
+  ctx.strokeStyle=color; ctx.fillStyle=color; ctx.lineWidth=width;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const ang=Math.atan2(y2-y1,x2-x1);
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-head*Math.cos(ang-0.4),y2-head*Math.sin(ang-0.4));
+  ctx.lineTo(x2-head*Math.cos(ang+0.4),y2-head*Math.sin(ang+0.4));
+  ctx.closePath(); ctx.fill();
+}
+
+function drawVectorsAtP(){
+  const P=S.P, pp=w2s(P.x,P.y);
+  // auto-escala: que la resultante mida ~150px
+  const E1=fieldOne(S.sources[0],P.x,P.y);
+  const E2=fieldOne(S.sources[1],P.x,P.y);
+  const Et=fieldAt(P.x,P.y);
+  const maxMag=Math.max(Math.hypot(E1.x,E1.y),Math.hypot(E2.x,E2.y),Math.hypot(Et.x,Et.y),1e-30);
+  const pxPer = 150/maxMag * S.vscale;
+  // componentes de la resultante (líneas guía)
+  const tip=w2s(P.x+Et.x*pxPer/SCALE, P.y+Et.y*pxPer/SCALE);
+  // dashed components
+  ctx.save();
+  ctx.setLineDash([4,4]); ctx.strokeStyle='rgba(91,242,163,.4)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pp.x,pp.y); ctx.lineTo(tip.x,pp.y); ctx.lineTo(tip.x,tip.y); ctx.stroke();
+  ctx.restore();
+  // E1, E2
+  const c1=getCSS('--field1'), c2=getCSS('--field2'), cr=getCSS('--result');
+  arrow(pp.x,pp.y, pp.x+E1.x*pxPer, pp.y-E1.y*pxPer, c1,2.4);
+  arrow(pp.x,pp.y, pp.x+E2.x*pxPer, pp.y-E2.y*pxPer, c2,2.4);
+  arrow(pp.x,pp.y, tip.x, tip.y, cr,3.4,12);
+  // etiquetas
+  ctx.font="600 12px 'JetBrains Mono'";
+  ctx.fillStyle=c1; ctx.fillText(symField()+'₁', pp.x+E1.x*pxPer+4, pp.y-E1.y*pxPer);
+  ctx.fillStyle=c2; ctx.fillText(symField()+'₂', pp.x+E2.x*pxPer+4, pp.y-E2.y*pxPer);
+  ctx.fillStyle=cr; ctx.fillText(symField(), tip.x+5, tip.y-3);
+}
+
+function drawSources(){
+  for(let i=0;i<S.sources.length;i++){
+    const s=S.sources[i], p=w2s(s.x,s.y);
+    const isPos = S.mode==='gravity' ? true : s.sign>0;
+    const col = S.mode==='gravity' ? getCSS('--pos') : (isPos?getCSS('--pos'):getCSS('--neg'));
+    const R=14+Math.min(10,s.mag*0.7);
+    // halo
+    const g=ctx.createRadialGradient(p.x,p.y,2,p.x,p.y,R*2.4);
+    g.addColorStop(0,col+'aa'); g.addColorStop(1,col+'00');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(p.x,p.y,R*2.4,0,7); ctx.fill();
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(p.x,p.y,R,0,7); ctx.fill();
+    ctx.fillStyle='#0a0d14'; ctx.font="700 15px 'JetBrains Mono'"; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(S.mode==='gravity'?'●':(isPos?'+':'−'),p.x,p.y+1);
+    ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+    ctx.fillStyle=col; ctx.font="600 12px 'JetBrains Mono'";
+    ctx.fillText(symSrc()+(i+1), p.x+R+4, p.y-R+2);
+  }
+}
+function drawPoint(P,color,label){
+  const p=w2s(P.x,P.y);
+  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.fillStyle=color+'22';
+  ctx.beginPath(); ctx.arc(p.x,p.y,7,0,7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(p.x,p.y,2.5,0,7); ctx.fill();
+  if(label){ ctx.font="600 12px 'JetBrains Mono'"; ctx.fillStyle=color; ctx.fillText(label,p.x+10,p.y-8); }
+}
+
+function drawWork(){
+  if(S.workMode==='AB'){
+    const a=w2s(S.A.x,S.A.y), b=w2s(S.B.x,S.B.y);
+    ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,209,102,.7)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke(); ctx.setLineDash([]);
+    drawPoint(S.A,getCSS('--warn'),'A');
+    drawPoint(S.B,getCSS('--result'),'B');
+  }else{
+    const i=w2s(S.I.x,S.I.y);
+    // flecha desde el borde (infinito) hacia el destino
+    const edge=w2s(WORLD_HALF*0.98, S.I.y);
+    ctx.setLineDash([6,5]); ctx.strokeStyle='rgba(255,209,102,.6)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(edge.x,edge.y); ctx.lineTo(i.x,i.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle=getCSS('--warn'); ctx.font="11px 'JetBrains Mono'"; ctx.fillText('∞',edge.x-14,edge.y-6);
+    drawPoint(S.I,getCSS('--result'),'destino');
+  }
+  // carga voladora animada
+  if(S.fly){
+    const fp=w2s(S.fly.x,S.fly.y);
+    const col = (S.test>=0)?getCSS('--pos'):getCSS('--neg');
+    const g=ctx.createRadialGradient(fp.x,fp.y,1,fp.x,fp.y,22);
+    g.addColorStop(0,col+'cc'); g.addColorStop(1,col+'00');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(fp.x,fp.y,22,0,7); ctx.fill();
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(fp.x,fp.y,8,0,7); ctx.fill();
+    ctx.fillStyle='#0a0d14'; ctx.font="700 12px 'JetBrains Mono'"; ctx.textAlign='center';
+    ctx.fillText(S.mode==='electric'?(S.test>=0?'+':'−'):'●',fp.x,fp.y+4); ctx.textAlign='left';
+  }
+}
+
+function getCSS(v){ return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+
+function draw(){
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+  ctx.clearRect(0,0,W,H);
+  if(S.show.heatmap) drawHeatmap();
+  drawGrid();
+  if(S.show.fieldlines) drawFieldLines();
+  if(S.tab==='work') drawWork();
+  if(S.show.vectors && S.tab==='field') drawVectorsAtP();
+  drawSources();
+  if(S.tab==='field') drawPoint(S.P,getCSS('--result'),'P');
+}
+
+/* ======================================================================
+   INTERACCIÓN: arrastrar
+====================================================================== */
+let drag=null;
+function pickTarget(wx,wy){
+  const tol=1.0;
+  for(let i=0;i<S.sources.length;i++){ if(Math.hypot(wx-S.sources[i].x,wy-S.sources[i].y)<tol) return {t:'src',i}; }
+  if(S.tab==='field' && Math.hypot(wx-S.P.x,wy-S.P.y)<tol) return {t:'P'};
+  if(S.tab==='work'){
+    if(S.workMode==='AB'){
+      if(Math.hypot(wx-S.A.x,wy-S.A.y)<tol) return {t:'A'};
+      if(Math.hypot(wx-S.B.x,wy-S.B.y)<tol) return {t:'B'};
+    }else if(Math.hypot(wx-S.I.x,wy-S.I.y)<tol) return {t:'I'};
+  }
+  return null;
+}
+function ptr(e){ const r=cv.getBoundingClientRect(); const cx=(e.touches?e.touches[0].clientX:e.clientX)-r.left; const cy=(e.touches?e.touches[0].clientY:e.clientY)-r.top; return s2w(cx,cy); }
+function down(e){ const w=ptr(e); drag=pickTarget(w.x,w.y); if(drag){cv.classList.add('dragging'); e.preventDefault();} }
+function move(e){
+  if(!drag) return; e.preventDefault();
+  const w=ptr(e);
+  const sx=Math.round(w.x*2)/2, sy=Math.round(w.y*2)/2;
+  if(drag.t==='src'){ S.sources[drag.i].x=sx; S.sources[drag.i].y=sy; syncSepFromSources(); }
+  else if(drag.t==='P'){ S.P.x=sx; S.P.y=sy; }
+  else if(drag.t==='A'){ S.A.x=sx; S.A.y=sy; }
+  else if(drag.t==='B'){ S.B.x=sx; S.B.y=sy; }
+  else if(drag.t==='I'){ S.I.x=sx; S.I.y=sy; }
+  syncInputs(); draw(); renderSteps();
+}
+function up(){ drag=null; cv.classList.remove('dragging'); }
+cv.addEventListener('mousedown',down); window.addEventListener('mousemove',move); window.addEventListener('mouseup',up);
+cv.addEventListener('touchstart',down,{passive:false}); window.addEventListener('touchmove',move,{passive:false}); window.addEventListener('touchend',up);
+
+function syncSepFromSources(){
+  const d=Math.hypot(S.sources[0].x-S.sources[1].x, S.sources[0].y-S.sources[1].y);
+  document.getElementById('sep').value=Math.min(22,Math.max(1,d));
+  document.getElementById('sepVal').textContent=d.toFixed(1).replace('.',',');
+}
+
+/* ======================================================================
+   EXPLICACIÓN (se recalcula en vivo)
+====================================================================== */
+function vecAngle(vx,vy){ let a=Math.atan2(vy,vx)*180/Math.PI; return a; }
+
+function renderSteps(){
+  const box=document.getElementById('steps');
+  if(S.tab==='field') box.innerHTML=stepsField();
+  else box.innerHTML=stepsWork();
+  // re-enganchar plegado
+  box.querySelectorAll('.step .sh').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('collapsed')));
+}
+
+function stepsField(){
+  const P=S.P;
+  const E1=fieldOne(S.sources[0],P.x,P.y);
+  const E2=fieldOne(S.sources[1],P.x,P.y);
+  const Et={x:E1.x+E2.x, y:E1.y+E2.y};
+  const m1=Math.hypot(E1.x,E1.y), m2=Math.hypot(E2.x,E2.y), mt=Math.hypot(Et.x,Et.y);
+  const V1=potSign()*konst()*srcVal(S.sources[0])/Math.hypot(P.x-S.sources[0].x,P.y-S.sources[0].y);
+  const V2=potSign()*konst()*srcVal(S.sources[1])/Math.hypot(P.x-S.sources[1].x,P.y-S.sources[1].y);
+  const Vt=V1+V2;
+  const ang=vecAngle(Et.x,Et.y);
+  const SF=symField(), SS=symSrc();
+
+  // textos por modo
+  const dirTxt = S.mode==='electric'
+    ? 'apunta alejándose de las cargas positivas y hacia las negativas'
+    : 'siempre apunta hacia la masa (el campo gravitatorio solo atrae)';
+
+  function srcLine(idx,E){
+    const s=S.sources[idx];
+    const ux=(E.dx/E.r), uy=(E.dy/E.r);
+    const cls=idx===0?'v1':'v2';
+    const Emag = konst()*Math.abs(srcVal(s))/(E.r*E.r);
+    return `<div class="eq">`+
+      `<span class="lab">// ${SF}${idx+1} de ${SS}${idx+1}</span><br>`+
+      `r${idx+1} = √[(${P.x}−${s.x})² + (${P.y}−${s.y})²] = <span class="${cls}">${fmt(E.r)}</span> m<br>`+
+      `|${SF}${idx+1}| = k·|${SS}|/r${idx+1}² = <span class="${cls}">${fmt(Emag)}</span> ${unitE()}<br>`+
+      `<span class="lab">// dirección û=(Δx,Δy)/r y descomposición</span><br>`+
+      `${SF}${idx+1}<sub>x</sub> = |${SF}${idx+1}|·cosθ = <span class="${cls}">${fmt(E.x)}</span><br>`+
+      `${SF}${idx+1}<sub>y</sub> = |${SF}${idx+1}|·senθ = <span class="${cls}">${fmt(E.y)}</span>`+
+    `</div>`;
+  }
+
+  return `
+  <div class="step">
+    <div class="sh"><span class="idx">01</span><span class="t">Superposición del campo</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>El campo total en P es la <b>suma vectorial</b> de lo que crea cada fuente por separado. No se suman los módulos: se suman como flechas. Cada ${SF}ᵢ ${dirTxt}.</p>
+      ${srcLine(0,E1)}
+      ${srcLine(1,E2)}
+      <p style="margin-top:12px">Sumamos componente a componente:</p>
+      <div class="eq">
+        ${SF}<sub>x</sub> = ${SF}₁<sub>x</sub> + ${SF}₂<sub>x</sub> = <span class="hl">${fmt(Et.x)}</span> ${unitE()}<br>
+        ${SF}<sub>y</sub> = ${SF}₁<sub>y</sub> + ${SF}₂<sub>y</sub> = <span class="hl">${fmt(Et.y)}</span> ${unitE()}<br>
+        |${SF}| = √(${SF}<sub>x</sub>²+${SF}<sub>y</sub>²) = <span class="hl">${fmt(mt)}</span> ${unitE()}<br>
+        θ = atan(${SF}<sub>y</sub>/${SF}<sub>x</sub>) = <span class="hl">${fmt(ang,3)}</span>°
+      </div>
+      <p class="note">Las líneas verdes discontinuas del dibujo son justo ${SF}<sub>x</sub> y ${SF}<sub>y</sub>: la resultante es su hipotenusa.</p>
+    </div>
+  </div>
+
+  <div class="step collapsed">
+    <div class="sh"><span class="idx">02</span><span class="t">Potencial en P</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>El potencial es <b>escalar</b>: se suman números con su signo, sin ángulos ni componentes. Mucho más fácil que el campo.</p>
+      <div class="eq">
+        V = k·${SS}₁/r₁ + k·${SS}₂/r₂<br>
+        V₁ = <span class="v1">${fmt(V1)}</span> ${unitV()}<br>
+        V₂ = <span class="v2">${fmt(V2)}</span> ${unitV()}<br>
+        V = <span class="hl">${fmt(Vt)}</span> ${unitV()}
+      </div>
+      ${ S.mode==='electric' && Math.abs(Vt)<1e-9*Math.max(Math.abs(V1),1) ?
+        `<p class="note">Aquí V≈0: P equidista de dos cargas iguales y opuestas, así que sus potenciales se cancelan. ¡Pero el campo NO es cero! Potencial cero y campo cero son cosas distintas.</p>` :
+        `<p class="note">El campo puede ser cero donde el potencial no lo es, y al revés. Son magnitudes independientes ligadas por E = −dV/dr.</p>` }
+    </div>
+  </div>
+
+  <div class="step collapsed">
+    <div class="sh"><span class="idx">03</span><span class="t">Resultado de un vistazo</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p class="bignum">|${SF}| = ${fmt(mt)} <small>${unitE()}</small></p>
+      <p class="bignum" style="margin-top:8px">V = ${fmt(Vt)} <small>${unitV()}</small></p>
+      <p style="margin-top:10px">Cambia los valores y mira cómo se reorganiza todo. Pasa a la pestaña <b>Trabajo</b> para mover una carga por este campo.</p>
+    </div>
+  </div>`;
+}
+
+function stepsWork(){
+  const ST=symTest();
+  let Vi,Vf,iLabel,fLabel,pi,pf;
+  if(S.workMode==='AB'){
+    Vi=potAt(S.A.x,S.A.y); Vf=potAt(S.B.x,S.B.y);
+    iLabel=`A(${S.A.x}, ${S.A.y})`; fLabel=`B(${S.B.x}, ${S.B.y})`;
+  }else{
+    Vi=0; Vf=potAt(S.I.x,S.I.y);
+    iLabel='∞'; fLabel=`(${S.I.x}, ${S.I.y})`;
+  }
+  const q0=testVal();
+  const Wfield = q0*(Vi-Vf);          // trabajo del campo
+  const Wext   = -Wfield;             // trabajo externo
+  const q0disp = S.mode==='electric'?S.test:Math.abs(S.test);
+  const againstField = Wext>0;       // hay que aportar energía
+  const tag = againstField
+    ? `<span class="tag against">en contra del campo</span>`
+    : `<span class="tag with">a favor del campo</span>`;
+
+  return `
+  <div class="step">
+    <div class="sh"><span class="idx">01</span><span class="t">¿De dónde sale el trabajo?</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>Como el campo es <b>conservativo</b>, el trabajo solo depende del potencial en los extremos. La trayectoria da igual: recta, curva o en zig-zag, el resultado es el mismo.</p>
+      <div class="eq">
+        <span class="lab">// trabajo que hace el campo sobre la carga</span><br>
+        W<sub>campo</sub> = ${ST}·(V<sub>inicial</sub> − V<sub>final</sub>)<br><br>
+        <span class="lab">// trabajo que TÚ haces (agente externo)</span><br>
+        W<sub>ext</sub> = ${ST}·(V<sub>final</sub> − V<sub>inicial</sub>) = −W<sub>campo</sub>
+      </div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="sh"><span class="idx">02</span><span class="t">Con tus números</span><span class="chev">▾</span></div>
+    <div class="body">
+      <div class="eq">
+        ${ST} = <span class="hl">${fmtPlain(q0disp)}</span> ${S.mode==='electric'?'nC':'·10¹⁰ kg'} = ${fmt(q0)} ${S.mode==='electric'?'C':'kg'}<br>
+        V(${iLabel}) = <span class="v1">${fmt(Vi)}</span> ${unitV()}<br>
+        V(${fLabel}) = <span class="v2">${fmt(Vf)}</span> ${unitV()}<br>
+        ΔV = V<sub>final</sub> − V<sub>inicial</sub> = <span class="hl">${fmt(Vf-Vi)}</span> ${unitV()}
+      </div>
+      <div class="eq">
+        W<sub>campo</sub> = ${ST}·(V<sub>i</sub>−V<sub>f</sub>) = <span class="hl">${fmt(Wfield)}</span> ${unitW()}<br>
+        W<sub>ext</sub>&nbsp;&nbsp; = ${ST}·(V<sub>f</sub>−V<sub>i</sub>) = <span class="hl">${fmt(Wext)}</span> ${unitW()}
+      </div>
+      <p class="bignum">W<sub>ext</sub> = ${fmt(Wext)} <small>${unitW()}</small> ${tag}</p>
+      <p class="note" style="margin-top:10px">${ againstField
+        ? 'Signo positivo: cuesta energía llevar la carga ahí (la empujas en contra de la fuerza del campo).'
+        : 'Signo negativo: el campo te ayuda, la carga "cae" sola y libera energía.' }</p>
+    </div>
+  </div>
+
+  ${ S.workMode==='INF' ? `
+  <div class="step collapsed">
+    <div class="sh"><span class="idx">03</span><span class="t">Por qué el infinito vale 0</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>El potencial cae como 1/r. Cuando r→∞, V→0. Por eso traer la carga desde el infinito cuesta exactamente <b>W<sub>ext</sub> = ${ST}·V(destino)</b>: el término del infinito desaparece.</p>
+      <p class="note">Es el convenio estándar de la EvAU: el origen de energías se pone en el infinito.</p>
+    </div>
+  </div>` : `
+  <div class="step collapsed">
+    <div class="sh"><span class="idx">03</span><span class="t">Independencia del camino</span><span class="chev">▾</span></div>
+    <div class="body">
+      <p>Prueba a mover A o B (arrástralos): solo cambia el trabajo si cambian los <b>extremos</b>. Si A y B están sobre la misma superficie equipotencial, W = 0 aunque te muevas mucho.</p>
+    </div>
+  </div>`}`;
+}
+
+/* ======================================================================
+   ANIMACIÓN: lanzar la carga
+====================================================================== */
+let flyRAF=null;
+function fly(){
+  cancelAnimationFrame(flyRAF);
+  let start, end;
+  if(S.workMode==='AB'){ start={...S.A}; end={...S.B}; }
+  else { start={x:WORLD_HALF*0.98, y:S.I.y}; end={...S.I}; }
+  const t0=performance.now(), dur=1400;
+  function frame(now){
+    let t=(now-t0)/dur; if(t>1)t=1;
+    const e=1-Math.pow(1-t,3);
+    S.fly={x:start.x+(end.x-start.x)*e, y:start.y+(end.y-start.y)*e};
+    draw();
+    if(t<1) flyRAF=requestAnimationFrame(frame);
+    else setTimeout(()=>{S.fly=null;draw();},700);
+  }
+  flyRAF=requestAnimationFrame(frame);
+}
+
+/* ======================================================================
+   UI: construir paneles
+====================================================================== */
+function buildSourcePanels(){
+  const c=document.getElementById('srcContainer'); c.innerHTML='';
+  S.sources.forEach((s,i)=>{
+    const isGrav=S.mode==='gravity';
+    const col=isGrav?'var(--pos)':(s.sign>0?'var(--pos)':'var(--neg)');
+    const div=document.createElement('div'); div.className='src-box';
+    div.innerHTML=`
+      <div class="head">
+        <div class="name"><span class="dot" style="background:${col}"></span>${symSrc()}${i+1}</div>
+        ${ isGrav ? '' : `<div class="signtoggle" data-i="${i}">
+            <button class="pos ${s.sign>0?'active':''}" data-s="1">+</button>
+            <button class="neg ${s.sign<0?'active':''}" data-s="-1">−</button>
+          </div>`}
+      </div>
+      <div class="ctrl" style="margin-bottom:10px">
+        <label>${isGrav?'Masa':'Carga'} |${symSrc()}| <b>${fmtPlain(s.mag)} ${isGrav?'·10¹⁰ kg':'nC'}</b></label>
+        <input type="range" class="magR" data-i="${i}" min="0.5" max="${isGrav?'20':'15'}" step="0.5" value="${s.mag}">
+      </div>
+      <div class="row2">
+        <div class="num"><span>x (m)</span><input type="number" class="sx" data-i="${i}" step="0.5" value="${s.x}"></div>
+        <div class="num"><span>y (m)</span><input type="number" class="sy" data-i="${i}" step="0.5" value="${s.y}"></div>
+      </div>`;
+    c.appendChild(div);
+  });
+  // listeners
+  c.querySelectorAll('.signtoggle button').forEach(b=>b.addEventListener('click',e=>{
+    const i=+e.target.parentElement.dataset.i; S.sources[i].sign=+e.target.dataset.s; buildSourcePanels(); update();
+  }));
+  c.querySelectorAll('.magR').forEach(r=>r.addEventListener('input',e=>{
+    const i=+e.target.dataset.i; S.sources[i].mag=+e.target.value;
+    e.target.closest('.src-box').querySelector('label b').innerHTML=`${fmtPlain(+e.target.value)} ${S.mode==='gravity'?'·10¹⁰ kg':'nC'}`;
+    update();
+  }));
+  c.querySelectorAll('.sx').forEach(inp=>inp.addEventListener('input',e=>{const i=+e.target.dataset.i;S.sources[i].x=parseFloat(e.target.value)||0;syncSepFromSources();update();}));
+  c.querySelectorAll('.sy').forEach(inp=>inp.addEventListener('input',e=>{const i=+e.target.dataset.i;S.sources[i].y=parseFloat(e.target.value)||0;syncSepFromSources();update();}));
+}
+
+function syncInputs(){
+  document.getElementById('px').value=S.P.x;
+  document.getElementById('py').value=S.P.y;
+  document.getElementById('ax').value=S.A.x; document.getElementById('ay').value=S.A.y;
+  document.getElementById('bx').value=S.B.x; document.getElementById('by').value=S.B.y;
+  document.getElementById('ix').value=S.I.x; document.getElementById('iy').value=S.I.y;
+  document.querySelectorAll('#srcContainer .sx').forEach(inp=>{const i=+inp.dataset.i;inp.value=S.sources[i].x;});
+  document.querySelectorAll('#srcContainer .sy').forEach(inp=>{const i=+inp.dataset.i;inp.value=S.sources[i].y;});
+}
+
+function updateLegend(){
+  const SF=symField();
+  document.getElementById('legend').innerHTML =
+    `<span><i class="d" style="background:var(--pos)"></i>${S.mode==='gravity'?'masa':'carga +'}</span>`+
+    (S.mode==='electric'?`<span><i class="d" style="background:var(--neg)"></i>carga −</span>`:'')+
+    `<span><i style="background:var(--field1)"></i>${SF}₁</span>`+
+    `<span><i style="background:var(--field2)"></i>${SF}₂</span>`+
+    `<span><i style="background:var(--result)"></i>${SF} resultante</span>`;
+}
+
+const CTX_E = `Réplica del esquema clásico de la <b>EvAU de Madrid</b>: dos cargas iguales y opuestas en (±5, 0), campo y potencial en (5, 4) y trabajo entre dos puntos. Modelos donde aparece: 2017-Sept, 2021-Modelo.`;
+const CTX_G = `Mismo problema en clave <b>gravitatoria</b>: dos masas en (±5, 0). Ojo a las diferencias — el campo solo atrae y el potencial es siempre negativo, como en los modelos de campo gravitatorio de Madrid.`;
+function updateContext(){ document.getElementById('ctxBanner').innerHTML = S.mode==='electric'?CTX_E:CTX_G; }
+
+function update(){ draw(); renderSteps(); }
+
+/* ======================================================================
+   EVENTOS GLOBALES
+====================================================================== */
+// modo
+document.getElementById('modeswitch').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.mode=b.dataset.mode;
+  document.body.dataset.mode=S.mode;
+  document.querySelectorAll('#modeswitch button').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('modeword').textContent = S.mode==='electric'?'Campos':'Gravedad';
+  if(S.mode==='gravity'){ S.sources.forEach(s=>s.sign=+1); if(S.test<0)S.test=Math.abs(S.test); }
+  document.getElementById('ctrlTitle').textContent = S.mode==='electric'?'Las dos cargas':'Las dos masas';
+  refreshTestLabel();
+  buildSourcePanels(); updateLegend(); updateContext(); update();
+});
+// tabs
+document.getElementById('tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.tab=b.dataset.tab;
+  document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('controls').classList.toggle('hidden',S.tab==='work'? false:false);
+  document.getElementById('workControls').classList.toggle('hidden',S.tab!=='work');
+  update();
+});
+// toggles de vista
+document.getElementById('toggles').addEventListener('click',e=>{
+  const c=e.target.closest('.chip'); if(!c)return;
+  const key=c.dataset.tg; S.show[key]=!S.show[key]; c.classList.toggle('on',S.show[key]); draw();
+});
+// P
+document.getElementById('px').addEventListener('input',e=>{S.P.x=parseFloat(e.target.value)||0;update();});
+document.getElementById('py').addEventListener('input',e=>{S.P.y=parseFloat(e.target.value)||0;update();});
+// separación
+document.getElementById('sep').addEventListener('input',e=>{
+  const d=parseFloat(e.target.value); document.getElementById('sepVal').textContent=d.toFixed(1).replace('.',',');
+  // mantener centro y eje actual; colocar simétrico sobre la recta que une las fuentes (por defecto eje x)
+  const cx=(S.sources[0].x+S.sources[1].x)/2, cy=(S.sources[0].y+S.sources[1].y)/2;
+  let ux=S.sources[0].x-cx, uy=S.sources[0].y-cy, n=Math.hypot(ux,uy)||1; ux/=n; uy/=n;
+  S.sources[0].x=cx+ux*d/2; S.sources[0].y=cy+uy*d/2;
+  S.sources[1].x=cx-ux*d/2; S.sources[1].y=cy-uy*d/2;
+  syncInputs(); update();
+});
+// trabajo: submodo
+document.getElementById('workmodes').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  S.workMode=b.dataset.wm;
+  document.querySelectorAll('#workmodes button').forEach(x=>x.classList.toggle('active',x===b));
+  document.getElementById('abInputs').classList.toggle('hidden',S.workMode!=='AB');
+  document.getElementById('infInputs').classList.toggle('hidden',S.workMode!=='INF');
+  update();
+});
+// trabajo: carga de prueba
+function refreshTestLabel(){
+  const r=document.getElementById('testq');
+  if(S.mode==='gravity'){ r.min=0.5; r.max=20; if(S.test<0.5)S.test=1; r.value=Math.abs(S.test);
+    document.getElementById('testLabel').innerHTML=`Masa de prueba m₀ <b><span id="testVal">${fmtPlain(Math.abs(S.test))}</span> ·10¹⁰ kg</b>`;
+  } else { r.min=-10; r.max=10; r.value=S.test;
+    document.getElementById('testLabel').innerHTML=`Carga de prueba q₀ <b><span id="testVal">${fmtPlain(S.test)}</span> nC</b>`;
+  }
+}
+document.getElementById('testq').addEventListener('input',e=>{
+  S.test=parseFloat(e.target.value);
+  const span=document.getElementById('testVal'); if(span)span.textContent=fmtPlain(S.test);
+  update();
+});
+// trabajo: puntos
+['ax','ay','bx','by','ix','iy'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',e=>{
+    const v=parseFloat(e.target.value)||0;
+    if(id==='ax')S.A.x=v; if(id==='ay')S.A.y=v;
+    if(id==='bx')S.B.x=v; if(id==='by')S.B.y=v;
+    if(id==='ix')S.I.x=v; if(id==='iy')S.I.y=v;
+    update();
+  });
+});
+document.getElementById('flyBtn').addEventListener('click',fly);
+// reset
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  if(S.mode==='electric'){
+    S.sources=[{x:5,y:0,mag:5,sign:1},{x:-5,y:0,mag:5,sign:-1}];
+    S.test=1;
+  }else{
+    S.sources=[{x:5,y:0,mag:5,sign:1},{x:-5,y:0,mag:5,sign:1}];
+    S.test=1;
+  }
+  S.P={x:5,y:4}; S.A={x:5,y:4}; S.B={x:0,y:4}; S.I={x:0,y:4};
+  buildSourcePanels(); refreshTestLabel(); syncInputs(); syncSepFromSources(); update();
+});
+
+/* ======================================================================
+   INIT
+====================================================================== */
+function init(){
+  buildSourcePanels();
+  refreshTestLabel();
+  updateLegend();
+  updateContext();
+  syncSepFromSources();
+  resize();
+  renderSteps();
+}
+window.addEventListener('resize',resize);
+window.addEventListener('load',init);
+init();
+</script>
+</body>
+</html>

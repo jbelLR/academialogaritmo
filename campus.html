@@ -8,26 +8,29 @@
 <title>Campus · Academia Logaritmo</title>
 <link rel="icon" href="favicon.png">
 <!--
-  CAMPUS DEL ALUMNO — Academia Logaritmo (22 dic 2026) · PRIMERA PRUEBA
-  ─────────────────────────────────────────────────────────────────────
+  CAMPUS DEL ALUMNO — Academia Logaritmo (22 dic 2026) · PRUEBA
+  ─────────────────────────────────────────────────────────────
   Javier: «una especie de campus virtual de la academia: deberes, exámenes, que pueda poner ahí
   sus exámenes… privado, pero útil a los padres o a los alumnos».
-    · Esta versión es SOLO UNA MUESTRA: el alumno y todos los datos son inventados y la página
+    · Esta versión es SOLO UNA MUESTRA: la alumna y todos los datos son inventados y la página
       NO habla con la hoja de Fichaje. Lo que se apunta se queda en este navegador y nada más.
+    · Qué enseña: próximos exámenes (se entra en cada uno: temario para ir marcando y «pedir
+      ejercicios»), deberes con su hoja, material, notas con estadísticas y calendario de clases.
     · La versión de verdad irá como profe.html: cada alumno mete SU clave, la clave va al Apps
       Script y la hoja devuelve solo lo suyo. En este archivo no habrá nunca datos de alumnos.
 -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none!important}
   html,body{min-height:100%}
   body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0F3A4D;color:#fff;
     -webkit-tap-highlight-color:transparent;line-height:1.35}
-  button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;
-    background:#E9A93A;color:#20160A;padding:14px 20px;font-size:18px}
-  button.sec{background:rgba(255,255,255,.14);color:#fff}
-  button.ok{background:#2e9e6a;color:#fff}
-  button:active{transform:scale(.97)}
-  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  button,a.btn{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;
+    background:#E9A93A;color:#20160A;padding:14px 20px;font-size:18px;text-decoration:none;display:inline-block;text-align:center}
+  button.sec,a.btn.sec{background:rgba(255,255,255,.14);color:#fff}
+  button:active,a.btn:active{transform:scale(.97)}
+  button:disabled{opacity:.35;cursor:default}
+  button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
   .pant{display:none;min-height:100vh;padding:18px 16px 40px;max-width:720px;margin:0 auto}
   .pant.on{display:block}
 
@@ -44,7 +47,7 @@
   /* cabecera */
   .cab{display:flex;align-items:center;gap:12px;margin-bottom:12px}
   .cab h1{flex:1;font-size:26px;font-weight:800;line-height:1.1}
-  .cab h1 small{display:block;font-size:15px;font-weight:600;opacity:.7;margin-top:4px}
+  .cab h1 small{display:block;font-size:15px;font-weight:600;opacity:.75;margin-top:4px}
   .cab button{padding:10px 14px;font-size:15px}
   .prueba{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:6px}
 
@@ -53,43 +56,81 @@
   .tanda span{flex:1}
   .tanda button{letter-spacing:0;text-transform:none;padding:9px 14px;font-size:15px}
   .vacio{opacity:.75;font-size:16px;padding:10px 4px}
+  .sub{font-size:14px;opacity:.75;margin:14px 2px 8px;font-weight:700}
 
   /* tarjetas */
-  .tj{background:rgba(255,255,255,.08);border-radius:16px;padding:13px 15px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .tj{background:rgba(255,255,255,.08);border-radius:16px;padding:13px 15px;margin-bottom:10px;display:flex;align-items:center;gap:12px;
+    width:100%;color:#fff;text-align:left;font-weight:400;font-size:16px}
   .tj .txt{flex:1;min-width:0}
   .tj b{display:block;font-size:19px;line-height:1.2}
-  .tj .lin{font-size:15px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+  .tj .lin{display:block;font-size:15px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
   .tj.cerca{border:2px solid #E9A93A;background:rgba(233,169,58,.14)}
   .dia{flex:none;width:58px;text-align:center;background:#fff;color:#12303d;border-radius:12px;padding:6px 0 7px;line-height:1.05}
   .dia i{display:block;font-style:normal;font-size:12px;font-weight:800;text-transform:uppercase;color:#B3261E}
   .dia u{display:block;text-decoration:none;font-size:24px;font-weight:800}
-  .falta{flex:none;font-size:13px;font-weight:800;background:rgba(255,255,255,.14);border-radius:99px;padding:5px 10px;white-space:nowrap}
+  .falta{display:inline-block;vertical-align:2px;margin-left:4px;font-size:13px;font-weight:800;background:rgba(255,255,255,.14);border-radius:99px;padding:3px 10px;white-space:nowrap}
   .cerca .falta{background:#E9A93A;color:#20160A}
+  .flecha{flex:none;font-size:24px;opacity:.6;font-weight:800}
   .nota{flex:none;min-width:54px;text-align:center;font-size:22px;font-weight:800;border-radius:12px;padding:8px 10px;background:#2e9e6a}
   .nota.mal{background:#B3261E}
-  .tj button{flex:none;padding:10px 12px;font-size:15px}
-  .quita{background:transparent!important;color:#fff!important;opacity:.55;padding:6px 8px!important;font-size:18px!important}
+  .tj button,.tj a.btn{flex:none;padding:10px 12px;font-size:15px}
+  .mini{display:block;height:6px;border-radius:99px;background:rgba(255,255,255,.16);margin-top:7px;overflow:hidden;max-width:220px}
+  .mini b{display:block;height:100%;background:#E9A93A;border-radius:99px}
 
-  /* deberes */
-  .deb{cursor:pointer;align-items:flex-start}
+  /* casillas (deberes y temario) */
+  .deb{cursor:pointer;align-items:flex-start;flex-wrap:wrap}
   .deb input{flex:none;appearance:none;-webkit-appearance:none;width:30px;height:30px;border-radius:9px;border:3px solid rgba(255,255,255,.6);
     background:transparent;margin-top:1px;cursor:pointer;display:grid;place-content:center}
   .deb input:checked{background:#2e9e6a;border-color:#2e9e6a}
   .deb input:checked::after{content:'✓';color:#fff;font-weight:800;font-size:20px;line-height:1}
   .deb.hecho .txt{opacity:.5;text-decoration:line-through}
+  .deb .txt{flex:1 0 calc(100% - 42px)}
+  .deb a.btn{margin-left:42px}
+  .tema b{font-size:17px}
 
-  /* mis clases */
+  /* cifras y barras */
   .resumen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
-  .resumen div{background:rgba(255,255,255,.08);border-radius:16px;padding:14px;text-align:center}
-  .resumen b{display:block;font-size:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#E9A93A}
+  .resumen.tres{grid-template-columns:repeat(3,1fr)}
+  .resumen div{background:rgba(255,255,255,.08);border-radius:16px;padding:14px 8px;text-align:center}
+  .resumen b{display:block;font-size:26px;white-space:nowrap;font-variant-numeric:tabular-nums}
   .resumen span{font-size:14px;opacity:.8}
-  .clases{background:rgba(255,255,255,.08);border-radius:16px;padding:4px 15px}
-  .clases div{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:16px}
-  .clases div:last-child{border-bottom:0}
-  .clases span{flex:1}
-  .clases em{font-style:normal;opacity:.8;font-variant-numeric:tabular-nums}
+  .barras{background:rgba(255,255,255,.08);border-radius:16px;padding:14px 15px 12px;margin-bottom:10px}
+  .barras h3{font-size:15px;margin-bottom:12px}
+  .bar{display:grid;grid-template-columns:118px 1fr 44px;gap:10px;align-items:center;margin-bottom:12px}
+  .bar .bl b{display:block;font-size:15px;line-height:1.15}
+  .bar .bl span{font-size:12px;opacity:.7}
+  .bar .bt{position:relative;height:14px;background:rgba(255,255,255,.1);border-radius:4px}
+  .bar .bt i{display:block;height:100%;background:#E9A93A;border-radius:0 4px 4px 0}
+  .bar .bt u{position:absolute;left:50%;top:-4px;bottom:-4px;width:2px;background:rgba(255,255,255,.55)}
+  .bar em{font-style:normal;font-weight:800;font-size:17px;text-align:right;font-variant-numeric:tabular-nums}
+  .barras p{font-size:12px;opacity:.65}
+
+  /* calendario */
+  .cal{background:rgba(255,255,255,.08);border-radius:16px;padding:12px 12px 14px}
+  .calCab{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .calCab b{flex:1;text-align:center;font-size:18px}
+  .calCab button{padding:8px 16px;font-size:20px;background:rgba(255,255,255,.14);color:#fff}
+  .calG{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .calG span{text-align:center;font-size:12px;font-weight:800;opacity:.6;padding:4px 0}
+  .calG button{position:relative;aspect-ratio:1;padding:0;font-size:16px;font-weight:600;background:transparent;color:#fff;border-radius:12px;
+    font-variant-numeric:tabular-nums}
+  .calG button.cl{background:#2e9e6a;font-weight:800}
+  .calG button.ex::after{content:'';position:absolute;left:50%;bottom:5px;width:7px;height:7px;margin-left:-3.5px;border-radius:50%;
+    background:#E9A93A;box-shadow:0 0 0 2px #0F3A4D}
+  .calG button.hoy{box-shadow:inset 0 0 0 2px #fff}
+  .calG button.sel{box-shadow:inset 0 0 0 3px #E9A93A}
+  .ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;opacity:.85;margin-top:10px}
+  .ley i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-1px;margin-right:5px}
+  #calInfo{font-size:15px;margin-top:10px;min-height:1.4em;font-weight:700}
+
   .pie{margin-top:30px;text-align:center;font-size:13px;opacity:.6}
   .pie button{background:transparent;color:#fff;text-decoration:underline;font-weight:600;font-size:13px;padding:8px}
+  .otro{display:flex;gap:8px;margin:4px 0 6px}
+  .otro input{flex:1;min-width:0;font:inherit;font-size:16px;padding:11px 13px;border-radius:12px;border:2px solid rgba(255,255,255,.25);
+    background:rgba(255,255,255,.08);color:#fff}
+  .otro button{padding:10px 14px;font-size:15px}
+  .ancho{display:block;width:100%;margin-top:8px}
+  .pedido{font-size:15px;opacity:.9;padding:4px 2px}
 
   /* ventana para apuntar */
   #vent{position:fixed;inset:0;background:rgba(5,25,34,.78);display:none;align-items:flex-end;justify-content:center;z-index:10}
@@ -139,14 +180,41 @@
   <div class="tanda"><span>Deberes de la academia</span></div>
   <div id="lDeb"></div>
 
-  <div class="tanda"><span>Exámenes hechos</span></div>
+  <div class="tanda"><span>Material</span></div>
+  <div id="lMat"></div>
+
+  <div class="tanda"><span>Mis notas</span></div>
+  <div id="lStats"></div>
   <div id="lHechos"></div>
 
-  <div class="tanda"><span>Mis clases · últimos 30 días</span></div>
-  <div class="resumen"><div><b id="nClases"></b><span>clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
-  <div class="clases" id="lClases"></div>
+  <div class="tanda"><span>Mis clases</span></div>
+  <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
+  <div class="cal">
+    <div class="calCab"><button id="calAnt" aria-label="Mes anterior">‹</button><b id="calMes"></b><button id="calSig" aria-label="Mes siguiente">›</button></div>
+    <div class="calG" id="calG"></div>
+    <div class="ley"><span><i style="background:#2e9e6a"></i>Viniste a clase</span><span><i style="background:#E9A93A;border-radius:50%"></i>Examen</span><span><i style="box-shadow:inset 0 0 0 2px #fff"></i>Hoy</span></div>
+    <div id="calInfo" role="status"></div>
+  </div>
 
   <div class="pie">Academia Logaritmo · campus de prueba<br><button id="reiniciar">Borrar lo que he apuntado en la prueba</button></div>
+</div>
+
+<!-- 3 · un examen: temario para ir marcando y pedir ejercicios -->
+<div class="pant" id="pExamen">
+  <div class="cab">
+    <button class="sec" id="exVolver">‹ Volver</button>
+    <h1 id="exTit"></h1>
+  </div>
+  <div class="tanda"><span>Temario</span><span id="exLlevas" style="flex:none;letter-spacing:0;text-transform:none;color:#fff"></span></div>
+  <div id="exTemas"></div>
+  <form class="otro" id="exOtro"><input id="exOtroT" type="text" maxlength="80" placeholder="Añadir algo que entra…" aria-label="Añadir un tema"><button class="sec" type="submit">Añadir</button></form>
+
+  <div class="tanda"><span>¿Necesitas practicar?</span></div>
+  <button class="ancho" id="exPedir">📩 Pedir ejercicios</button>
+  <div id="exPedidos"></div>
+
+  <div id="exMatCaja"><div class="tanda"><span>Material para este examen</span></div><div id="exMat"></div></div>
+  <div class="pie"><button id="exQuitar">Quitar este examen</button></div>
 </div>
 
 <div id="vent" role="dialog" aria-modal="true"><form id="ventF" novalidate></form></div>
@@ -158,7 +226,7 @@ const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Ingl
 const $ = s => document.querySelector(s);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function ver(id){ document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0,0); }
-function toast(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2800); }
+function toast(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 3000); }
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function deIso(s){ const p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
 function hoy(){ const h = new Date(); h.setHours(12, 0, 0, 0); return h; }
@@ -167,9 +235,16 @@ function diasA(s){ return Math.round((deIso(s) - hoy()) / 86400000); }
 function cuanto(n){ return n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
 function fechaLarga(s){ const t = deIso(s).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1); }
 function mesCorto(s){ return deIso(s).toLocaleDateString('es-ES', {month:'short'}).replace('.', ''); }
-function nota(n){ return String(n).replace('.', ','); }
+function nota(n){ return String(Math.round(n * 100) / 100).replace('.', ','); }
+function horas(min){ return Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : ''); }
+function sesion(v){ try { v === undefined ? 0 : v ? sessionStorage.setItem('campusDentro', '1') : sessionStorage.removeItem('campusDentro');
+  return sessionStorage.getItem('campusDentro') === '1'; } catch(e){ return false; } }
 
 /* ───────── datos de EJEMPLO (inventados; las fechas se calculan desde hoy) ───────── */
+const MATERIAL = {
+  lab:  {tit: 'Laboratorio de campos', que: 'Mueve las masas y las cargas y mira cómo se suman el campo y el potencial.', url: 'material/laboratorio-campos.html', boton: 'Abrir'},
+  hoja: {tit: 'Gravitación · Hoja 1', que: 'Ocho resultados para comprobar, con la solución de cada ejercicio plegada.', url: 'material/gravitacion.html', boton: 'Ver la hoja'}
+};
 /** Día de clase más cercano hacia delante (de lunes a jueves), saltando las vacaciones de Navidad. */
 function lectivo(n){
   let d = mas(n); const h = hoy(), m = h.getMonth(), dia = h.getDate();
@@ -181,41 +256,52 @@ function lectivo(n){
 }
 function ejemplo(){
   const clases = [];
-  for (let i = 1; i <= 30; i++){              // sus días: lunes y miércoles
+  for (let i = 1; i <= 100; i++){             // sus días: lunes y miércoles
     const d = mas(-i), w = d.getDay();
     if (w === 1) clases.push({fecha: iso(d), entra: '17:30', sale: '19:00', min: 90});
-    if (w === 3) clases.push({fecha: iso(d), entra: '17:35', sale: '19:30', min: 115});
+    if (w === 3 && i % 5) clases.push({fecha: iso(d), entra: '17:35', sale: '19:30', min: 115});
   }
   return {
-    nombre: 'Lucía', curso: '1.º de Bachillerato',
+    nombre: 'Lucía', curso: '2.º de Bachillerato',
     examenes: [
-      {id: 'e1', asig: 'Matemáticas', fecha: lectivo(6),  tema: 'Trigonometría'},
-      {id: 'e2', asig: 'Física',      fecha: lectivo(15), tema: 'Cinemática: tiro parabólico'},
-      {id: 'e3', asig: 'Química',     fecha: lectivo(24), tema: 'Recuperación: formulación'},
-      {id: 'e4', asig: 'Matemáticas', fecha: iso(mas(-12)), tema: 'Logaritmos y ecuaciones', nota: 7.5},
-      {id: 'e5', asig: 'Física',      fecha: iso(mas(-5)),  tema: 'Cinemática'}
+      {id: 'p1', asig: 'Matemáticas', fecha: lectivo(6),  tema: 'Determinantes y sistemas',
+       temario: ['Determinantes: Sarrus y adjuntos','Propiedades de los determinantes','Matriz inversa','Rango de una matriz','Discusión de sistemas (Rouché)','Regla de Cramer']},
+      {id: 'p2', asig: 'Física', fecha: lectivo(15), tema: 'Gravitación', material: ['lab','hoja'],
+       temario: ['Leyes de Kepler','Ley de la gravitación universal','Campo gravitatorio y superposición','Energía potencial y potencial','Satélites: velocidad orbital y periodo','Velocidad de escape']},
+      {id: 'p3', asig: 'Química', fecha: lectivo(24), tema: 'Recuperación: enlace químico',
+       temario: ['Enlace iónico y energía de red','Enlace covalente: Lewis y geometría','Polaridad y fuerzas intermoleculares','Enlace metálico']},
+      {id: 'h1', asig: 'Matemáticas', fecha: iso(mas(-68)), tema: 'Límites y continuidad', nota: 6},
+      {id: 'h2', asig: 'Física',      fecha: iso(mas(-61)), tema: 'Repaso de dinámica y energía', nota: 5.5},
+      {id: 'h3', asig: 'Química',     fecha: iso(mas(-54)), tema: 'Estructura atómica', nota: 8},
+      {id: 'h4', asig: 'Física',      fecha: iso(mas(-40)), tema: 'Kepler y gravitación universal', nota: 4},
+      {id: 'h5', asig: 'Química',     fecha: iso(mas(-19)), tema: 'Tabla periódica', nota: 6.5},
+      {id: 'h6', asig: 'Matemáticas', fecha: iso(mas(-12)), tema: 'Matrices', nota: 7.5},
+      {id: 'h7', asig: 'Física',      fecha: iso(mas(-5)),  tema: 'Campo gravitatorio'}
     ],
     deberes: [
-      {id: 'd1', que: 'Cuaderno de trigonometría: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
-      {id: 'd2', que: 'Repasar las razones del ángulo doble', quien: 'Javier', para: lectivo(2)},
-      {id: 'd3', que: 'Tres problemas de tiro parabólico de la hoja', quien: 'tu profe', para: lectivo(7)}
+      {id: 'd1', que: 'Gravitación: hoja 1 (fuerza, campo y satélites)', quien: 'Javier', para: lectivo(2), mat: 'hoja'},
+      {id: 'd2', que: 'Cuaderno de matrices: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
+      {id: 'd3', que: 'Tres determinantes por Sarrus y por adjuntos', quien: 'tu profe', para: lectivo(7)}
     ],
+    material: ['lab','hoja'],
     clases: clases
   };
 }
 
 /* Lo que se apunta en la prueba: se queda en este navegador (y si no deja guardar, en memoria). */
-let mio = {ex: [], notas: {}, hechos: {}};
-function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba') || 'null'); if (j) mio = Object.assign(mio, j); } catch(e){} }
-function guardaMio(){ try { localStorage.setItem('campusPrueba', JSON.stringify(mio)); } catch(e){} }
+const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}});
+let mio = VACIO();
+function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba2') || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
+function guardaMio(){ try { localStorage.setItem('campusPrueba2', JSON.stringify(mio)); } catch(e){} }
 
-let datos = null;
+let datos = null, exId = '', calY = 0, calM = 0, calSel = '', todosHechos = false;
 function examenes(){
-  return datos.examenes.concat(mio.ex)
-    .map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
+  return datos.examenes.concat(mio.ex).map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
 }
+function temario(e){ return (e.temario || []).concat(mio.temas[e.id] || []); }
+function sabidos(e){ return temario(e).filter((t, i) => mio.sabe[e.id + ':' + i]).length; }
 
-/* ───────── pintar ───────── */
+/* ───────── pintar el campus ───────── */
 function pintar(){
   $('#hola').innerHTML = 'Hola, ' + esc(datos.nombre) + '<small>' + esc(datos.curso) + '</small>';
   const ex = examenes();
@@ -223,41 +309,127 @@ function pintar(){
   const hechos = ex.filter(e => diasA(e.fecha) < 0).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
 
   $('#lProx').innerHTML = prox.length ? prox.map(e => {
-    const n = diasA(e.fecha);
-    return '<div class="tj' + (n <= 7 ? ' cerca' : '') + '">' +
-      '<div class="dia" aria-hidden="true"><i>' + esc(mesCorto(e.fecha)) + '</i><u>' + deIso(e.fecha).getDate() + '</u></div>' +
-      '<div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div>' +
-      '<span class="falta">' + cuanto(n) + '</span>' +
-      (e.mio ? '<button class="quita" data-quita="' + esc(e.id) + '" aria-label="Quitar este examen">✕</button>' : '') + '</div>';
+    const n = diasA(e.fecha), t = temario(e), s = sabidos(e);
+    return '<button class="tj' + (n <= 7 ? ' cerca' : '') + '" data-ex="' + esc(e.id) + '">' +
+      '<span class="dia" aria-hidden="true"><i>' + esc(mesCorto(e.fecha)) + '</i><u>' + deIso(e.fecha).getDate() + '</u></span>' +
+      '<span class="txt"><b>' + esc(e.asig) + ' <span class="falta">' + cuanto(n) + '</span></b><span class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</span>' +
+      (t.length ? '<span class="lin">Temario: ' + s + ' de ' + t.length + ' repasado</span><span class="mini"><b style="width:' + (100 * s / t.length) + '%"></b></span>' : '') + '</span>' +
+      '<span class="flecha" aria-hidden="true">›</span></button>';
   }).join('') : '<div class="vacio">No tienes ningún examen apuntado. Cuando te pongan uno, apúntalo aquí.</div>';
 
-  $('#lHechos').innerHTML = hechos.length ? hechos.map(e =>
-    '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div>' +
-    (e.nota != null ? '<span class="nota' + (e.nota < 5 ? ' mal' : '') + '">' + nota(e.nota) + '</span>'
-                    : '<button data-nota="' + esc(e.id) + '">Poner nota</button>') + '</div>'
-  ).join('') : '<div class="vacio">Todavía no hay exámenes pasados.</div>';
-
   $('#lDeb').innerHTML = datos.deberes.map(d => {
-    const h = !!mio.hechos[d.id];
+    const h = !!mio.hechos[d.id], m = MATERIAL[d.mat];
     return '<label class="tj deb' + (h ? ' hecho' : '') + '"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + '>' +
-      '<div class="txt"><b>' + esc(d.que) + '</b><div class="lin">Para el ' + esc(fechaLarga(d.para).toLowerCase()) + ' · te lo puso ' + esc(d.quien) + '</div></div></label>';
+      '<div class="txt"><b>' + esc(d.que) + '</b><div class="lin">Para el ' + esc(fechaLarga(d.para).toLowerCase()) + ' · te lo puso ' + esc(d.quien) + '</div></div>' +
+      (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + '</label>';
   }).join('');
 
-  const min = datos.clases.reduce((s, c) => s + c.min, 0);
-  $('#nClases').textContent = datos.clases.length;
-  $('#nHoras').textContent = Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
-  $('#lClases').innerHTML = datos.clases.slice(0, 6).map(c =>
-    '<div><span>' + esc(fechaLarga(c.fecha)) + '</span><em>' + c.entra + ' – ' + c.sale + '</em></div>').join('');
+  $('#lMat').innerHTML = pintaMaterial(datos.material);
+  pintaNotas(hechos);
+  pintaCal();
+}
+function pintaMaterial(ids){
+  return ids.map(k => { const m = MATERIAL[k];
+    return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a></div>';
+  }).join('');
+}
+
+/* ───────── notas: cifras, media por asignatura y lista ───────── */
+function pintaNotas(hechos){
+  const con = hechos.filter(e => e.nota != null);
+  let h = '';
+  if (con.length){
+    const media = con.reduce((s, e) => s + e.nota, 0) / con.length;
+    const mejor = con.reduce((a, b) => b.nota > a.nota ? b : a);
+    const porA = {};
+    con.slice().reverse().forEach(e => (porA[e.asig] = porA[e.asig] || []).push(e.nota));   // de la más antigua a la última
+    const filas = Object.keys(porA).map(a => ({a: a, n: porA[a], m: porA[a].reduce((s, x) => s + x, 0) / porA[a].length})).sort((x, y) => y.m - x.m);
+    h = '<div class="resumen tres"><div><b>' + nota(media) + '</b><span>nota media</span></div>' +
+        '<div><b>' + con.filter(e => e.nota >= 5).length + ' de ' + con.length + '</b><span>aprobados</span></div>' +
+        '<div><b>' + nota(mejor.nota) + '</b><span>mejor: ' + esc(mejor.asig) + '</span></div></div>' +
+        '<div class="barras"><h3>Media por asignatura</h3>' + filas.map(f =>
+          '<div class="bar" title="Notas: ' + f.n.map(nota).join(' · ') + '"><div class="bl"><b>' + esc(f.a) + '</b><span>' + f.n.length + (f.n.length === 1 ? ' examen' : ' exámenes') + ': ' + f.n.map(nota).join(' · ') + '</span></div>' +
+          '<div class="bt"><i style="width:' + (f.m * 10) + '%"></i><u></u></div><em>' + nota(f.m) + '</em></div>').join('') +
+        '<p>La raya marca el 5. Escala de 0 a 10.</p></div>';
+  }
+  $('#lStats').innerHTML = h;
+  const lista = todosHechos ? hechos : hechos.slice(0, 3);
+  $('#lHechos').innerHTML = (hechos.length ? '<div class="sub">Exámenes hechos</div>' + lista.map(e =>
+    '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div>' +
+    (e.nota != null ? '<span class="nota' + (e.nota < 5 ? ' mal' : '') + '">' + nota(e.nota) + '</span>'
+                    : '<button data-nota="' + esc(e.id) + '">Poner nota</button>') + '</div>').join('') +
+    (hechos.length > 3 ? '<button class="sec ancho" id="verHechos" style="font-size:15px;padding:10px">' + (todosHechos ? 'Ver menos' : 'Ver los ' + hechos.length) + '</button>' : '')
+    : '<div class="vacio">Todavía no hay exámenes pasados.</div>');
+}
+
+/* ───────── calendario de clases ───────── */
+function pintaCal(){
+  const porDia = {}; datos.clases.forEach(c => porDia[c.fecha] = c);
+  const exDia = {}; examenes().forEach(e => (exDia[e.fecha] = exDia[e.fecha] || []).push(e));
+  const ult = new Date(calY, calM + 1, 0).getDate(), hueco = (new Date(calY, calM, 1).getDay() + 6) % 7, hoyI = iso(hoy());
+  const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
+  $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
+  let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + '<i style="grid-column:span ' + hueco + '"></i>'.repeat(hueco ? 1 : 0);
+  let n = 0, min = 0;
+  for (let d = 1; d <= ult; d++){
+    const s = iso(new Date(calY, calM, d, 12)), c = porDia[s], e = exDia[s];
+    if (c){ n++; min += c.min; }
+    h += '<button data-dia="' + s + '" class="' + (c ? 'cl ' : '') + (e ? 'ex ' : '') + (s === hoyI ? 'hoy ' : '') + (s === calSel ? 'sel' : '') + '"' +
+      ' aria-label="' + esc(fechaLarga(s) + (c ? ', viniste a clase' : '') + (e ? ', examen' : '')) + '">' + d + '</button>';
+  }
+  $('#calG').innerHTML = h;
+  $('#nClases').textContent = n; $('#nClasesT').textContent = (n === 1 ? 'clase' : 'clases') + ' este mes'; $('#nHoras').textContent = horas(min);
+  const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha), [hoyI]).sort();
+  const k = calY * 12 + calM, a = deIso(ms[0]), b = deIso(ms[ms.length - 1]);
+  $('#calAnt').disabled = k <= a.getFullYear() * 12 + a.getMonth();
+  $('#calSig').disabled = k >= b.getFullYear() * 12 + b.getMonth();
+  let t = '';
+  if (calSel){
+    const c = porDia[calSel], e = exDia[calSel] || [];
+    t = fechaLarga(calSel) + ': ' + ([c ? 'en la academia de ' + c.entra + ' a ' + c.sale + ' (' + horas(c.min) + ')' : '']
+      .concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ') || 'sin clase');
+  }
+  $('#calInfo').textContent = t;
+}
+function mueveMes(n){ const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); calSel = ''; pintaCal(); }
+
+/* ───────── pantalla de un examen ───────── */
+function abrirExamen(id){ exId = id; pintaExamen(); ver('pExamen'); try { history.pushState({ex: id}, ''); } catch(e){} }
+function cierraExamen(){ if (!$('#pExamen').classList.contains('on')) return; exId = ''; pintar(); ver('pCampus'); }
+function pintaExamen(){
+  const e = examenes().find(x => x.id === exId); if (!e) return cierraExamen();
+  const t = temario(e), s = sabidos(e), n = diasA(e.fecha);
+  $('#exTit').innerHTML = esc(e.asig) + '<small>' + esc(fechaLarga(e.fecha)) + ' · ' + cuanto(n) + (e.tema ? '<br>' + esc(e.tema) : '') + '</small>';
+  $('#exLlevas').textContent = t.length ? s + ' de ' + t.length + ' repasado' : '';
+  $('#exTemas').innerHTML = t.length ? t.map((x, i) => { const ok = !!mio.sabe[e.id + ':' + i];
+    return '<label class="tj deb tema' + (ok ? ' hecho' : '') + '"><input type="checkbox" data-tema="' + i + '"' + (ok ? ' checked' : '') + '><div class="txt"><b>' + esc(x) + '</b></div></label>';
+  }).join('') : '<div class="vacio">Aún no hay temario. Escribe abajo lo que entra y ve marcando lo que ya te sabes.</div>';
+  const p = mio.pedidos[e.id] || [];
+  $('#exPedidos').innerHTML = p.map(x => '<div class="pedido">✔ Has pedido ejercicios de <b>' + esc(x) + '</b>. Te los pondrán en deberes.</div>').join('');
+  $('#exMatCaja').hidden = !(e.material && e.material.length);
+  $('#exMat').innerHTML = e.material ? pintaMaterial(e.material) : '';
+  $('#exQuitar').hidden = !e.mio;
+}
+function pedirEjercicios(){
+  const e = examenes().find(x => x.id === exId); if (!e) return;
+  const t = temario(e);
+  abrir('<h2>Pedir ejercicios</h2><p>De ' + esc(e.asig) + ', para el examen del ' + esc(fechaLarga(e.fecha).toLowerCase()) + '.</p>' +
+    '<label for="peTema">¿De qué?</label><select id="peTema"><option>Todo el examen</option>' + t.map(x => '<option>' + esc(x) + '</option>').join('') + '</select>',
+    () => {
+      const q = $('#peTema').value, l = mio.pedidos[e.id] = mio.pedidos[e.id] || [];
+      if (l.indexOf(q) < 0) l.push(q);
+      guardaMio(); pintaExamen(); toast('✔ Pedido apuntado. En la prueba no se envía a nadie.');
+    }, 'Pedir');
 }
 
 /* ───────── ventana: apuntar examen / poner nota ───────── */
-function abrir(html, alGuardar){
+function abrir(html, alGuardar, boton){
   const f = $('#ventF');
   f.innerHTML = html + '<div class="mal" id="ventMal" role="alert"></div>' +
-    '<div class="bs"><button type="button" class="sec" id="ventNo">Cancelar</button><button type="submit">Guardar</button></div>';
+    '<div class="bs"><button type="button" class="sec" id="ventNo">Cancelar</button><button type="submit">' + (boton || 'Guardar') + '</button></div>';
   f.onsubmit = ev => { ev.preventDefault(); const mal = alGuardar(); if (mal){ $('#ventMal').textContent = mal; return; } cerrar(); };
-  $('#ventNo').onclick = cerrar;
   f.oninput = () => { $('#ventMal').textContent = ''; };
+  $('#ventNo').onclick = cerrar;
   $('#vent').classList.add('on');
   const p = f.querySelector('input,select'); if (p) p.focus();
 }
@@ -275,7 +447,7 @@ function apuntarExamen(){
       if (diasA(fecha) < 0) return 'Ese día ya ha pasado.';
       const tema = $('#exTipo').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
       mio.ex.push({id: 'm' + Date.now(), asig: $('#exAsig').value, fecha: fecha, tema: tema, mio: true});
-      guardaMio(); pintar(); toast('✔ Examen apuntado');
+      guardaMio(); pintar(); toast('✔ Examen apuntado. Tócalo para poner el temario.');
     });
 }
 function ponerNota(id){
@@ -290,7 +462,10 @@ function ponerNota(id){
 }
 
 /* ───────── entrar y salir ───────── */
-function entrarEjemplo(){ leeMio(); datos = ejemplo(); pintar(); ver('pCampus'); }
+function entrarEjemplo(){
+  leeMio(); datos = ejemplo(); const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = '';
+  sesion(true); pintar(); ver('pCampus');
+}
 $('#ejemplo').onclick = entrarEjemplo;
 $('#entrar').onclick = () => {   // En la prueba no se manda ninguna clave a ningún sitio.
   const e = $('#errClave');
@@ -298,25 +473,49 @@ $('#entrar').onclick = () => {   // En la prueba no se manda ninguna clave a nin
   e.style.display = 'block'; $('#clave').value = '';
 };
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
-$('#salir').onclick = () => { $('#errClave').style.display = 'none'; ver('pEntrar'); };
+$('#salir').onclick = () => { sesion(false); $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = apuntarExamen;
+$('#calAnt').onclick = () => mueveMes(-1);
+$('#calSig').onclick = () => mueveMes(1);
 $('#reiniciar').onclick = () => {
-  mio = {ex: [], notas: {}, hechos: {}};
-  try { localStorage.removeItem('campusPrueba'); } catch(e){}
+  mio = VACIO(); try { localStorage.removeItem('campusPrueba2'); } catch(e){}
   pintar(); toast('Prueba como al principio');
 };
 $('#pCampus').addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.ex) abrirExamen(b.dataset.ex);
   if (b.dataset.nota) ponerNota(b.dataset.nota);
-  if (b.dataset.quita){ mio.ex = mio.ex.filter(x => x.id !== b.dataset.quita); guardaMio(); pintar(); toast('Examen quitado'); }
+  if (b.dataset.dia){ calSel = calSel === b.dataset.dia ? '' : b.dataset.dia; pintaCal(); }
+  if (b.id === 'verHechos'){ todosHechos = !todosHechos; pintar(); }
 });
 $('#pCampus').addEventListener('change', ev => {
   const c = ev.target; if (!c.dataset || !c.dataset.deb) return;
   if (c.checked) mio.hechos[c.dataset.deb] = 1; else delete mio.hechos[c.dataset.deb];
   guardaMio(); pintar();
 });
+/* examen */
+$('#exVolver').onclick = () => { if (history.state && history.state.ex) history.back(); else cierraExamen(); };
+window.addEventListener('popstate', cierraExamen);
+$('#exTemas').addEventListener('change', ev => {
+  const c = ev.target; if (!c.dataset || c.dataset.tema == null) return;
+  const k = exId + ':' + c.dataset.tema;
+  if (c.checked) mio.sabe[k] = 1; else delete mio.sabe[k];
+  guardaMio(); pintaExamen();
+});
+$('#exOtro').onsubmit = ev => {
+  ev.preventDefault(); const t = $('#exOtroT').value.trim(); if (!t) return;
+  (mio.temas[exId] = mio.temas[exId] || []).push(t); $('#exOtroT').value = ''; guardaMio(); pintaExamen();
+};
+$('#exPedir').onclick = pedirEjercicios;
+$('#exQuitar').onclick = () => {
+  const id = exId; mio.ex = mio.ex.filter(x => x.id !== id); delete mio.temas[id]; delete mio.pedidos[id];
+  Object.keys(mio.sabe).forEach(k => { if (k.indexOf(id + ':') === 0) delete mio.sabe[k]; });
+  guardaMio(); toast('Examen quitado'); $('#exVolver').click();
+};
 $('#vent').addEventListener('click', ev => { if (ev.target.id === 'vent') cerrar(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
+/* Al volver de una hoja o del laboratorio se entra directamente, sin pasar otra vez por la portada. */
+if (sesion()) entrarEjemplo();
 </script>
 </body>
 </html>
