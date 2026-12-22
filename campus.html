@@ -149,7 +149,12 @@
   .varD button{flex:none;padding:9px 13px;font-size:15px}
   #calVar .bs{display:flex;gap:10px;margin-top:10px}
   #calVar .bs button{flex:1}
-  .calG button.re{border:2px solid #E9A93A;background:rgba(233,169,58,.2);font-weight:800}
+  .calG button.cf{border:2px solid #2e9e6a;background:rgba(46,158,106,.35);font-weight:800}
+  .ojo{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:10px;padding:11px 13px;font-size:15px;line-height:1.4;margin:10px 0}
+  .ojo label{display:flex;gap:10px;align-items:flex-start;margin-top:9px;font-weight:800;font-size:15px}
+  #vent .ojo{color:#12303d}
+  .ojo input[type=checkbox]{flex:none;width:22px;height:22px;margin:0;padding:0;accent-color:#E9A93A}
+  .calG button.re{border:2px dashed #E9A93A;background:rgba(233,169,58,.2);font-weight:800}
   .calG button.nv{border:2px dashed rgba(255,255,255,.35);opacity:.55;text-decoration:line-through}
   #calAcc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   #calAcc button{padding:11px 16px;font-size:16px}
@@ -308,7 +313,8 @@
   </div>
 
   <div class="zona" id="zClases" role="tabpanel">
-    <p class="zonaQue">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra. <b>Toca un día</b> para reservar una clase o avisar de que no vienes.</p>
+    <p class="zonaQue">Lo administrativo: tu asistencia, tus clases previstas y los días que la academia cierra. <b>Toca un día</b> para pedir una clase o avisar de que no vienes.</p>
+    <div class="ojo"><b>Pedir no es reservar.</b> Una clase que pides aquí no está confirmada hasta que ponga «Confirmada».</div>
     <div class="tanda" style="margin-top:14px"><span>Asistencia</span></div>
     <div class="resumen"><div><b id="nClases"></b><span id="nClasesT">clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
     <div class="calMas" id="calMas"></div>
@@ -320,7 +326,8 @@
         <span><i style="background:#2e9e6a"></i>Viniste (confirmado)</span>
         <span><i style="background:repeating-linear-gradient(135deg,rgba(255,255,255,.45) 0 3px,rgba(255,255,255,.12) 3px 6px)"></i>En revisión</span>
         <span><i style="border:2px dashed rgba(255,255,255,.7)"></i>Clase prevista</span>
-        <span><i style="border:2px solid #E9A93A;background:rgba(233,169,58,.25)"></i>Reservada por ti</span>
+        <span><i style="border:2px dashed #E9A93A;background:rgba(233,169,58,.25)"></i>Pedida, sin confirmar</span>
+        <span><i style="border:2px solid #2e9e6a;background:rgba(46,158,106,.35)"></i>Confirmada</span>
         <span><i style="border:2px dashed rgba(255,255,255,.4)"></i>Avisaste: no vienes</span>
         <span><i style="border:2px solid #ff8a80"></i>Falta</span>
         <span><i style="background:rgba(255,255,255,.08);color:#ff9d94;font-style:normal;font-size:10px;font-weight:800;text-align:center;line-height:13px">F</i>Festivo o cerrado</span>
@@ -600,7 +607,7 @@ function ponPeticiones(l){
   mio.ex = []; mio.notas = {}; mio.pedidos = {}; mio.reservas = {}; mio.novoy = {};
   peticiones.filter(p => p.estado !== 'no').forEach(p => {
     const id = p.fecha + '|' + p.asig;
-    if (p.tipo === 'reserva'){ const m = p.detalle.match(/^(\d\d:\d\d) · (\d+)/); if (m) mio.reservas[p.fecha] = {hora: m[1], min: +m[2], ref: p.ref, si: p.estado === 'si', resp: p.respuesta}; }
+    if (p.tipo === 'reserva'){ const m = p.detalle.match(/^(\d\d:\d\d) · (\d+)/); if (m) mio.reservas[p.fecha] = {hora: m[1], min: +m[2], ref: p.ref, si: p.estado === 'si', pago: p.estado === 'pago', resp: p.respuesta}; }
     if (p.tipo === 'novoy') mio.novoy[p.fecha] = {ref: p.ref, si: p.estado === 'si', resp: p.respuesta};
     if (p.tipo === 'examen' && !datos.examenes.some(e => e.id === id)) mio.ex.push({id: id, asig: p.asig, fecha: p.fecha, tema: p.detalle, mio: true, ref: p.ref, si: p.estado === 'si'});
     if (p.tipo === 'nota') mio.notas[id] = parseFloat(p.detalle.replace(',', '.'));
@@ -716,13 +723,13 @@ function pintaNotas(hechos){
 /* ───────── calendario de clases ───────── */
 /** Qué es cada día para el alumno:
     fe = festivo o academia cerrada · pr = clase prevista (hoy o más adelante) · rv = en revisión (últimos 7 días)
-    re = clase que ha reservado él (por confirmar) · nv = avisó de que no venía
+    re = clase que ha pedido, SIN confirmar · cf = pedida y confirmada · nv = avisó de que no venía
     cl = vino, ya confirmado · fa = tenía clase y no vino · '' = sin clase. */
 function tipoDia(s, porDia){
   if (festivo(s)) return 'fe';
   const toca = datos.horario.indexOf(deIso(s).getDay()) >= 0, n = diasA(s);
   if (toca && mio.novoy[s]) return 'nv';                 // avisó de que no venía
-  if (n >= 0 && !toca && mio.reservas[s]) return 're';   // clase suelta que ha reservado
+  if (n >= 0 && !toca && mio.reservas[s]) return mio.reservas[s].si ? 'cf' : 're';   // clase suelta pedida: confirmada o no
   if (!toca && !porDia[s]) return '';
   if (!porDia[s] && datos.desde && s < datos.desde) return '';   // aún no tenía ese horario: no es una falta
   if (n >= 0) return toca ? 'pr' : '';
@@ -735,9 +742,9 @@ function pintaCal(){
   const ult = new Date(calY, calM + 1, 0).getDate(), hueco = (new Date(calY, calM, 1).getDay() + 6) % 7, hoyI = iso(hoy());
   const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
   $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
-  const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase reservada por ti', nv:'avisaste de que no vienes'};
+  const DICE = {cl:'viniste a clase', rv:'asistencia en revisión', pr:'clase prevista', fa:'falta', fe:'festivo o academia cerrada', re:'clase pedida, sin confirmar', cf:'clase confirmada', nv:'avisaste de que no vienes'};
   let h = ['L','M','X','J','V','S','D'].map(x => '<span>' + x + '</span>').join('') + '<i style="grid-column:span ' + hueco + '"></i>'.repeat(hueco ? 1 : 0);
-  const cuenta = {cl:0, rv:0, pr:0, fa:0, re:0, nv:0}; let min = 0;
+  const cuenta = {cl:0, rv:0, pr:0, fa:0, re:0, cf:0, nv:0}; let min = 0;
   for (let d = 1; d <= ult; d++){
     const s = iso(new Date(calY, calM, d, 12)), t = tipoDia(s, porDia), e = exDia[s];
     if (t in cuenta) cuenta[t]++;
@@ -747,7 +754,7 @@ function pintaCal(){
   }
   $('#calG').innerHTML = h;
   $('#nClases').textContent = cuenta.cl; $('#nClasesT').textContent = (cuenta.cl === 1 ? 'clase confirmada' : 'clases confirmadas'); $('#nHoras').textContent = horas(min);
-  $('#calMas').textContent = [[cuenta.rv, 'en revisión'], [cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.re, cuenta.re === 1 ? 'reservada' : 'reservadas'],
+  $('#calMas').textContent = [[cuenta.rv, 'en revisión'], [cuenta.pr, cuenta.pr === 1 ? 'prevista' : 'previstas'], [cuenta.cf, cuenta.cf === 1 ? 'confirmada' : 'confirmadas'], [cuenta.re, 'sin confirmar'],
       [cuenta.nv, cuenta.nv === 1 ? 'aviso de que no vienes' : 'avisos de que no vienes'], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
     .filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha), [hoyI, iso(mas(45))]).sort();
@@ -762,16 +769,16 @@ function pintaCal(){
       : t === 'rv' ? 'en revisión; se confirma el ' + fechaLarga(iso(new Date(deIso(calSel).getTime() + (REVISION + 1) * 86400000))).toLowerCase()
       : t === 'pr' ? (calSel === hoyI ? 'hoy tienes clase' : 'clase prevista')
       : t === 'fa' ? 'tenías clase y no consta que vinieras'
-      : t === 're' ? 'clase reservada a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '), ' + (mio.reservas[calSel].si ? 'confirmada por la academia' : 'pendiente de que la academia la confirme')
+      : t === 're' || t === 'cf' ? 'clase a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '). ' + enQueEsta(mio.reservas[calSel])
       : t === 'nv' ? 'has avisado de que no vienes' : '';
     const n = diasA(calSel), libre = t === '' && n >= 1 && n <= MAX_DIAS && tramos(calSel).length > 0;
     txt = fechaLarga(calSel) + ': ' + ([que].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ')
-      || (libre ? 'sin clase. Puedes reservar una.' : (n >= 0 && !tramos(calSel).length ? 'la academia no abre' : 'sin clase')));
+      || (libre ? 'sin clase. Puedes pedir una.' : (n >= 0 && !tramos(calSel).length ? 'la academia no abre' : 'sin clase')));
     // qué se puede hacer con ese día
     acc = t === 'pr' ? '<button data-acc="novoy">No puedo venir</button>'
         : t === 'nv' && n >= 0 && !mio.novoy[calSel].si ? '<button class="sec" data-acc="sivoy">Al final sí voy</button>'
-        : t === 're' && !mio.reservas[calSel].si ? '<button class="sec" data-acc="quitar">Quitar la reserva</button>'
-        : libre ? '<button data-acc="reservar">＋ Reservar clase este día</button>' : '';
+        : t === 're' ? '<button class="sec" data-acc="quitar">Quitar la petición</button>'
+        : libre ? '<button data-acc="reservar">＋ Pedir clase este día</button>' : '';
   }
   $('#calInfo').textContent = varias ? '' : txt;
   $('#calAcc').innerHTML = varias ? '' : acc;
@@ -779,6 +786,17 @@ function pintaCal(){
   pintaReservas();
   pintaHechos();
 }
+/* Lo que acepta antes de pedir (Javier, 22 dic 2026: «poner siempre: esto no está confirmado hasta que…»). */
+const HORAS_AVISO = 24;
+function condiciones(id){
+  return '<div class="ojo"><b>Esto es una petición, no una reserva.</b> La clase es tuya cuando la academia te dice que hay hueco y está pagada (o descontada de tu bono). Hasta entonces no cuentes con ella.<br>' +
+    'Ya confirmada, puedes cancelarla hasta ' + HORAS_AVISO + ' horas antes. Si avisas más tarde o no vienes, cuenta como dada.' +
+    '<label><input type="checkbox" id="' + id + '"><span>Lo he entendido</span></label></div>';
+}
+/** En qué está una clase pedida, dicho para el alumno. */
+function enQueEsta(o){ return o.si ? 'CONFIRMADA' : o.pago ? 'SIN CONFIRMAR: hay hueco, falta el pago' : 'SIN CONFIRMAR: la academia aún no ha contestado'; }
+let leido = false;      // la casilla del panel de varias clases, que se repinta
+
 /* ───────── pedir varias clases de una vez (Javier, 22 dic 2026: «que no las pidas de una en una») ───────── */
 const MAX_DIAS = 60, MAX_DE_GOLPE = 20;       // los mismos topes que tiene el Apps Script
 const TIEMPOS = [[60, '1 h'], [90, '1 h 30'], [120, '2 h']];
@@ -794,7 +812,7 @@ function marcaDia(s){
     const n = diasA(s), t = tipoDia(s, porDia);
     if (n < 1) return toast('Elige un día a partir de mañana');
     if (t === 'fe' || !tramos(s).length) return toast('Ese día la academia no abre');
-    if (t) return toast(t === 're' ? 'Ese día ya lo tienes pedido' : 'Ese día ya tienes clase');
+    if (t) return toast(t === 're' || t === 'cf' ? 'Ese día ya lo tienes pedido' : 'Ese día ya tienes clase');
     if (n > MAX_DIAS) return toast('Solo se puede pedir con ' + MAX_DIAS + ' días de antelación');
     if (Object.keys(varias).length >= MAX_DE_GOLPE) return toast('Como mucho, ' + MAX_DE_GOLPE + ' de una vez');
     varias[s] = encaja(s, ultima);
@@ -810,11 +828,14 @@ function pintaVarias(){
       return '<div class="varD"><b>' + f + '</b><select data-vh="' + s + '" aria-label="Hora del ' + f + '">' + inicios(s, x.d).map(m => op(m, hhmm(m), x.m)).join('') + '</select>' +
         '<select data-vd="' + s + '" aria-label="Tiempo del ' + f + '">' + TIEMPOS.map(t => op(t[0], t[1], x.d)).join('') + '</select><button class="sec" data-vx="' + s + '" aria-label="Quitar ' + f + '">✕</button></div>'; }).join('') +
     (l.length > 1 ? '<button class="sec ancho" id="varIgual" style="font-size:15px;padding:10px">Poner en todas la hora de la primera</button>' : '') +
+    (l.length ? condiciones('varOk') : '') +
     '<div class="bs"><button class="sec" id="varNo">Cancelar</button>' + (l.length ? '<button id="varSi">Pedir ' + (l.length === 1 ? '1 clase' : l.length + ' clases') + '</button>' : '') + '</div>';
+  if ($('#varOk')) $('#varOk').checked = leido;
 }
 async function pideVarias(b){
+  if (!leido) return toast('Marca «Lo he entendido» para poder pedirlas');
   const l = Object.keys(varias).sort().map(s => ({fecha: s, hora: hhmm(varias[s].m), min: varias[s].d})), n = l.length;
-  if (!real){ l.forEach(x => mio.reservas[x.fecha] = {hora: x.hora, min: x.min}); guardaMio(); varias = null; pintaCal(); return toast('✔ ' + n + (n === 1 ? ' reserva apuntada' : ' reservas apuntadas') + '. En el ejemplo no le llega a nadie.'); }
+  if (!real){ l.forEach(x => mio.reservas[x.fecha] = {hora: x.hora, min: x.min}); guardaMio(); varias = null; pintaCal(); return toast('✔ ' + n + (n === 1 ? ' petición apuntada' : ' peticiones apuntadas') + ', sin confirmar. En el ejemplo no le llega a nadie.'); }
   b.disabled = true; b.textContent = 'Enviando…';
   let mal;
   if (version >= 3) mal = await pedir({accion: 'reservas', lista: l});
@@ -825,11 +846,11 @@ async function pideVarias(b){
   }
   if (!datos) return;                               // ha salido mientras se enviaba
   if (!mal) varias = null;
-  pintaCal(); toast(mal || '✔ ' + (n === 1 ? 'Pedida' : 'Pedidas ' + n + ' clases') + '. La academia te contestará aquí.');
+  pintaCal(); toast(mal || '✔ ' + (n === 1 ? 'Pedida' : 'Pedidas ' + n + ' clases') + '. Aún sin confirmar: la academia te contestará aquí.');
 }
-$('#calVarias').onclick = () => { varias = {}; ultima = null; calSel = ''; pintaCal(); };
+$('#calVarias').onclick = () => { varias = {}; ultima = null; leido = false; calSel = ''; pintaCal(); };
 $('#calVar').addEventListener('change', ev => {
-  const c = ev.target, s = c.dataset.vh || c.dataset.vd; if (!s || !varias[s]) return;
+  const c = ev.target, s = c.dataset.vh || c.dataset.vd; if (c.id === 'varOk') leido = c.checked; if (!s || !varias[s]) return;
   const x = c.dataset.vh ? {m: +c.value, d: varias[s].d} : {m: varias[s].m, d: +c.value};
   varias[s] = encaja(s, x); ultima = varias[s]; pintaVarias();
 });
@@ -844,44 +865,45 @@ $('#calVar').addEventListener('click', ev => {
 /** Debajo del calendario: lo que el alumno ha pedido y aún no está confirmado. */
 function pintaReservas(){
   const hoyI = iso(hoy());
-  const r = Object.keys(mio.reservas).filter(s => s >= hoyI).map(s => ({s: s, t: 'Reserva', d: mio.reservas[s].hora + ' · ' + horas(mio.reservas[s].min) + ' · ' + (mio.reservas[s].si ? 'confirmada' : 'pendiente de confirmar'), k: 'res', o: mio.reservas[s]}));
+  const r = Object.keys(mio.reservas).filter(s => s >= hoyI).map(s => ({s: s, t: mio.reservas[s].si ? 'Clase' : 'Petición', d: mio.reservas[s].hora + ' · ' + horas(mio.reservas[s].min) + ' · ' + enQueEsta(mio.reservas[s]) + (mio.reservas[s].si ? '. Para cancelarla, avisa a la academia ' + HORAS_AVISO + ' horas antes.' : ''), k: 'res', o: mio.reservas[s]}));
   const v = Object.keys(mio.novoy).filter(s => s >= hoyI).map(s => ({s: s, t: 'No vienes', d: mio.novoy[s].si ? 'La academia lo ha visto' : real ? 'Aviso enviado' : 'Aviso apuntado', k: 'nv', o: mio.novoy[s]}));
   const l = r.concat(v).sort((a, b) => a.s < b.s ? -1 : 1);
-  const QUE = {reserva: 'Reserva', novoy: 'No vienes', examen: 'Examen', nota: 'Nota', ejercicios: 'Ejercicios'};
+  const QUE = {reserva: 'Clase', novoy: 'No vienes', examen: 'Examen', nota: 'Nota', ejercicios: 'Ejercicios'};
   const no = !real ? '' : peticiones.filter(p => p.estado === 'no' && p.fecha >= hoyI).map(p =>
     '<div class="tj"><div class="txt"><b>' + QUE[p.tipo] + ' · ' + esc(fechaLarga(p.fecha).toLowerCase()) + '</b><div class="lin">La academia ha dicho que no' + (p.respuesta ? ': ' + esc(p.respuesta) : '') + '</div></div></div>').join('');
-  $('#lRes').innerHTML = (l.length ? '<div class="tanda"><span>Tus reservas y avisos</span></div>' + l.map(x =>
+  $('#lRes').innerHTML = (l.length ? '<div class="tanda"><span>Tus peticiones y avisos</span></div>' + l.map(x =>
     '<div class="tj"><div class="txt"><b>' + x.t + ' · ' + esc(fechaLarga(x.s).toLowerCase()) + '</b><div class="lin">' + esc(x.d) + (x.o.resp ? '<br>Academia: ' + esc(x.o.resp) : '') + '</div></div>' +
     (x.o.si ? '' : '<button class="sec" data-deshacer="' + x.k + ':' + x.s + '">' + (x.k === 'res' ? 'Quitar' : 'Deshacer') + '</button>') + '</div>').join('') : '') +
     (no ? '<div class="tanda"><span>No ha podido ser</span></div>' + no : '');
 }
 async function deshacer(k, s){
-  const caja = k === 'res' ? mio.reservas : mio.novoy, bien = k === 'res' ? 'Reserva quitada' : 'Aviso quitado';
+  const caja = k === 'res' ? mio.reservas : mio.novoy, bien = k === 'res' ? 'Petición quitada' : 'Aviso quitado';
   if (real) await quitarPeticion((caja[s] || {}).ref, bien);
   else { delete caja[s]; guardaMio(); toast(bien); }
   pintaCal();
 }
 async function accionDia(a){
   const s = calSel; if (!s) return;
-  if (a === 'novoy'){
-    if (real){ const mal = await pedir({accion: 'novoy', fecha: s}); pintaCal(); return toast(mal || '✔ Aviso enviado a la academia'); }
+  if (a === 'novoy') return abrir('<h2>No puedo venir</h2><p>' + esc(fechaLarga(s)) + '</p><div class="ojo">Si avisas con menos de ' + HORAS_AVISO + ' horas, la clase cuenta como dada.</div>', async () => {
+    if (real){ const mal = await pedir({accion: 'novoy', fecha: s}); if (mal) return mal; pintaCal(); return void toast('✔ Aviso enviado a la academia'); }
     mio.novoy[s] = 1; guardaMio(); pintaCal(); toast('✔ Aviso apuntado. En el ejemplo no le llega a nadie.');
-  }
+  }, 'Avisar');
   if (a === 'sivoy') deshacer('nv', s);
   if (a === 'quitar') deshacer('res', s);
   if (a === 'reservar'){
     const tr = tramos(s), ini = [];
     tr.forEach(t => { for (let m = t[0]; m + 60 <= t[1]; m += 30) ini.push(m); });
-    abrir('<h2>Reservar clase</h2><p>' + esc(fechaLarga(s)) + '</p>' +
+    abrir('<h2>Pedir clase</h2><p>' + esc(fechaLarga(s)) + '</p>' +
       '<label for="rsH">¿A qué hora empiezas?</label><select id="rsH">' + ini.map(m => '<option value="' + m + '">' + hhmm(m) + '</option>').join('') + '</select>' +
-      '<label for="rsD">¿Cuánto tiempo?</label><select id="rsD"><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select>',
+      '<label for="rsD">¿Cuánto tiempo?</label><select id="rsD"><option value="60">1 hora</option><option value="90">1 hora y media</option><option value="120">2 horas</option></select>' + condiciones('rsOk'),
       async () => {
         const m = +$('#rsH').value, d = +$('#rsD').value, t = tr.filter(x => m >= x[0] && m < x[1])[0];
         if (!t || m + d > t[1]) return 'A esa hora la academia cierra a las ' + hhmm(t ? t[1] : 0) + '. Elige menos tiempo u otra hora.';
-        if (real){ const mal = await pedir({accion: 'reserva', fecha: s, hora: hhmm(m), min: d}); if (mal) return mal; pintaCal(); return void toast('✔ Pedida. La academia te la confirmará aquí.'); }
+        if (!$('#rsOk').checked) return 'Marca «Lo he entendido» para poder pedirla.';
+        if (real){ const mal = await pedir({accion: 'reserva', fecha: s, hora: hhmm(m), min: d}); if (mal) return mal; pintaCal(); return void toast('✔ Pedida. Aún no está confirmada.'); }
         mio.reservas[s] = {hora: hhmm(m), min: d}; guardaMio(); pintaCal();
-        toast('✔ Reserva apuntada. En el ejemplo no le llega a nadie.');
-      }, real ? 'Pedir' : 'Reservar');
+        toast('✔ Petición apuntada, sin confirmar. En el ejemplo no le llega a nadie.');
+      }, 'Pedir');
   }
 }
 function mueveMes(n){ const d = new Date(calY, calM + n, 1); calY = d.getFullYear(); calM = d.getMonth(); calSel = ''; pintaCal(); }
@@ -1084,7 +1106,7 @@ function ponerNota(id){
 /* ───────── entrar y salir ───────── */
 const AVISO_EJEMPLO = $('#avisoPrueba').innerHTML;
 function empezar(){
-  $('#avisoPrueba').innerHTML = real ? '<b>En pruebas.</b> Las reservas, avisos, exámenes, notas y ejercicios que pidas le llegan a la academia. ' + (fichaEnHoja ? 'También tu ficha y el temario visto. Los deberes y temas de examen que taches se quedan en este móvil.' : 'Lo que taches y tu ficha se quedan solo en este móvil.') : AVISO_EJEMPLO;
+  $('#avisoPrueba').innerHTML = real ? '<b>En pruebas.</b> Las clases que pidas, avisos, exámenes, notas y ejercicios le llegan a la academia. ' + (fichaEnHoja ? 'También tu ficha y el temario visto. Los deberes y temas de examen que taches se quedan en este móvil.' : 'Lo que taches y tu ficha se quedan solo en este móvil.') : AVISO_EJEMPLO;
   $('#reiniciar').hidden = real;
   const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false;
   try { history.replaceState(null, ''); } catch(e){}
