@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0F3A4D">
+<title>Campus · Academia Logaritmo</title>
+<link rel="icon" href="favicon.png">
+<!--
+  CAMPUS DEL ALUMNO — Academia Logaritmo (22 dic 2026) · PRIMERA PRUEBA
+  ─────────────────────────────────────────────────────────────────────
+  Javier: «una especie de campus virtual de la academia: deberes, exámenes, que pueda poner ahí
+  sus exámenes… privado, pero útil a los padres o a los alumnos».
+    · Esta versión es SOLO UNA MUESTRA: el alumno y todos los datos son inventados y la página
+      NO habla con la hoja de Fichaje. Lo que se apunta se queda en este navegador y nada más.
+    · La versión de verdad irá como profe.html: cada alumno mete SU clave, la clave va al Apps
+      Script y la hoja devuelve solo lo suyo. En este archivo no habrá nunca datos de alumnos.
+-->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0F3A4D;color:#fff;
+    -webkit-tap-highlight-color:transparent;line-height:1.35}
+  button{font:inherit;font-weight:800;border:0;border-radius:14px;cursor:pointer;touch-action:manipulation;
+    background:#E9A93A;color:#20160A;padding:14px 20px;font-size:18px}
+  button.sec{background:rgba(255,255,255,.14);color:#fff}
+  button.ok{background:#2e9e6a;color:#fff}
+  button:active{transform:scale(.97)}
+  button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}
+  .pant{display:none;min-height:100vh;padding:18px 16px 40px;max-width:720px;margin:0 auto}
+  .pant.on{display:block}
+
+  /* entrar */
+  #pEntrar.on{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center}
+  #pEntrar img{height:60px;max-width:80vw;object-fit:contain}
+  #pEntrar h1{font-size:30px;line-height:1.1}
+  #pEntrar p{opacity:.8;font-size:16px;max-width:30ch}
+  #pEntrar input{font:inherit;font-size:24px;font-weight:800;text-align:center;letter-spacing:.2em;padding:14px;
+    width:min(84vw,340px);border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+  #pEntrar .bs{display:flex;flex-direction:column;gap:10px;width:min(84vw,340px)}
+  .error{background:#B3261E;border-radius:12px;padding:10px 16px;font-weight:700;display:none;max-width:340px}
+
+  /* cabecera */
+  .cab{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .cab h1{flex:1;font-size:26px;font-weight:800;line-height:1.1}
+  .cab h1 small{display:block;font-size:15px;font-weight:600;opacity:.7;margin-top:4px}
+  .cab button{padding:10px 14px;font-size:15px}
+  .prueba{background:rgba(233,169,58,.16);border-left:4px solid #E9A93A;border-radius:8px;padding:8px 12px;font-size:14px;margin-bottom:6px}
+
+  .tanda{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;
+    color:#E9A93A;margin:26px 2px 10px}
+  .tanda span{flex:1}
+  .tanda button{letter-spacing:0;text-transform:none;padding:9px 14px;font-size:15px}
+  .vacio{opacity:.75;font-size:16px;padding:10px 4px}
+
+  /* tarjetas */
+  .tj{background:rgba(255,255,255,.08);border-radius:16px;padding:13px 15px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+  .tj .txt{flex:1;min-width:0}
+  .tj b{display:block;font-size:19px;line-height:1.2}
+  .tj .lin{font-size:15px;opacity:.85;margin-top:2px;overflow-wrap:anywhere}
+  .tj.cerca{border:2px solid #E9A93A;background:rgba(233,169,58,.14)}
+  .dia{flex:none;width:58px;text-align:center;background:#fff;color:#12303d;border-radius:12px;padding:6px 0 7px;line-height:1.05}
+  .dia i{display:block;font-style:normal;font-size:12px;font-weight:800;text-transform:uppercase;color:#B3261E}
+  .dia u{display:block;text-decoration:none;font-size:24px;font-weight:800}
+  .falta{flex:none;font-size:13px;font-weight:800;background:rgba(255,255,255,.14);border-radius:99px;padding:5px 10px;white-space:nowrap}
+  .cerca .falta{background:#E9A93A;color:#20160A}
+  .nota{flex:none;min-width:54px;text-align:center;font-size:22px;font-weight:800;border-radius:12px;padding:8px 10px;background:#2e9e6a}
+  .nota.mal{background:#B3261E}
+  .tj button{flex:none;padding:10px 12px;font-size:15px}
+  .quita{background:transparent!important;color:#fff!important;opacity:.55;padding:6px 8px!important;font-size:18px!important}
+
+  /* deberes */
+  .deb{cursor:pointer;align-items:flex-start}
+  .deb input{flex:none;appearance:none;-webkit-appearance:none;width:30px;height:30px;border-radius:9px;border:3px solid rgba(255,255,255,.6);
+    background:transparent;margin-top:1px;cursor:pointer;display:grid;place-content:center}
+  .deb input:checked{background:#2e9e6a;border-color:#2e9e6a}
+  .deb input:checked::after{content:'✓';color:#fff;font-weight:800;font-size:20px;line-height:1}
+  .deb.hecho .txt{opacity:.5;text-decoration:line-through}
+
+  /* mis clases */
+  .resumen{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+  .resumen div{background:rgba(255,255,255,.08);border-radius:16px;padding:14px;text-align:center}
+  .resumen b{display:block;font-size:26px;white-space:nowrap;font-variant-numeric:tabular-nums;color:#E9A93A}
+  .resumen span{font-size:14px;opacity:.8}
+  .clases{background:rgba(255,255,255,.08);border-radius:16px;padding:4px 15px}
+  .clases div{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.12);font-size:16px}
+  .clases div:last-child{border-bottom:0}
+  .clases span{flex:1}
+  .clases em{font-style:normal;opacity:.8;font-variant-numeric:tabular-nums}
+  .pie{margin-top:30px;text-align:center;font-size:13px;opacity:.6}
+  .pie button{background:transparent;color:#fff;text-decoration:underline;font-weight:600;font-size:13px;padding:8px}
+
+  /* ventana para apuntar */
+  #vent{position:fixed;inset:0;background:rgba(5,25,34,.78);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  #vent.on{display:flex}
+  #vent form{background:#fff;color:#12303d;width:100%;max-width:520px;border-radius:22px 22px 0 0;
+    padding:20px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;max-height:92vh;overflow:auto}
+  #vent h2{font-size:22px}
+  #vent label{font-size:14px;font-weight:800;margin-top:4px}
+  #vent input,#vent select{font:inherit;font-size:18px;width:100%;padding:12px 14px;border-radius:12px;border:2px solid #c9d5da;background:#fff;color:#12303d}
+  #vent .bs{display:flex;gap:10px;margin-top:8px}
+  #vent .bs button{flex:1}
+  #vent .bs button.sec{background:#e4ebee;color:#12303d}
+  #vent .mal{color:#B3261E;font-weight:700;font-size:15px;min-height:1.2em}
+  @media(min-width:560px){#vent{align-items:center}#vent form{border-radius:22px}}
+
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#2e9e6a;color:#fff;font-weight:800;
+    padding:12px 18px;border-radius:14px;display:none;z-index:20;max-width:90vw;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+</style>
+</head>
+<body>
+
+<!-- 1 · entrar -->
+<div class="pant on" id="pEntrar">
+  <img src="logo.png" alt="Academia Logaritmo">
+  <h1>Campus</h1>
+  <p>Tus exámenes, tus deberes y tus clases en la academia.</p>
+  <input id="clave" type="password" autocomplete="off" autocapitalize="off" placeholder="Tu clave" aria-label="Tu clave">
+  <div class="error" id="errClave" role="alert"></div>
+  <div class="bs">
+    <button id="entrar">Entrar</button>
+    <button class="sec" id="ejemplo">Ver un ejemplo</button>
+  </div>
+  <p style="font-size:13px;opacity:.6">Página de prueba. Las claves todavía no están activadas.</p>
+</div>
+
+<!-- 2 · el campus -->
+<div class="pant" id="pCampus">
+  <div class="cab">
+    <h1 id="hola"></h1>
+    <button class="sec" id="salir">Salir</button>
+  </div>
+  <div class="prueba"><b>Esto es una prueba.</b> La alumna y sus datos son inventados. Lo que apuntes se queda solo en este móvil.</div>
+
+  <div class="tanda"><span>Próximos exámenes</span><button id="masExamen">＋ Apuntar examen</button></div>
+  <div id="lProx"></div>
+
+  <div class="tanda"><span>Deberes de la academia</span></div>
+  <div id="lDeb"></div>
+
+  <div class="tanda"><span>Exámenes hechos</span></div>
+  <div id="lHechos"></div>
+
+  <div class="tanda"><span>Mis clases · últimos 30 días</span></div>
+  <div class="resumen"><div><b id="nClases"></b><span>clases</span></div><div><b id="nHoras"></b><span>en la academia</span></div></div>
+  <div class="clases" id="lClases"></div>
+
+  <div class="pie">Academia Logaritmo · campus de prueba<br><button id="reiniciar">Borrar lo que he apuntado en la prueba</button></div>
+</div>
+
+<div id="vent" role="dialog" aria-modal="true"><form id="ventF" novalidate></form></div>
+<div id="toast" role="status"></div>
+
+<script>
+/* ───────── utilidades ───────── */
+const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Inglés','Otra'];
+const $ = s => document.querySelector(s);
+function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function ver(id){ document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0,0); }
+function toast(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 2800); }
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function deIso(s){ const p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
+function hoy(){ const h = new Date(); h.setHours(12, 0, 0, 0); return h; }
+function mas(n){ const d = hoy(); d.setDate(d.getDate() + n); return d; }
+function diasA(s){ return Math.round((deIso(s) - hoy()) / 86400000); }
+function cuanto(n){ return n === 0 ? 'hoy' : n === 1 ? 'mañana' : 'en ' + n + ' días'; }
+function fechaLarga(s){ const t = deIso(s).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1); }
+function mesCorto(s){ return deIso(s).toLocaleDateString('es-ES', {month:'short'}).replace('.', ''); }
+function nota(n){ return String(n).replace('.', ','); }
+
+/* ───────── datos de EJEMPLO (inventados; las fechas se calculan desde hoy) ───────── */
+/** Día de clase más cercano hacia delante (de lunes a jueves), saltando las vacaciones de Navidad. */
+function lectivo(n){
+  let d = mas(n); const h = hoy(), m = h.getMonth(), dia = h.getDate();
+  if ((m === 11 && dia >= 20) || (m === 0 && dia <= 7)){   // en Navidad no hay exámenes: se cuenta desde la vuelta
+    d = new Date(h.getFullYear() + (m === 11 ? 1 : 0), 0, 8 + n, 12);
+  }
+  while (d.getDay() === 0 || d.getDay() >= 5) d.setDate(d.getDate() + 1);
+  return iso(d);
+}
+function ejemplo(){
+  const clases = [];
+  for (let i = 1; i <= 30; i++){              // sus días: lunes y miércoles
+    const d = mas(-i), w = d.getDay();
+    if (w === 1) clases.push({fecha: iso(d), entra: '17:30', sale: '19:00', min: 90});
+    if (w === 3) clases.push({fecha: iso(d), entra: '17:35', sale: '19:30', min: 115});
+  }
+  return {
+    nombre: 'Lucía', curso: '1.º de Bachillerato',
+    examenes: [
+      {id: 'e1', asig: 'Matemáticas', fecha: lectivo(6),  tema: 'Trigonometría'},
+      {id: 'e2', asig: 'Física',      fecha: lectivo(15), tema: 'Cinemática: tiro parabólico'},
+      {id: 'e3', asig: 'Química',     fecha: lectivo(24), tema: 'Recuperación: formulación'},
+      {id: 'e4', asig: 'Matemáticas', fecha: iso(mas(-12)), tema: 'Logaritmos y ecuaciones', nota: 7.5},
+      {id: 'e5', asig: 'Física',      fecha: iso(mas(-5)),  tema: 'Cinemática'}
+    ],
+    deberes: [
+      {id: 'd1', que: 'Cuaderno de trigonometría: ejercicios 12 al 20', quien: 'Javier', para: lectivo(2)},
+      {id: 'd2', que: 'Repasar las razones del ángulo doble', quien: 'Javier', para: lectivo(2)},
+      {id: 'd3', que: 'Tres problemas de tiro parabólico de la hoja', quien: 'tu profe', para: lectivo(7)}
+    ],
+    clases: clases
+  };
+}
+
+/* Lo que se apunta en la prueba: se queda en este navegador (y si no deja guardar, en memoria). */
+let mio = {ex: [], notas: {}, hechos: {}};
+function leeMio(){ try { const j = JSON.parse(localStorage.getItem('campusPrueba') || 'null'); if (j) mio = Object.assign(mio, j); } catch(e){} }
+function guardaMio(){ try { localStorage.setItem('campusPrueba', JSON.stringify(mio)); } catch(e){} }
+
+let datos = null;
+function examenes(){
+  return datos.examenes.concat(mio.ex)
+    .map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
+}
+
+/* ───────── pintar ───────── */
+function pintar(){
+  $('#hola').innerHTML = 'Hola, ' + esc(datos.nombre) + '<small>' + esc(datos.curso) + '</small>';
+  const ex = examenes();
+  const prox = ex.filter(e => diasA(e.fecha) >= 0).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+  const hechos = ex.filter(e => diasA(e.fecha) < 0).sort((a, b) => a.fecha < b.fecha ? 1 : -1);
+
+  $('#lProx').innerHTML = prox.length ? prox.map(e => {
+    const n = diasA(e.fecha);
+    return '<div class="tj' + (n <= 7 ? ' cerca' : '') + '">' +
+      '<div class="dia" aria-hidden="true"><i>' + esc(mesCorto(e.fecha)) + '</i><u>' + deIso(e.fecha).getDate() + '</u></div>' +
+      '<div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div>' +
+      '<span class="falta">' + cuanto(n) + '</span>' +
+      (e.mio ? '<button class="quita" data-quita="' + esc(e.id) + '" aria-label="Quitar este examen">✕</button>' : '') + '</div>';
+  }).join('') : '<div class="vacio">No tienes ningún examen apuntado. Cuando te pongan uno, apúntalo aquí.</div>';
+
+  $('#lHechos').innerHTML = hechos.length ? hechos.map(e =>
+    '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div>' +
+    (e.nota != null ? '<span class="nota' + (e.nota < 5 ? ' mal' : '') + '">' + nota(e.nota) + '</span>'
+                    : '<button data-nota="' + esc(e.id) + '">Poner nota</button>') + '</div>'
+  ).join('') : '<div class="vacio">Todavía no hay exámenes pasados.</div>';
+
+  $('#lDeb').innerHTML = datos.deberes.map(d => {
+    const h = !!mio.hechos[d.id];
+    return '<label class="tj deb' + (h ? ' hecho' : '') + '"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + '>' +
+      '<div class="txt"><b>' + esc(d.que) + '</b><div class="lin">Para el ' + esc(fechaLarga(d.para).toLowerCase()) + ' · te lo puso ' + esc(d.quien) + '</div></div></label>';
+  }).join('');
+
+  const min = datos.clases.reduce((s, c) => s + c.min, 0);
+  $('#nClases').textContent = datos.clases.length;
+  $('#nHoras').textContent = Math.floor(min / 60) + ' h' + (min % 60 ? ' ' + (min % 60) + ' min' : '');
+  $('#lClases').innerHTML = datos.clases.slice(0, 6).map(c =>
+    '<div><span>' + esc(fechaLarga(c.fecha)) + '</span><em>' + c.entra + ' – ' + c.sale + '</em></div>').join('');
+}
+
+/* ───────── ventana: apuntar examen / poner nota ───────── */
+function abrir(html, alGuardar){
+  const f = $('#ventF');
+  f.innerHTML = html + '<div class="mal" id="ventMal" role="alert"></div>' +
+    '<div class="bs"><button type="button" class="sec" id="ventNo">Cancelar</button><button type="submit">Guardar</button></div>';
+  f.onsubmit = ev => { ev.preventDefault(); const mal = alGuardar(); if (mal){ $('#ventMal').textContent = mal; return; } cerrar(); };
+  $('#ventNo').onclick = cerrar;
+  f.oninput = () => { $('#ventMal').textContent = ''; };
+  $('#vent').classList.add('on');
+  const p = f.querySelector('input,select'); if (p) p.focus();
+}
+function cerrar(){ $('#vent').classList.remove('on'); }
+
+function apuntarExamen(){
+  abrir('<h2>Apuntar un examen</h2>' +
+    '<label for="exAsig">Asignatura</label><select id="exAsig">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
+    '<label for="exTipo">¿Qué es?</label><select id="exTipo"><option>Examen</option><option>Recuperación</option></select>' +
+    '<label for="exFecha">¿Qué día?</label><input id="exFecha" type="date" min="' + iso(hoy()) + '">' +
+    '<label for="exTema">¿Qué entra? (opcional)</label><input id="exTema" type="text" maxlength="80" placeholder="Por ejemplo: derivadas">',
+    () => {
+      const fecha = $('#exFecha').value, t0 = $('#exTema').value.trim();
+      if (!fecha) return 'Falta el día del examen.';
+      if (diasA(fecha) < 0) return 'Ese día ya ha pasado.';
+      const tema = $('#exTipo').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
+      mio.ex.push({id: 'm' + Date.now(), asig: $('#exAsig').value, fecha: fecha, tema: tema, mio: true});
+      guardaMio(); pintar(); toast('✔ Examen apuntado');
+    });
+}
+function ponerNota(id){
+  const e = examenes().find(x => x.id === id); if (!e) return;
+  abrir('<h2>' + esc(e.asig) + '</h2><p>' + esc(fechaLarga(e.fecha)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</p>' +
+    '<label for="exNota">¿Qué nota has sacado? (de 0 a 10)</label><input id="exNota" type="text" inputmode="decimal" placeholder="6,5">',
+    () => {
+      const n = parseFloat($('#exNota').value.replace(',', '.'));
+      if (isNaN(n) || n < 0 || n > 10) return 'Pon una nota entre 0 y 10.';
+      mio.notas[id] = Math.round(n * 100) / 100; guardaMio(); pintar(); toast('✔ Nota guardada');
+    });
+}
+
+/* ───────── entrar y salir ───────── */
+function entrarEjemplo(){ leeMio(); datos = ejemplo(); pintar(); ver('pCampus'); }
+$('#ejemplo').onclick = entrarEjemplo;
+$('#entrar').onclick = () => {   // En la prueba no se manda ninguna clave a ningún sitio.
+  const e = $('#errClave');
+  e.textContent = 'Las claves todavía no están activadas. Pulsa «Ver un ejemplo».';
+  e.style.display = 'block'; $('#clave').value = '';
+};
+$('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
+$('#salir').onclick = () => { $('#errClave').style.display = 'none'; ver('pEntrar'); };
+$('#masExamen').onclick = apuntarExamen;
+$('#reiniciar').onclick = () => {
+  mio = {ex: [], notas: {}, hechos: {}};
+  try { localStorage.removeItem('campusPrueba'); } catch(e){}
+  pintar(); toast('Prueba como al principio');
+};
+$('#pCampus').addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  if (b.dataset.nota) ponerNota(b.dataset.nota);
+  if (b.dataset.quita){ mio.ex = mio.ex.filter(x => x.id !== b.dataset.quita); guardaMio(); pintar(); toast('Examen quitado'); }
+});
+$('#pCampus').addEventListener('change', ev => {
+  const c = ev.target; if (!c.dataset || !c.dataset.deb) return;
+  if (c.checked) mio.hechos[c.dataset.deb] = 1; else delete mio.hechos[c.dataset.deb];
+  guardaMio(); pintar();
+});
+$('#vent').addEventListener('click', ev => { if (ev.target.id === 'vent') cerrar(); });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
+</script>
+</body>
+</html>
