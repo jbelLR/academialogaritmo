@@ -38,6 +38,14 @@
   #pEntrar .claveW{font-size:15px;max-width:30ch;padding:4px 10px}
   .error{background:#B3261E;border-radius:12px;padding:10px 16px;font-weight:700;display:none;max-width:340px}
 
+  /* barra para pedir cita, solo en el ejemplo */
+  .demo{padding-bottom:110px}
+  .barraC{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);width:min(94vw,560px);z-index:8;display:flex;align-items:center;gap:12px;background:#fff;color:#1e2a47;border-radius:18px;padding:10px 10px 10px 16px;box-shadow:0 8px 28px rgba(0,0,0,.4)}
+  .barraC span{flex:1;min-width:0;font-size:13.5px;line-height:1.25}
+  .barraC b{display:block;font-size:17px}
+  .barraC button{flex:none;font-size:16px;padding:12px 16px}
+  .invP{font-size:16px;line-height:1.45;margin-bottom:6px}
+
   /* cabecera */
   .cab{display:flex;align-items:center;gap:12px;margin-bottom:12px}
   .cab h1{flex:1;font-size:26px;font-weight:800;line-height:1.1}
@@ -495,6 +503,7 @@
   <p class="fmX soloFam" style="margin:11px 2px 0">Os contestamos por WhatsApp en un máximo de 24 horas, sin contar los días que está cerrada.</p>
   <p class="ayuda soloFam">Esta página es informativa. Los cambios y las confirmaciones, siempre por WhatsApp.</p>
   <div class="pie"><a class="aWeb" href="index.html">‹ Volver a la web de la academia</a><br><button id="reiniciar">Empezar el ejemplo de cero</button></div>
+  <div class="barraC" id="barraC" hidden><span><b id="barraT"></b>Primera clase con cita</span><button id="barraB">📅 Pedir cita</button></div>
 </div>
 
 <!-- 3 · un examen: temario para ir marcando y pedir ejercicios -->
@@ -528,7 +537,7 @@ const ASIGNATURAS = ['Matemáticas','Física','Química','Dibujo','Lengua','Ingl
 const $ = s => document.querySelector(s);
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function ver(id){ document.querySelectorAll('.pant').forEach(p => p.classList.toggle('on', p.id === id)); window.scrollTo(0,0); }
-function toast(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 3000); }
+function toast(t){ if (invita(t)) return; const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => x.style.display = 'none', 3000); }
 function iso(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function deIso(s){ const p = String(s).split('-'); return new Date(+p[0], +p[1] - 1, +p[2], 12); }
 function hoy(){ const h = new Date(); h.setHours(12, 0, 0, 0); return h; }
@@ -1454,6 +1463,32 @@ function pantallaDe(st){
 }
 function atras(){ const st = history.state; if (st && st.ex) history.back(); else pantallaDe(null); }
 /* ───────── pantalla de un examen ───────── */
+/* ───────── ejemplo: invitar a apuntarse ───────── */
+/** En el ejemplo, cada cosa que en un campus de verdad llegaría a la academia abre la invitación. */
+function invita(t){
+  if (real || !datos || !/^✔/.test(t) || /Copiado|descargado|quitad/.test(t)) return false;
+  setTimeout(() => { if (real || !datos) return;
+    abrir('<h2>' + (familia ? '¿Queréis apuntaros?' : '¿Quieres apuntarte?') + '</h2><p class="invP">Así de fácil es. Esto es un ejemplo y no nos ha llegado nada; con ' + (familia ? 'vuestra' : 'tu') + ' clave, la academia lo recibe al momento.</p>', async () => { pideCita(); }, '📅 Pedir cita');
+    $('#ventNo').textContent = 'Seguir mirando'; $('#ventF button[type=submit]').focus(); }, 60);
+  return true;
+}
+const CURSOS = ['1.º ESO', '2.º ESO', '3.º ESO', '4.º ESO', '1.º de Bachillerato', '2.º de Bachillerato', 'Otro'];
+/** La cita para la primera clase: se elige día y hora, y se manda por WhatsApp ya escrito. */
+function pideCita(){
+  const l = []; for (let n = 1; n <= MAX_DIAS && l.length < 24; n++){ const d = iso(mas(n)); if (tramos(d).length) l.push(d); }
+  abrir('<h2>Pedir cita</h2><p class="invP">La primera clase es una prueba de nivel. Se paga con el primer mes; si no ' + (familia ? 'continuáis' : 'continúas') + ', no se cobra.</p>' +
+    '<label for="ciC">¿Qué curso?</label><select id="ciC">' + CURSOS.map(c => '<option>' + c + '</option>').join('') + '</select>' +
+    '<label for="ciA">¿Qué asignatura?</label><input id="ciA" type="text" maxlength="60" placeholder="Por ejemplo: Matemáticas y Física">' +
+    '<label for="ciD">¿Qué día ' + (familia ? 'os' : 'te') + ' viene bien?</label><select id="ciD"><option value="">Cualquiera, lo hablamos</option>' + l.map(d => '<option value="' + d + '">' + esc(fechaLarga(d)) + '</option>').join('') + '</select>' +
+    '<div id="ciQ" hidden><label for="ciH">¿A qué hora?</label><select id="ciH"></select></div>' +
+    '<div class="ojo">Se abre WhatsApp con el mensaje escrito; solo falta enviarlo. La cita no está reservada hasta que la academia la confirme.</div>',
+    async () => {
+      const a = $('#ciA').value.trim(), d = $('#ciD').value; if (!a) return 'Falta la asignatura.';
+      const t = 'Hola, quiero pedir cita para la primera clase.\nCurso: ' + $('#ciC').value + '\nAsignatura: ' + a + '\nDía: ' + (d ? fechaLarga(d).toLowerCase() + ', a las ' + $('#ciH').value : 'el que mejor venga');
+      window.open('https://wa.me/34684790506?text=' + encodeURIComponent(t), '_blank', 'noopener');
+    }, 'Seguir en WhatsApp');
+  $('#ciD').onchange = () => { const d = $('#ciD').value; $('#ciQ').hidden = !d; if (d) $('#ciH').innerHTML = inicios(d, 60).map(m => '<option>' + hhmm(m) + '</option>').join(''); };
+}
 function abrirExamen(id){ exId = id; pintaExamen(); ver('pExamen'); try { history.pushState({ex: id}, ''); } catch(e){} }
 function cierraExamen(){ if (!$('#pExamen').classList.contains('on')) return; exId = ''; pintar(); ver('pCampus'); }
 function pintaExamen(){
@@ -1543,6 +1578,7 @@ function empezar(){
   fmV = 'casa'; fmA = ''; $('#fmAtras').hidden = true; $('#salir').hidden = false;
   if (!familia) $('#lRes').before(CAL);
   if (familia) ['estudio', 'recursos'].forEach(k => $('#' + ZONAS[k]).classList.remove('on'));
+  $('#barraC').hidden = real; $('#barraT').textContent = familia ? '¿Os gusta? ' : '¿Te gusta? '; $('#pCampus').classList.toggle('demo', !real);
   $('#matMas').hidden = !real; $('#matQue').textContent = real ? 'Para practicar: simuladores, hojas y un examen de cada tema que hayas dado.' : 'En el ejemplo hay solo un simulador, para que lo pruebes. Cada alumno tiene el material de lo que está dando.';
   $('#tabPanel').hidden = real || !window.PANEL; $('.zonas').classList.toggle('cuatro', !$('#tabPanel').hidden); $('#fmPanel').innerHTML = ''; $('#pCampus').classList.remove('conPanel');
   pintar(); ver('pCampus'); if (!familia) verZona(zonaGuardada()); else if (!real){ $('#pCampus').classList.add('conPanel'); ponPanel($('#fmPanel')); }
@@ -1589,6 +1625,7 @@ async function entrarClave(c){
 function guardaClave(c){ try { c ? sessionStorage.setItem('campusClave', c) : sessionStorage.removeItem('campusClave'); } catch(e){} }
 function claveGuardada(){ try { return sessionStorage.getItem('campusClave') || ''; } catch(e){ return ''; } }
 $('#ejemplo').onclick = entrarEjemplo;
+$('#barraB').onclick = pideCita;
 $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase());
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
 $('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
