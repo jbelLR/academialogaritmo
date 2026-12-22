@@ -781,7 +781,7 @@ function pintaCal(){
 }
 /* ───────── pedir varias clases de una vez (Javier, 22 dic 2026: «que no las pidas de una en una») ───────── */
 const MAX_DIAS = 60, MAX_DE_GOLPE = 20;       // los mismos topes que tiene el Apps Script
-const TIEMPOS = [[60, '1 hora'], [90, '1 hora y media'], [120, '2 horas']];
+const TIEMPOS = [[60, '1 h'], [90, '1 h 30'], [120, '2 h']];
 let varias = null, ultima = null;             // varias = {fecha: {m: minuto en que empieza, d: duración}}; null = no está eligiendo
 /** Horas a las que se puede empezar ese día para estar d minutos. */
 function inicios(s, d){ const l = []; tramos(s).forEach(t => { for (let m = t[0]; m + d <= t[1]; m += 30) l.push(m); }); return l; }
