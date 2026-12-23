@@ -854,7 +854,7 @@ transform: translateY(-3px);
 .footer-logo .logo-mark { height: 84px; width: 249px; }
 .logo-static { transition: opacity .45s cubic-bezier(.22,1,.36,1); }
 .logo-mark.is-playing .logo-static { opacity: 0; }
-.logo-mark.is-playing .logo-word { opacity: 1; }
+.logo-mark.is-playing:not(.is-word) .logo-word { opacity: 0; }
 .logo-mark.is-playing .logo-frame { stroke-dasharray: 2494; stroke-dashoffset: 2494; }
 .logo-word { transform-box: fill-box; transform-origin: left center; }
 .logo a:hover .logo-mark:not(.is-playing) .logo-frame,
@@ -1250,8 +1250,8 @@ c-208 -51 -377 -220 -431 -431 -33 -127 -27 -378 12 -489 51 -151 167 -285
 (function(){
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   var s=document.querySelector('.logo-mark[data-autoplay]');
-  if (s) { s.classList.add('is-playing'); s.classList.add('is-word'); }
-  setTimeout(function(){ if (!window.__logoAnim && s) s.classList.remove('is-playing'); }, 8000);
+  if (s) s.classList.add('is-playing');
+  setTimeout(function(){ if (!window.__logoAnim && s) s.classList.remove('is-playing'); }, 7400);
 })();
 </script>
 </div>
