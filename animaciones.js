@@ -513,14 +513,14 @@
     svg._held = false;
     svg._ghost = 0;
     svg.classList.add("is-playing");
-    svg.classList.remove("is-word");
+    svg.classList.add("is-word");
 
     var wordEl = svg.querySelector(".logo-word");
     var stage = stageWord(svg);
     svg._stage = stage;
     if (wordEl) {
-      wordEl.style.opacity = "0";
-      wordEl.style.transform = "translateY(6px)";
+      wordEl.style.opacity = "1";
+      wordEl.style.transform = "none";
     }
     setBaseDrop(stage, 1);
 
@@ -628,13 +628,13 @@
     }
 
     var t0 = performance.now();
-    var DUR = 5500;
+    var DUR = 7500;
 
     function frame(now) {
       if (svg._gen !== gen) return;
       var t = Math.min(DUR, now - t0);
       var u = t / DUR;
-      var pts, draw, dots, word, drop;
+      var pts, draw, dots, drop;
 
       if (u >= 0.975) {
         if (!svg._held) holdOriginal(svg);
@@ -674,21 +674,13 @@
         bead.setAttribute("r", "15.5");
       }
 
-      word = easeOut(span(u, 0.888, 0.946));
-      if (u >= 0.946) word = 1;
       if (wordEl) {
-        if (word >= 1) {
-          wordEl.style.opacity = "1";
-          wordEl.style.transform = "none";
-        } else {
-          wordEl.style.opacity = word.toFixed(3);
-          wordEl.style.transform = "translateY(" + ((1 - word) * 6).toFixed(2) + "px)";
-        }
+        wordEl.style.opacity = "1";
+        wordEl.style.transform = "none";
       }
       drop = easeSettle(span(u, 0.942, 0.972));
       if (u >= 0.972) drop = 1;
       setBaseDrop(stage, 1 - drop);
-      if (word > 0.98) svg.classList.add("is-word");
 
       svg._raf = requestAnimationFrame(frame);
     }
