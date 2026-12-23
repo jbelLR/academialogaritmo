@@ -281,6 +281,11 @@
   .debC .txt{flex:1;min-width:0}
   .debC .txt b{display:block;font-size:17px;line-height:1.3}
   .debC .lin{display:block;font-size:14px;opacity:.8;margin-top:3px}
+  .mira{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:10px;background:#E9A93A;color:#20160A;border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px;font-weight:700;font-size:15px}
+  .mira[hidden]{display:none}
+  .mira span{flex:1;min-width:0}
+  .mira button{background:#20160A;color:#fff;padding:9px 14px;font-size:15px}
+  .mirando .zonas{top:62px}
   .debC details{margin-top:9px;font-size:15px;line-height:1.45}
   .debC summary{cursor:pointer;font-weight:700;color:#f2c069}
   .debC details p{margin:6px 0 0}
@@ -396,8 +401,12 @@
   <a class="aWeb" href="index.html">‹ Volver a la web de la academia</a>
 </div>
 
+<!-- el panel de la academia (admin.js); solo se abre con su clave -->
+<div class="pant" id="pAdmin"></div>
+
 <!-- 2 · el campus -->
 <div class="pant" id="pCampus">
+  <div class="mira" id="mira" hidden><span id="miraT"></span><button id="miraV">‹ Panel</button></div>
   <div class="logoC" data-logo="1"><img src="logo.png" alt="Academia Logaritmo"></div>
   <div class="cab">
     <h1 id="hola"></h1>
@@ -664,10 +673,12 @@ function ejemplo(){
 const VACIO = () => ({ex: [], notas: {}, hechos: {}, sabe: {}, temas: {}, pedidos: {}, reservas: {}, novoy: {}, vengo: {}, dice: {}, entregas: [], nada: {}, ficha: null, visto: null});
 let mio = VACIO();
 let familia = false;                                       // ha entrado el adulto responsable
+let mirando = null;                                        // la academia mira lo que ve un alumno o su familia: {id, familia, nombre}
 let real = false, clave = '', cajon = 'campusPrueba2';     // real = ha entrado con clave
 const DE_LA_HOJA = ['ex', 'notas', 'pedidos', 'reservas', 'novoy', 'vengo', 'dice', 'entregas'];   // con clave, llega del servidor y no se guarda aquí
 function leeMio(){ mio = VACIO(); try { const j = JSON.parse(localStorage.getItem(cajon) || 'null'); if (j) mio = Object.assign(VACIO(), j); } catch(e){} }
 function guardaMio(){
+  if (mirando) return;                                     // solo se mira: no se guarda nada
   const g = Object.assign({}, mio); if (real) DE_LA_HOJA.forEach(k => delete g[k]);
   if (real && !familia && fichaEnHoja && retrato() !== mandado){ g.pend = mio.pend = 1; programaFicha(); }
   try { localStorage.setItem(cajon, JSON.stringify(g)); } catch(e){}
@@ -700,6 +711,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && mio
 /* Dirección del servidor. Vacía = las claves no están activadas. */
 const API = 'https://script.google.com/macros/s/AKfycbxUAd48OOoK8O9JwNCVDrX0ZTX7fv9WU5Qb3HsQ0cDfU17zufihdN08I71VrAvZj55kEw/exec';
 async function api(params, segundos){
+  if (mirando && params.accion !== 'datos') return {ok: false, error: 'Estás mirando lo que ve ' + (mirando.familia ? 'su familia' : 'el alumno') + ': desde aquí no se cambia nada.'};
   const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), (segundos || 30) * 1000);
   try {
     const r = await fetch(API, {method: 'POST', keepalive: params.accion === 'ficha' && JSON.stringify(params).length < 20000, body: JSON.stringify(Object.assign({clave: clave}, params)), signal: ctl.signal});
@@ -1702,8 +1714,21 @@ async function entrarClave(c){
   cargando('');
   b.disabled = false; b.textContent = 'Entrar';
   if (!r.ok){ if (r.clave) guardaClave(''); clave = ''; return mal(r.error || 'No ha funcionado. Prueba otra vez.'); }
-  real = true; familia = !!r.familia; guardaClave(c); sesion(false); $('#clave').value = '';
-  cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio();
+  guardaClave(c); sesion(false); $('#clave').value = '';
+  if (r.panel) return cargaPanel(() => ADMIN.abre(r), () => { clave = ''; mal('No se ha podido abrir el panel. Prueba otra vez.'); });
+  abreCampus(r);
+}
+/** El panel de la academia va en otro archivo, que solo se carga al entrar con su clave. */
+function cargaPanel(bien, fallo){
+  if (window.ADMIN) return bien();
+  const s = document.createElement('script'); s.src = 'admin.js?v=1'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
+}
+/** Pinta el campus con lo que ha contestado el servidor. */
+function abreCampus(r){
+  real = true; familia = !!r.familia;
+  $('#mira').hidden = !mirando; document.body.classList.toggle('mirando', !!mirando);
+  if (mirando){ $('#miraT').textContent = 'Lo que ve ' + (familia ? 'la familia de ' : '') + mirando.nombre; cajon = ''; mio = VACIO(); }
+  else { cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio(); }
   if (familia){
     datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], informacion: r.informacion || [], importes: r.importes || [], documentos: r.documentos || [], notas: r.notas || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
     version = r.version; fichaEnHoja = false; ponPeticiones(r.delAlumno); peticiones = r.peticiones; mio.entregas = r.entregas || []; return empezar();
@@ -1714,7 +1739,7 @@ async function entrarClave(c){
     material: r.recursos.concat(r.deberes.map(d => d.mat)).map(recurso).filter((k, i, l) => k && l.indexOf(k) === i),
     ficha: {centro: '', objetivo: 'Aprobar todo', extra: [], asigs: asigs.map(a => ({a: a, nota: '', cuad: '', vamos: '', cuesta: ''}))}
   });
-  version = r.version || 1; fichaEnHoja = 'ficha' in r; mandado = '';
+  version = r.version || 1; fichaEnHoja = !mirando && 'ficha' in r; mandado = '';
   if (r.ficha && !mio.pend){ mio.ficha = r.ficha.ficha; mio.visto = r.ficha.visto; }     // manda el servidor, salvo que haya cambios sin enviar
   ficha(); visto(); if (!mio.pend) mandado = retrato();
   diceFicha('');
@@ -1727,7 +1752,8 @@ $('#ejemplo').onclick = entrarEjemplo;
 $('#barraB').onclick = pideCita;
 $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase());
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
-$('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
+$('#miraV').onclick = () => ADMIN.vuelve();
+$('#salir').onclick = () => { if (mirando) return ADMIN.vuelve(); sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = $('#fmMasEx').onclick = apuntarExamen;
 $('#exCambiar').onclick = () => { const e = examenes().find(x => x.id === exId); if (e) apuntarExamen(e); };
 $('#fmOtras').onclick = ev => { const b = ev.target.closest('[data-otra]'); if (b) preguntaAsignatura(b.dataset.otra); };
@@ -1765,6 +1791,7 @@ $('#pCampus').addEventListener('click', ev => {
 });
 $('#pCampus').addEventListener('change', ev => {
   const c = ev.target; if (!c.dataset || !c.dataset.deb) return;
+  if (mirando){ c.checked = !c.checked; return toast('Estás mirando: aquí no se marca nada.'); }
   if (c.checked) mio.hechos[c.dataset.deb] = 1; else delete mio.hechos[c.dataset.deb];
   guardaMio(); pintar(); toast(c.checked ? '✔ Guardado como hecho' : 'Vuelve a estar por hacer');
 });
