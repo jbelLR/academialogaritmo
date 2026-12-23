@@ -158,6 +158,13 @@
   .cal-fila button small{display:block;font-size:.48em;font-weight:700;opacity:.75;text-transform:uppercase;letter-spacing:.06em}
   .cal-fila button:disabled{opacity:.18}
   .cal-fila button.hoy{border-color:#E9A93A}
+  .cal-fila button.puesta{background:#E9A93A;color:#20160A}
+  .ex .cam{background:#E9A93A;color:#20160A}
+  .meses{display:flex;flex-direction:column;gap:10px;width:min(94vw,820px)}
+  .mes-fila{display:grid;grid-template-columns:1.1fr repeat(3,minmax(0,1fr));gap:10px;align-items:center;font-size:clamp(18px,2.8vw,30px);text-align:left}
+  .mes-fila b{text-transform:capitalize}
+  .mes-fila button{min-width:0;min-height:0;padding:14px 0;border-radius:14px;font-size:clamp(17px,2.5vw,27px);background:rgba(255,255,255,.14);color:#fff}
+  .mes-fila button:disabled{opacity:.18}
   .cal-fila button.mes1{background:rgba(233,169,58,.28)}
   .tanda{font-size:clamp(13px,1.8vw,18px);font-weight:800;letter-spacing:.18em;text-transform:uppercase;opacity:.7;margin-bottom:-1vh}
   .horas button small{display:block;opacity:.65;font-weight:600;font-size:.6em}
@@ -779,9 +786,37 @@ function fechaExamen(iso){
   const cuando = n === 0 ? '¡hoy!' : n === 1 ? '¡mañana!' : 'en ' + n + ' días';
   return txt + ' · ' + cuando;
 }
-function calendarioExamen(salto){
+/* El tipo y si el día es seguro van delante del tema: «Recuperación», «PCE (día sin confirmar): Ondas», «Examen (hacia finales de enero)». */
+const TIPOS_EXAMEN = ['Examen','Recuperación','PCE'];
+const DIAS_EXAMEN  = 200;     // igual que en el servidor
+function leeTema(tema){
+  const m = String(tema || '').match(/^(Examen|Recuperación|PCE)(?: \(([^)]*)\))?(?:: ?(.*))?$/);
+  return m ? {tipo: m[1], dia: m[2] || '', temas: m[3] || ''} : {tipo: 'Examen', dia: '', temas: String(tema || '')};
+}
+function escribeTema(tipo, dia, temas){
+  const t = dia ? tipo + ' (' + dia + ')' : tipo === 'Examen' ? '' : tipo;
+  return t + (temas ? (t ? ': ' : '') + temas : '');
+}
+const SIN_CONFIRMAR = 'día sin confirmar';
+/* «jueves 14 de enero · en 5 días · sin confirmar» o «hacia finales de enero» */
+function diaExamen(fecha, dia){
+  return /^hacia /.test(dia) ? dia.charAt(0).toUpperCase() + dia.slice(1) + ' · sin día todavía' : fechaExamen(fecha) + (dia ? ' · sin confirmar' : '');
+}
+/* Los próximos meses, en tres partes, para quien todavía no sabe el día. */
+function mesesExamen(){
+  const hoy = isoDia(new Date()), tope = isoDia(new Date(Date.now() + (DIAS_EXAMEN - 1)*86400000)), a = new Date(); let html = '';
+  for (let i = 0; i < 7; i++){
+    const mes = new Date(a.getFullYear(), a.getMonth() + i, 1, 12), nom = mes.toLocaleDateString('es-ES', {month:'long'});
+    const bs = [['Principios', 5], ['Mediados', 15], ['Finales', 25]].map(x => {
+      const f = isoDia(new Date(mes.getFullYear(), mes.getMonth(), x[1], 12));
+      return '<button data-f="' + f + '" data-h="hacia ' + x[0].toLowerCase() + ' de ' + nom + '"' + (f <= hoy || f > tope ? ' disabled' : '') + '>' + x[0] + '</button>'; }).join('');
+    if (/<button[^>]*(?<!disabled)>/.test(bs)) html += '<div class="mes-fila"><b>' + nom + '</b>' + bs + '</div>';
+  }
+  return '<div class="meses">' + html + '</div>';
+}
+function calendarioExamen(salto, puesta){
   const hoy = new Date(); hoy.setHours(12,0,0,0);
-  const hoyIso = isoDia(hoy);
+  const hoyIso = isoDia(hoy), topeIso = isoDia(new Date(hoy.getTime() + (DIAS_EXAMEN - 1)*86400000));
   const lunes = new Date(hoy.getTime() - ((hoy.getDay()+6)%7)*86400000 + salto*SEMANAS_EXAMEN*7*86400000);
   let html = '<div class="cal"><div class="cal-cab"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span></div>';
   for (let s = 0; s < SEMANAS_EXAMEN; s++){
@@ -789,8 +824,8 @@ function calendarioExamen(salto){
     for (let d = 0; d < 5; d++){
       const x = new Date(lunes.getTime() + (s*7 + d)*86400000), iso = isoDia(x);
       const mes = x.toLocaleDateString('es-ES', {month:'short'}).replace('.', '');
-      const cls = (iso === hoyIso ? 'hoy ' : '') + (x.getMonth() % 2 ? 'mes1' : '');
-      html += '<button data-f="' + iso + '" class="' + cls + '"' + (iso < hoyIso ? ' disabled' : '') + '>' +
+      const cls = (iso === hoyIso ? 'hoy ' : '') + (x.getMonth() % 2 ? 'mes1' : '') + (iso === puesta ? ' puesta' : '');
+      html += '<button data-f="' + iso + '" class="' + cls + '"' + (iso < hoyIso || iso > topeIso ? ' disabled' : '') + '>' +
               x.getDate() + '<small>' + (iso === hoyIso ? 'hoy' : mes) + '</small></button>';
     }
     html += '</div>';
@@ -810,10 +845,10 @@ function preguntarExamenes(r, corto, cab, despues){
   /* 1 · la lista */
   const pintaLista = () => {
     if (hecho) return;
-    const filas = lista.map((e, i) =>
-      '<div class="ex' + (diasHasta(e.fecha) <= 7 ? ' pronto' : '') + '"><div>' + escapar(e.asig) +
-      (e.tema ? ' <em>· ' + escapar(e.tema) + '</em>' : '') + '<small>' + escapar(fechaExamen(e.fecha)) + '</small></div>' +
-      '<button class="sec" data-q="' + i + '">✕ Ya no</button></div>').join('');
+    const filas = lista.map((e, i) => { const t = leeTema(e.tema), que = escribeTema(t.tipo, '', t.temas);
+      return '<div class="ex' + (diasHasta(e.fecha) <= 7 ? ' pronto' : '') + '"><div>' + escapar(e.asig) +
+      (que ? ' <em>· ' + escapar(que) + '</em>' : '') + '<small>' + escapar(diaExamen(e.fecha, t.dia)) + '</small></div>' +
+      '<button class="cam" data-c="' + i + '">Cambiar</button><button class="sec" data-q="' + i + '">✕ Ya no</button></div>'; }).join('');
     mostrar(cab +
       '<div class="titulo">' + (lista.length ? 'Tus próximos exámenes' : (corto ? escapar(corto) + ', ¿' : '¿') + 'tienes algún examen?') + '</div>' +
       (lista.length ? '<div class="exs">' + filas + '</div>' : '') +
@@ -833,6 +868,13 @@ function preguntarExamenes(r, corto, cab, despues){
       llamar({accion:'examenQuitar', id:r.id, asig:e.asig, fecha:e.fecha}).catch(()=>{});
       pintaLista();
     });
+    /* cambiar el día o lo que entra: se empieza por el día, con lo de antes ya marcado */
+    panel.querySelectorAll('button[data-c]').forEach(b => b.onclick = () => {
+      const e = lista[+b.dataset.c]; if (!e) return;
+      const t = leeTema(e.tema), hoy = new Date(); hoy.setHours(12,0,0,0);
+      const semana = Math.floor((diasHasta(e.fecha) + (hoy.getDay()+6)%7) / 7);
+      pasoDia({asig: e.asig, tipo: t.tipo, duda: t.dia === SIN_CONFIRMAR, temas: t.temas, antes: e}, Math.max(0, Math.floor(semana / SEMANAS_EXAMEN)));
+    });
   };
 
   /* 2 · ¿de qué? */
@@ -849,29 +891,43 @@ function preguntarExamenes(r, corto, cab, despues){
   const pasoDia = (nuevo, salto) => {
     nuevo.tipo = nuevo.tipo || 'Examen';
     mostrar(cab + '<div class="titulo">' + escapar(nuevo.asig) + ': ¿qué día es?</div>' +
-      '<div class="ops chips mini" id="exTipo">' + ['Examen','Recuperación'].map(t =>
-        '<button data-et="' + t + '"' + (nuevo.tipo === t ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
-      calendarioExamen(salto) +
+      '<div class="ops chips mini" id="exTipo">' + TIPOS_EXAMEN.map(t =>
+        '<button data-et="' + t + '"' + (nuevo.tipo === t ? ' class="on"' : '') + '>' + t + '</button>').join('') +
+        '<button data-duda="1"' + (nuevo.duda ? ' class="on"' : '') + '>No estoy seguro del día</button></div>' +
+      calendarioExamen(salto, nuevo.antes && !/^hacia /.test(leeTema(nuevo.antes.tema).dia) ? nuevo.antes.fecha : '') +
       '<div class="ops">' +
         '<button class="sec" id="exAtras">‹ ' + (salto ? 'Antes' : 'Atrás') + '</button>' +
-        (salto < 3 ? '<button class="sec" id="exMas">Más adelante ›</button>' : '') +
+        (salto < 5 ? '<button class="sec" id="exMas">Más adelante ›</button>' : '') +
+        '<button class="sec" id="exNoSe">No sé el día</button>' +
       '</div>', 'verde justo');
     espera(60);
-    $('#exAtras').onclick = () => salto ? pasoDia(nuevo, salto - 1) : pasoAsig();
+    $('#exAtras').onclick = () => salto ? pasoDia(nuevo, salto - 1) : nuevo.antes ? pintaLista() : pasoAsig();
+    $('#exNoSe').onclick = () => pasoMes(nuevo, salto);
+    panel.querySelector('button[data-duda]').onclick = ev => { ev.stopPropagation(); nuevo.duda = !nuevo.duda; ev.currentTarget.classList.toggle('on', nuevo.duda); espera(60); };
     $('#exTipo').onclick = e => { const b = e.target.closest('button[data-et]'); if (!b) return; nuevo.tipo = b.dataset.et;
-      $('#exTipo').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.et === nuevo.tipo)); espera(60); };
+      $('#exTipo').querySelectorAll('button[data-et]').forEach(x => x.classList.toggle('on', x.dataset.et === nuevo.tipo)); espera(60); };
     const mas = $('#exMas'); if (mas) mas.onclick = () => pasoDia(nuevo, salto + 1);
-    panel.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { nuevo.fecha = b.dataset.f; pasoTema(nuevo); });
+    panel.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { nuevo.fecha = b.dataset.f; nuevo.dia = nuevo.duda ? SIN_CONFIRMAR : ''; pasoTema(nuevo); });
+  };
+
+  /* 3 bis · no sabe el día: más o menos cuándo */
+  const pasoMes = (nuevo, salto) => {
+    mostrar(cab + '<div class="titulo">' + escapar(nuevo.asig) + ': ¿más o menos cuándo?</div>' + mesesExamen() +
+      '<div class="ops"><button class="sec" id="exAtras">‹ Atrás</button></div>', 'verde justo');
+    espera(60);
+    $('#exAtras').onclick = () => pasoDia(nuevo, salto);
+    panel.querySelectorAll('button[data-f]').forEach(b => b.onclick = () => { nuevo.fecha = b.dataset.f; nuevo.dia = b.dataset.h; pasoTema(nuevo); });
   };
 
   /* 4 · ¿qué entra? (opcional) */
   const pasoTema = (nuevo) => {
-    const temas = TEMAS[nuevo.asig] || [];
-    if (!temas.length) return guardar(nuevo, '');
-    const marcados = {};
+    const temas = TEMAS[nuevo.asig] || [], de = String(nuevo.temas || '').split(', ').filter(String);
+    if (!temas.length) return guardar(nuevo, de.join(', '));
+    const marcados = {}, otros = de.filter(t => temas.indexOf(t) < 0);     // otros: lo que se escribió fuera de la lista
+    de.forEach(t => { if (temas.indexOf(t) >= 0) marcados[t] = 1; });
     mostrar(cab + '<div class="titulo">¿Qué entra?</div>' +
-      '<div class="saludo">' + escapar(nuevo.asig) + ' · ' + escapar(fechaExamen(nuevo.fecha)) + '</div>' +
-      '<div class="ops chips mini">' + temas.map((t, i) => '<button data-t="' + i + '">' + t + '</button>').join('') + '</div>' +
+      '<div class="saludo">' + escapar(nuevo.asig) + ' · ' + escapar(diaExamen(nuevo.fecha, nuevo.dia)) + '</div>' +
+      '<div class="ops chips mini">' + temas.map((t, i) => '<button data-t="' + i + '"' + (marcados[t] ? ' class="on"' : '') + '>' + t + '</button>').join('') + '</div>' +
       '<div class="ops"><button class="sec" id="exAtras">‹ Atrás</button><button class="si" id="exOk">Guardar ›</button></div>',
       'verde justo');
     espera(60);
@@ -882,14 +938,14 @@ function preguntarExamenes(r, corto, cab, despues){
       b.classList.toggle('on', !!marcados[t]);
       espera(60);
     });
-    $('#exOk').onclick = () => guardar(nuevo, temas.filter(t => marcados[t]).join(', '));
+    $('#exOk').onclick = () => guardar(nuevo, temas.filter(t => marcados[t]).concat(otros).join(', '));
   };
 
   /* Se apunta en la lista al momento y se envía por detrás. */
   const guardar = (nuevo, tema) => {
-    // recuperación: se apunta delante del tema
-    if (nuevo.tipo === 'Recuperación') tema = 'Recuperación' + (tema ? ': ' + tema : '');
-    const e = {asig: nuevo.asig, fecha: nuevo.fecha, tema: tema};
+    tema = escribeTema(nuevo.tipo, nuevo.dia, tema);
+    const e = {asig: nuevo.asig, fecha: nuevo.fecha, tema: tema}, antes = nuevo.antes;
+    if (antes) return cambiar(antes, e);
     const ya = lista.find(x => x.asig === e.asig && x.fecha === e.fecha);
     if (ya){ if (tema) ya.tema = tema; } else lista.push(e);
     ordenar();
@@ -902,6 +958,19 @@ function preguntarExamenes(r, corto, cab, despues){
         pintaLista();
       })
       .catch(() => { lista = lista.filter(x => x !== e); error = 'No se ha podido guardar. Prueba otra vez.'; pintaLista(); });
+  };
+  /* Cambia uno que ya estaba: primero se apunta el nuevo y luego se quita el de antes, para no quedarse sin ninguno. */
+  const cambiar = async (antes, e) => {
+    const misma = antes.fecha === e.fecha, quita = x => llamar({accion:'examenQuitar', id:r.id, asig:x.asig, fecha:x.fecha});
+    if (misma && antes.tema === e.tema) return pintaLista();
+    const previa = lista.slice();
+    lista = lista.filter(x => x !== antes && !(x.asig === e.asig && x.fecha === e.fecha)).concat(e); ordenar(); pintaLista();
+    try {
+      if (misma && !e.tema) await quita(antes);
+      const res = await llamar({accion:'examen', id:r.id, asig:e.asig, fecha:e.fecha, tema:e.tema});
+      if (!res || !res.ok) throw new Error((res && res.error) || '');
+      if (!misma) await quita(antes).catch(() => {});
+    } catch(err){ if (hecho) return; lista = previa; error = 'No se ha podido cambiar. ' + ((err && err.message) || 'Prueba otra vez.'); pintaLista(); }
   };
 
   pintaLista();

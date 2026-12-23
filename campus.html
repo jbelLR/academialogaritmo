@@ -521,7 +521,7 @@
   <div id="exPedidos"></div>
 
   <div id="exMatCaja"><div class="tanda"><span>Material para este examen</span></div><div id="exMat"></div></div>
-  <div class="pie"><button id="exQuitar">Quitar este examen</button></div>
+  <div class="pie"><button id="exCambiar">Cambiar el día</button><button id="exQuitar">Quitar este examen</button><span id="exComo">¿Ha cambiado el día? Cámbialo en la tablet cuando entres en la academia, o escríbenos por WhatsApp.</span></div>
 </div>
 
 <div id="vent" role="dialog" aria-modal="true"><form id="ventF" novalidate></form></div>
@@ -764,8 +764,16 @@ function verZona(z){
 function ponPanel(donde){ if (!real && window.PANEL) PANEL.pon(donde, datos.nombre.split(' ')[0], datos.examenes); }
 function zonaGuardada(){ try { return sessionStorage.getItem('campusZona') || (real ? 'estudio' : 'panel'); } catch(e){ return real ? 'estudio' : 'panel'; } }
 function examenes(){
-  return datos.examenes.concat(mio.ex).map(e => Object.assign({}, e, mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
+  return datos.examenes.concat(mio.ex).map(e => Object.assign({}, claro(e), mio.notas[e.id] != null ? {nota: mio.notas[e.id]} : {}));
 }
+/* El tipo y si el día es seguro van delante del tema, igual que en la tablet: «PCE (día sin confirmar): Ondas», «Examen (hacia finales de enero)». */
+function claro(e){
+  const m = e.fecha ? String(e.tema || '').match(/^(Examen|Recuperación|PCE)(?: \(([^)]*)\))(?:: ?(.*))?$/) : null; if (!m) return e;
+  const hacia = /^hacia /.test(m[2]);
+  return Object.assign({}, e, {tema: [m[1] === 'Examen' ? '' : m[1], m[3] || ''].filter(Boolean).join(': '), duda: !hacia, hacia: hacia ? m[2] : ''});
+}
+/** El día de un examen, como se lee: seguro, sin confirmar o más o menos. */
+function diaEx(e){ return !e.fecha ? e.cuando || 'Sin día todavía' : e.hacia ? e.hacia.charAt(0).toUpperCase() + e.hacia.slice(1) : fechaLarga(e.fecha) + (e.duda ? ' · sin confirmar' : ''); }
 function temario(e){ return (e.temario || []).concat(mio.temas[e.id] || []); }
 function sabidos(e){ return temario(e).filter((t, i) => mio.sabe[e.id + ':' + i]).length; }
 
@@ -806,7 +814,7 @@ function portada(){
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
     fila('Para casa', deb.length ? esc(tituloCorto(deb[0].que)) : 'Nada programado ahora mismo', deb.length ? esc(fechaLarga(deb[0].para)) + (deb.length > 1 ? ' · y ' + (deb.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmDeb"') +
     (ult ? fila('Última corrección', esc(tituloCorto(ult.deber)), esc(ult.comentario), 'data-ir="alumno" data-a="fmDeb"') : '') +
-    fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(ex[0].fecha ? fechaLarga(ex[0].fecha) : ex[0].cuando || 'Sin día todavía') + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
+    fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(diaEx(ex[0])) + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
     '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
     '<button class="poT" data-ir="alumno">Ver todo lo de ' + esc(nom) + '</button></div>' +
     '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '<button data-papel="pdf"><i>📄</i>Pedir el PDF</button></div>';
@@ -839,7 +847,7 @@ function deberesF(l, conAsig, otros){
   if (otros !== undefined && (otros || conEntregas())) x.push(fila('', OTROS, '', otros, OTROS));
   return x.length ? '<div class="debL">' + x.join('') + '</div>' : '';
 }
-const examenF = e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>';
+const examenF = e => '<div class="tj"><div class="txt"><b>' + esc(e.asig) + '</b><div class="lin">' + esc(diaEx(e)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</div></div></div>';
 function boletin(l){
   const as = l.map(x => x.asig).filter((a, i, t) => t.findIndex(b => llano(b) === llano(a)) === i);
   return '<div class="caja"><table class="bol"><tr><th></th><th>1.ª</th><th>2.ª</th><th>3.ª</th><th>Final</th></tr>' + as.map(a => '<tr><td>' + esc(a) + '</td>' + EVALS.map(e => { const n = l.find(x => llano(x.asig) === llano(a) && x.ev === e); return n ? '<td' + (n.nota < 5 ? ' class="no"' : '') + '>' + nota(n.nota) + '</td>' : '<td>·</td>'; }).join('') + '</tr>').join('') + '</table></div>';
@@ -869,7 +877,7 @@ function pintaAlumno(){
 function paraCalendario(){
   const h = iso(hoy());
   return porFecha(datos.deberes).filter(d => d.para >= h).map(d => ({dia: d.para, t: datos.nombre + ': ' + tituloCorto(d.que), q: 'Trabajo en casa' + (d.asig ? ' · ' + d.asig : '')}))
-    .concat(examenes().filter(e => e.nota == null && e.fecha >= h).map(e => ({dia: e.fecha, t: datos.nombre + ': Examen de ' + e.asig, q: e.tema || ''}))).sort((a, b) => a.dia < b.dia ? -1 : 1);
+    .concat(examenes().filter(e => e.nota == null && e.fecha >= h && !e.hacia).map(e => ({dia: e.fecha, t: datos.nombre + ': Examen de ' + e.asig, q: e.tema || ''}))).sort((a, b) => a.dia < b.dia ? -1 : 1);
 }
 const diaIcs = (s, n) => { const d = deIso(s); d.setDate(d.getDate() + n); return iso(d).replace(/-/g, ''); };
 function pasaCalendario(){
@@ -991,9 +999,9 @@ function pintar(){
 
   $('#lProx').innerHTML = prox.length ? prox.map(e => {
     const n = diasA(e.fecha), t = temario(e), s = sabidos(e);
-    return '<button class="tj' + (n <= 7 ? ' cerca' : '') + '" data-ex="' + esc(e.id) + '">' +
-      '<span class="dia" aria-hidden="true"><i>' + (e.fecha ? esc(mesCorto(e.fecha)) : 'día') + '</i><u>' + (e.fecha ? deIso(e.fecha).getDate() : '?') + '</u></span>' +
-      '<span class="txt"><b>' + esc(e.asig) + '' + (e.fecha ? ' <span class="falta">' + cuanto(n) + '</span>' : '') + '</b><span class="lin">' + esc(e.fecha ? fechaLarga(e.fecha) : e.cuando || 'Sin día todavía') + (e.tema ? ' · ' + esc(e.tema) : '') + '</span>' +
+    return '<button class="tj' + (n <= 7 && !e.hacia ? ' cerca' : '') + '" data-ex="' + esc(e.id) + '">' +
+      '<span class="dia" aria-hidden="true"><i>' + (e.fecha ? esc(mesCorto(e.fecha)) : 'día') + '</i><u>' + (e.fecha && !e.hacia ? deIso(e.fecha).getDate() : '?') + '</u></span>' +
+      '<span class="txt"><b>' + esc(e.asig) + '' + (e.fecha && !e.hacia ? ' <span class="falta">' + cuanto(n) + '</span>' : '') + '</b><span class="lin">' + esc(diaEx(e)) + (e.tema ? ' · ' + esc(e.tema) : '') + '</span>' +
       (t.length ? '<span class="lin">Temario: ' + s + ' de ' + t.length + ' repasado</span><span class="mini"><b style="width:' + (100 * s / t.length) + '%"></b></span>' : '') + '</span>' +
       '<span class="flecha" aria-hidden="true">›</span></button>';
   }).join('') : '<div class="vacio">No tienes ningún examen apuntado. Cuando te pongan uno, apúntalo aquí.</div>';
@@ -1212,7 +1220,7 @@ function tipoDia(s, porDia){
 }
 function pintaCal(){
   const porDia = {}; datos.clases.forEach(c => porDia[c.fecha] = c);
-  const exDia = {}; examenes().forEach(e => (exDia[e.fecha] = exDia[e.fecha] || []).push(e));
+  const exDia = {}; examenes().filter(e => !e.hacia).forEach(e => (exDia[e.fecha] = exDia[e.fecha] || []).push(e));
   const ult = new Date(calY, calM + 1, 0).getDate(), hueco = (new Date(calY, calM, 1).getDay() + 6) % 7, hoyI = iso(hoy());
   const tm = new Date(calY, calM, 1, 12).toLocaleDateString('es-ES', {month:'long', year:'numeric'});
   $('#calMes').textContent = tm.charAt(0).toUpperCase() + tm.slice(1);
@@ -1494,7 +1502,7 @@ function cierraExamen(){ if (!$('#pExamen').classList.contains('on')) return; ex
 function pintaExamen(){
   const e = examenes().find(x => x.id === exId); if (!e) return cierraExamen();
   const t = temario(e), s = sabidos(e), n = diasA(e.fecha);
-  $('#exTit').innerHTML = esc(e.asig) + '<small>' + esc(e.fecha ? fechaLarga(e.fecha) + ' · ' + cuanto(n) : e.cuando || 'Sin día todavía') + (e.tema ? '<br>' + esc(e.tema) : '') + '</small>';
+  $('#exTit').innerHTML = esc(e.asig) + '<small>' + esc(diaEx(e) + (e.fecha && !e.hacia ? ' · ' + cuanto(n) : '')) + (e.tema ? '<br>' + esc(e.tema) : '') + '</small>';
   $('#exLlevas').textContent = t.length ? s + ' de ' + t.length + ' repasado' : '';
   $('#exTemas').innerHTML = t.length ? t.map((x, i) => { const ok = !!mio.sabe[e.id + ':' + i];
     return '<label class="tj deb tema' + (ok ? ' hecho' : '') + '"><input type="checkbox" data-tema="' + i + '"' + (ok ? ' checked' : '') + '><div class="txt"><b>' + esc(x) + '</b></div></label>';
@@ -1503,12 +1511,12 @@ function pintaExamen(){
   $('#exPedidos').innerHTML = p.map(x => '<div class="pedido">✔ Has pedido ejercicios de <b>' + esc(x) + '</b>. Te los pondrán en deberes.</div>').join('');
   $('#exMatCaja').hidden = !(e.material && e.material.length);
   $('#exMat').innerHTML = e.material ? pintaMaterial(e.material) : '';
-  $('#exQuitar').hidden = !e.mio || !!e.si;
+  $('#exQuitar').hidden = $('#exCambiar').hidden = !e.mio || !!e.si; $('#exComo').hidden = !real || !$('#exCambiar').hidden;
 }
 function pedirEjercicios(){
   const e = examenes().find(x => x.id === exId); if (!e) return;
   const t = temario(e);
-  abrir('<h2>Pedir ejercicios</h2><p>De ' + esc(e.asig) + (e.fecha ? ', para el examen del ' + esc(fechaLarga(e.fecha).toLowerCase()) : e.tema ? ', para: ' + esc(e.tema) : '') + '.</p>' +
+  abrir('<h2>Pedir ejercicios</h2><p>De ' + esc(e.asig) + (e.hacia ? ', para el examen que tienes ' + esc(e.hacia) : e.fecha ? ', para el examen del ' + esc(fechaLarga(e.fecha).toLowerCase()) : e.tema ? ', para: ' + esc(e.tema) : '') + '.</p>' +
     '<label for="peTema">¿De qué?</label><select id="peTema"><option>Todo el examen</option>' + t.map(x => '<option>' + esc(x) + '</option>').join('') + '</select>',
     async () => {
       if (real){ const mal = await pedir({accion: 'ejercicios', asig: e.fecha ? e.asig : e.asig + ' · ' + e.tema, fecha: e.fecha, que: $('#peTema').value}); if (mal) return mal; pintaExamen(); return void toast('✔ Pedido a la academia'); }
@@ -1536,11 +1544,13 @@ function abrir(html, alGuardar, boton){
 }
 function cerrar(){ $('#vent').classList.remove('on'); }
 
-function apuntarExamen(){
-  abrir('<h2>Apuntar un examen</h2>' +
+function apuntarExamen(prev){
+  prev = prev && prev.asig ? prev : null;                  // al pulsar «Apuntar» llega el clic, no un examen
+  abrir('<h2>' + (prev ? 'Cambiar el examen' : 'Apuntar un examen') + '</h2>' +
     '<label for="exAsig">Asignatura</label><select id="exAsig">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
-    '<label for="exTipo">¿Qué es?</label><select id="exTipo"><option>Examen</option><option>Recuperación</option></select>' +
+    '<label for="exTipo">¿Qué es?</label><select id="exTipo"><option>Examen</option><option>Recuperación</option><option value="PCE">PCE o selectividad</option></select>' +
     '<label for="exFecha">¿Qué día?</label><input id="exFecha" type="date" min="' + iso(hoy()) + '">' +
+    '<label id="exDudaL" style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="exDuda" style="width:22px;height:22px;flex:none;margin:0;padding:0">Creo que es ese día, pero no estoy seguro</label>' +
     (!real || version >= 4 ? '<label style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="exNoSe" style="width:22px;height:22px;flex:none;margin:0;padding:0">Todavía no sé el día</label>' +
       '<div id="exMasOm" hidden><label for="exCuando">¿Más o menos cuándo?</label><input id="exCuando" type="text" maxlength="60" placeholder="Por ejemplo: finales de enero"></div>' : '') +
     '<label for="exTema">¿Qué entra? (opcional)</label><input id="exTema" type="text" maxlength="80" placeholder="Por ejemplo: derivadas">',
@@ -1548,12 +1558,36 @@ function apuntarExamen(){
       const noSe = !!$('#exNoSe') && $('#exNoSe').checked, fecha = noSe ? '' : $('#exFecha').value, t0 = $('#exTema').value.trim(), cuando = noSe ? $('#exCuando').value.trim() : '';
       if (!fecha && !noSe) return 'Falta el día del examen. Si no lo sabes, marca «Todavía no sé el día».';
       if (fecha && diasA(fecha) < 0) return 'Ese día ya ha pasado.';
-      const tema = $('#exTipo').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
+      const tipo = $('#exTipo').value, cab = fecha && $('#exDuda').checked ? tipo + ' (día sin confirmar)' : tipo === 'Examen' ? '' : tipo, tema = cab + (t0 ? (cab ? ': ' : '') + t0 : '');
+      if (prev) return cambiaExamen(prev, {asig: $('#exAsig').value, fecha: fecha, tema: tema, cuando: cuando});
       if (real){ const mal = await pedir({accion: 'examen', asig: $('#exAsig').value, fecha: fecha, tema: tema, cuando: cuando}); if (mal) return mal; pintar(); return void toast((familia ? '✔ Examen apuntado' : '✔ Examen apuntado. Tócalo para poner el temario.')); }
       mio.ex.push({id: 'm' + Date.now(), asig: $('#exAsig').value, fecha: fecha, cuando: cuando, tema: tema, mio: true});
       guardaMio(); pintar(); toast((familia ? '✔ Examen apuntado' : '✔ Examen apuntado. Tócalo para poner el temario.'));
     });
-  if ($('#exNoSe')) $('#exNoSe').onchange = ev => { $('#exMasOm').hidden = !ev.target.checked; $('#exFecha').disabled = ev.target.checked; };
+  if ($('#exNoSe')) $('#exNoSe').onchange = ev => { $('#exMasOm').hidden = !ev.target.checked; $('#exFecha').disabled = ev.target.checked; $('#exDudaL').style.display = ev.target.checked ? 'none' : 'flex'; };
+  if (!prev) return;
+  const m = prev.tema.match(/^(Recuperación|PCE)(?:: ?(.*))?$/), op = [...$('#exAsig').options].some(o => o.value === prev.asig);
+  if (!op) $('#exAsig').add(new Option(prev.asig, prev.asig)); $('#exAsig').value = prev.asig;
+  $('#exTipo').value = m ? m[1] : 'Examen'; $('#exDuda').checked = !!prev.duda;
+  let t = m ? m[2] || '' : prev.tema; if (!prev.fecha) t = t.replace(/ ?\([^)]*\)$/, '');       // sin día, el «cuándo» va detrás del tema
+  $('#exTema').value = t; if (prev.fecha && !prev.hacia) $('#exFecha').value = prev.fecha;
+  if (!prev.fecha && $('#exNoSe')){ $('#exNoSe').checked = true; $('#exNoSe').onchange({target: $('#exNoSe')}); $('#exCuando').value = (prev.tema.match(/\(([^)]*)\)$/) || ['', prev.cuando || ''])[1]; }
+}
+/** Cambia un examen apuntado por él. Se apunta el nuevo antes de quitar el viejo, salvo que sea el mismo día. */
+async function cambiaExamen(prev, n){
+  const det = n.tema + (!n.fecha && n.cuando ? ' (' + n.cuando + ')' : ''), id = n.fecha + '|' + n.asig + (n.fecha ? '' : ' · ' + det);
+  if (real){
+    const quita = () => pedir({accion: 'quitar', ref: prev.ref}), pone = () => pedir(Object.assign({accion: 'examen'}, n));
+    const mal = id === prev.id ? await quita() || await pone() : await pone() || await quita(); if (mal){ pintar(); return mal; }
+  } else {
+    mio.ex = mio.ex.filter(x => x.id !== prev.id); mio.ex.push({id: id, asig: n.asig, fecha: n.fecha, cuando: n.cuando, tema: n.tema, mio: true});
+  }
+  if (id !== prev.id){                                     // lo que ya tenía apuntado de ese examen se va con él
+    if (mio.temas[prev.id]){ mio.temas[id] = mio.temas[prev.id]; delete mio.temas[prev.id]; }
+    Object.keys(mio.sabe).forEach(k => { if (k.indexOf(prev.id + ':') === 0){ mio.sabe[id + k.slice(prev.id.length)] = mio.sabe[k]; delete mio.sabe[k]; } });
+    if (!real && mio.pedidos[prev.id]){ mio.pedidos[id] = mio.pedidos[prev.id]; delete mio.pedidos[prev.id]; }
+  }
+  exId = id; guardaMio(); pintar(); pintaExamen(); toast('✔ Examen cambiado');
 }
 function ponerNota(id){
   const e = examenes().find(x => x.id === id); if (!e) return;
@@ -1630,6 +1664,7 @@ $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase())
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
 $('#salir').onclick = () => { sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
 $('#masExamen').onclick = $('#fmMasEx').onclick = apuntarExamen;
+$('#exCambiar').onclick = () => { const e = examenes().find(x => x.id === exId); if (e) apuntarExamen(e); };
 $('#fmOtras').onclick = ev => { const b = ev.target.closest('[data-otra]'); if (b) preguntaAsignatura(b.dataset.otra); };
 $('#fmCalen').onclick = pasaCalendario;
 $('#fmIA').onclick = copiaIA;

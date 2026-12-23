@@ -755,12 +755,13 @@ function apuntarExamen(a, k){
   const hoy = new Date(), min = hoy.toISOString().slice(0, 10);
   preguntar('<b>Examen de ' + esc(a.nombre) + '</b><br>' +
     '<select id="exAsig" class="libre" style="color:#12303d;background:#fff">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
-    '<select id="exTipoP" class="libre" style="color:#12303d;background:#fff"><option>Examen</option><option>Recuperación</option></select>' +
+    '<select id="exTipoP" class="libre" style="color:#12303d;background:#fff"><option>Examen</option><option>Recuperación</option><option>PCE</option></select>' +
     '<input id="exFecha" type="date" min="' + min + '" class="libre" style="color:#12303d;background:#fff">' +
+    '<select id="exSegP" class="libre" style="color:#12303d;background:#fff"><option value="">El día es seguro</option><option value="1">No es seguro ese día</option></select>' +
     '<input id="exTema" type="text" placeholder="Qué entra (opcional)" class="libre" style="color:#12303d;background:#fff">',
     [['Guardar', async () => {
        const asig = $('#exAsig').value, fecha = $('#exFecha').value, t0 = $('#exTema').value.trim();
-       const tema = $('#exTipoP').value === 'Recuperación' ? 'Recuperación' + (t0 ? ': ' + t0 : '') : t0;
+       const tipo = $('#exTipoP').value, cab = $('#exSegP').value ? tipo + ' (día sin confirmar)' : tipo === 'Examen' ? '' : tipo, tema = cab + (t0 ? (cab ? ': ' : '') + t0 : '');
        if (!fecha){ toast('Falta el día del examen.', true); return apuntarExamen(a, k); }
        try {
          const r = await api({accion:'examen', id: a.id, asig: asig, fecha: fecha, tema: tema});
