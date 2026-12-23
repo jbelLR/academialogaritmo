@@ -7,6 +7,11 @@
 <meta name="theme-color" content="#0F3A4D">
 <title>Acceso · Academia Logaritmo</title>
 <link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="manifest" href="campus.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Logaritmo">
 <!-- CAMPUS DEL ALUMNO — Academia Logaritmo
   Se entra con la clave que da la academia, o a un ejemplo inventado. Tres zonas: Próxima clase, Mis clases y Material.
   Con la clave de familia, o con «?padres» para el ejemplo, solo informa y deja pedir el PDF de las clases o la factura.
@@ -35,6 +40,12 @@
     width:min(84vw,340px);border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
   #pEntrar .bs{display:flex;flex-direction:column;gap:10px;width:min(84vw,340px)}
   #pEntrar .claveQ{font-size:14.5px;opacity:.85;margin-top:-8px;max-width:34ch}
+  #pEntrar .queda{display:flex;gap:12px;align-items:flex-start;text-align:left;width:min(84vw,340px);font-size:16px;font-weight:700;cursor:pointer}
+  #pEntrar .queda input{width:24px;height:24px;flex:none;margin:0;padding:0;accent-color:#E0A020}
+  #pEntrar .queda small{display:block;font-size:14px;font-weight:500;opacity:.85;margin-top:2px}
+  .appC{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:15px}
+  .appC span{flex:1}
+  .appC button{padding:10px 14px;font-size:15px;min-height:44px}
   #pEntrar .claveW{font-size:15px;max-width:30ch;padding:4px 10px}
   .error{background:#B3261E;border-radius:12px;padding:10px 16px;font-weight:700;display:none;max-width:340px}
 
@@ -391,14 +402,16 @@
   <p id="qEntrar">Tus exámenes, tus deberes y tus clases en la academia.</p>
   <input id="clave" type="password" autocomplete="off" autocapitalize="off" placeholder="Tu clave" aria-label="Tu clave">
   <p id="pieEntrar" class="claveQ">Te la da la academia. Tiene al menos 8 letras y números.</p>
+  <label class="queda" id="lQueda"><input type="checkbox" id="queda"><span>Recordar en este móvil<small>No la marques si lo usa otra persona: vería lo mismo que tú.</small></span></label>
   <div class="error" id="errClave" role="alert"></div>
   <div class="bs">
     <button id="entrar">Entrar</button>
     <button class="sec" id="ejemplo">Ver un ejemplo</button>
+    <button class="sec" id="ponApp" hidden>📱 Guardar como app</button>
   </div>
   <a class="aWeb claveW" id="olvido" href="https://wa.me/34684790506" target="_blank" rel="noopener">¿No la tienes o la has olvidado? Pídela por WhatsApp</a>
   <a class="aWeb" id="otroAcceso" href="campus.html?padres">Acceso padres</a>
-  <a class="aWeb" href="index.html">‹ Volver a la web de la academia</a>
+  <a class="aWeb" id="aLaWeb" href="index.html">‹ Volver a la web de la academia</a>
 </div>
 
 <!-- el panel de la academia (admin.js); solo se abre con su clave -->
@@ -413,6 +426,7 @@
     <button class="sec" id="fmAtras" hidden>‹ Volver</button>
     <button class="sec" id="salir">Salir</button>
   </div>
+  <div class="appC" id="appC" hidden><span>Ponlo en tu móvil con su icono, como una app.</span><button id="appSi">Guardar</button><button class="sec" id="appNo" aria-label="No, gracias">✕</button></div>
   <div class="prueba" id="avisoPrueba"><b>Ejemplo.</b> Todos los datos son inventados.</div>
 
   <!-- Zonas separadas: estudio, recursos y clases -->
@@ -587,6 +601,8 @@ const MATERIAL = {
   dpot: {pon: 'derivadas', tipo: 'hoja', tit: 'Derivadas: primero, la x a potencia', que: '17 ejercicios con raíces y x en el denominador: primero reescribir y luego derivar.', url: 'material/derivadas-x-a-potencia.pdf', boton: 'Ver la hoja'},
   vect: {pon: 'vectores', tipo: 'hoja', tit: 'Vectores en el espacio', que: '75 ejercicios, de fácil a Selectividad: operaciones, bases y coordenadas, producto escalar, vectorial y mixto, áreas y volúmenes.', url: 'material/vectores-en-el-espacio.pdf', boton: 'Ver la hoja'}
 };
+/* Los PDF se abren aparte: en la app no hay botón de volver. */
+function enlace(m){ return 'href="' + esc(m.url) + '"' + (/\.pdf$/.test(m.url) ? ' target="_blank" rel="noopener"' : ''); }
 /* Busca a qué recurso corresponde cada nombre. */
 function recurso(t){
   const x = String(t || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -1086,7 +1102,7 @@ function tarjetaDeber(d){
   return '<div class="debC' + (h ? ' hecho' : '') + '"><label class="deb"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + (entregasDe(d.que).length ? ' disabled' : '') + ' aria-label="Hecho">' +
     '<span class="txt">' + chapa(d.que) + '<b>' + esc(t) + '</b>' + (d.asig ? '<span class="lin">' + esc(d.asig) + '</span>' : '') + '</span></label>' +
     (mas ? '<details><summary>Qué hay que hacer</summary><p>' + esc(mas) + '</p></details>' : '') + ya +
-    '<div class="debB">' + (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>';
+    '<div class="debB">' + (m ? '<a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a>' : '') + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>';
 }
 /** Los deberes, en un calendario: qué días hay algo y si está hecho. Debajo, solo lo del día elegido. */
 function pintaDeberes(){
@@ -1232,8 +1248,8 @@ function pintaMaterial(ids){
   return ids.map(k => { const m = MATERIAL[k], d = m.tipo === 'hoja' && porFecha(datos.deberes).find(x => recurso(x.mat) === k);
     if (d){ const ya = loMandado(d.que);
       return '<div class="debC"><div class="txt">' + chapa(d.que) + '<b>' + esc(m.tit) + '</b><span class="lin">' + esc(m.que) + '</span><span class="lin">Deberes' + (d.para ? ' para el ' + esc(fechaMedia(d.para)) : '') + '</span></div>' + ya +
-        '<div class="debB"><a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>'; }
-    return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a></div>';
+        '<div class="debB"><a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a>' + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>'; }
+    return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a></div>';
   }).join('');
 }
 
@@ -1536,7 +1552,7 @@ function pintaComp(){
   $('#lComp').innerHTML = l.length ? l.map(t => {
     const m = t.hoja && datos.material.indexOf(t.hoja) >= 0 ? MATERIAL[t.hoja] : null, ya = (mio.pedidos['|' + t.asig] || []).indexOf('Examen de ' + t.tit) >= 0;
     return '<div class="tj"><div class="txt"><b>' + esc(t.tit) + '</b><span class="lin">' + esc(t.asig) + (ya ? ' · Examen pedido' : '') + '</span></div>' +
-      (m ? '<a class="btn" href="' + esc(m.url) + '">Hacer la hoja</a>' : ya ? '' : '<button class="sec" data-pide="' + t.id + '" data-pa="' + esc(t.asig) + '">Pedir examen</button>') + '</div>';
+      (m ? '<a class="btn" ' + enlace(m) + '>Hacer la hoja</a>' : ya ? '' : '<button class="sec" data-pide="' + t.id + '" data-pa="' + esc(t.asig) + '">Pedir examen</button>') + '</div>';
   }).join('') : '<div class="vacio">Marca aquí abajo los temas que ya has dado y podrás pedir un examen de cada uno.</div>';
 }
 async function pideExamen(id, a, b){
@@ -1706,11 +1722,12 @@ function entrarEjemplo(){
     datos.importes = [{mes: 'Diciembre de 2026', concepto: '8 horas', importe: '00,00 €', estado: 'ejemplo'}];
     datos.progreso = (window.PANEL ? PANEL.progreso(iso(mas(-3))) : []).concat([{asig: 'Matemáticas', tema: 'Cuaderno de matrices y determinantes', trabajar: 'Un bloque por semana, con corrección en clase.', hechos: 0, de: 0, bien: 0, mal: 0, hasta: ''}]); } sesion(true); empezar();
 }
-/* Entra con la clave, que se recuerda hasta cerrar la pestaña del navegador. */
-async function entrarClave(c){
+/* Entra con la clave. Se recuerda hasta cerrar la pestaña o la app; con la casilla, hasta pulsar «Salir». La del panel, nunca más allá de cerrar. */
+async function entrarClave(c, queda){
   const e = $('#errClave'), b = $('#entrar'), mal = t => { e.textContent = t; e.style.display = 'block'; };
   e.style.display = 'none';
   if (!API) return mal('Las claves todavía no están activadas. Pulsa «Ver un ejemplo».');
+  if (espera()) return pausa();
   if (!c) return mal('Escribe la clave que te ha dado la academia.');
   if (c.length < 8) return mal('La clave tiene al menos 8 letras y números. ' + (c.length === 7 ? 'Falta 1.' : 'Faltan ' + (8 - c.length) + '.'));
   clave = c; b.disabled = true; b.textContent = 'Entrando…';
@@ -1718,8 +1735,14 @@ async function entrarClave(c){
   const r = await api({accion: 'datos'});
   cargando('');
   b.disabled = false; b.textContent = 'Entrar';
-  if (!r.ok){ if (r.clave) guardaClave(''); clave = ''; return mal(r.error || 'No ha funcionado. Prueba otra vez.'); }
-  guardaClave(c); sesion(false); $('#clave').value = '';
+  if (!r.ok){
+    const mala = r.clave && /no es correcta/.test(r.error || '');
+    if (mala) guardaClave(''); else $('#clave').value = c;         // sin conexión no se olvida: basta con volver a pulsar
+    clave = ''; mal(r.error || 'No ha funcionado. Prueba otra vez.');
+    if (mala && fallo()) pausa();
+    return;
+  }
+  fallos(0, 0); guardaClave(c, queda && !r.panel); sesion(false); $('#clave').value = ''; $('#queda').checked = false;
   if (r.panel) return cargaPanel(() => ADMIN.abre(r), () => { clave = ''; mal('No se ha podido abrir el panel. Prueba otra vez.'); });
   abreCampus(r);
 }
@@ -1731,7 +1754,7 @@ function cargaPanel(bien, fallo){
 /** Pinta el campus con lo que ha contestado el servidor. */
 function abreCampus(r){
   real = true; familia = !!r.familia;
-  $('#mira').hidden = !mirando; document.body.classList.toggle('mirando', !!mirando);
+  ofreceApp(); $('#mira').hidden = !mirando; document.body.classList.toggle('mirando', !!mirando);
   if (mirando){ $('#miraT').textContent = 'Lo que ve ' + (familia ? 'la familia de ' : '') + mirando.nombre; cajon = ''; mio = VACIO(); }
   else { cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio(); }
   if (familia){
@@ -1751,11 +1774,52 @@ function abreCampus(r){
   ponPeticiones(r.peticiones); mio.entregas = r.entregas || []; empezar();
   if (mio.pend) programaFicha();
 }
-function guardaClave(c){ try { c ? sessionStorage.setItem('campusClave', c) : sessionStorage.removeItem('campusClave'); } catch(e){} }
-function claveGuardada(){ try { return sessionStorage.getItem('campusClave') || ''; } catch(e){ return ''; } }
+function guardaClave(c, queda){
+  try { c ? sessionStorage.setItem('campusClave', c) : sessionStorage.removeItem('campusClave'); } catch(e){}
+  try { c && queda ? localStorage.setItem('campusClave', c) : localStorage.removeItem('campusClave'); } catch(e){}
+}
+function claveFija(){ try { return localStorage.getItem('campusClave') || ''; } catch(e){ return ''; } }
+function claveGuardada(){ try { return sessionStorage.getItem('campusClave') || claveFija(); } catch(e){ return ''; } }
+
+/* Tras cinco claves mal seguidas, este móvil espera un minuto. Es para quien se equivoca; de lo demás se ocupa el servidor. */
+function fallos(n, hasta){ try { if (n === undefined) return JSON.parse(localStorage.getItem('campusFallos') || '{}'); n || hasta ? localStorage.setItem('campusFallos', JSON.stringify({n: n, hasta: hasta})) : localStorage.removeItem('campusFallos'); } catch(e){} return {}; }
+function fallo(){ const n = (fallos().n || 0) + 1; n >= 5 ? fallos(0, Date.now() + 60000) : fallos(n, 0); return n >= 5; }
+function espera(){ return Math.min(60, Math.ceil(Math.max(0, (fallos().hasta || 0) - Date.now()) / 1000)); }
+let relojPausa = 0;
+function pausa(){
+  const e = $('#errClave'), b = $('#entrar'), s = espera(); clearTimeout(relojPausa);
+  if (!s){ b.disabled = false; b.textContent = 'Entrar'; e.style.display = 'none'; return; }
+  b.disabled = true; b.textContent = 'Espera ' + s + ' s'; e.style.display = 'block';
+  e.textContent = 'Van cinco intentos con la clave mal. Espera un minuto y mírala bien, o pídesela a la academia por WhatsApp.';
+  relojPausa = setTimeout(pausa, 1000);
+}
+
+/* Guardar como app: en Android lo pregunta el propio móvil; en iPhone hay que hacerlo a mano. */
+const enApp = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const enMovil = window.matchMedia('(pointer: coarse)').matches;
+let instala = null;
+function ofreceApp(){
+  let no = false; try { no = localStorage.getItem('campusApp') === 'no'; } catch(e){}
+  const si = !enApp && (enMovil || !!instala);
+  $('#ponApp').hidden = !si; $('#appC').hidden = !si || no || !real || !!mirando;
+}
+async function ponApp(){
+  if (instala){ const x = instala; instala = null; x.prompt(); const q = await x.userChoice.catch(() => null); if (q && q.outcome === 'accepted'){ quitaApp(); $('#ponApp').hidden = true; } return; }
+  const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  abrir('<h2>Guardar como app</h2>' + (apple
+    ? '<p><b>1.</b> Abre esta página en Safari.</p><p><b>2.</b> Toca <b>Compartir</b>, el cuadrado con la flecha hacia arriba.</p><p><b>3.</b> Elige <b>Añadir a pantalla de inicio</b>.</p><p>La primera vez que la abras te pedirá la clave. Marca «Recordar en este móvil» y ya no hará falta más.</p>'
+    : '<p><b>1.</b> Abre esta página en Chrome y toca el menú <b>⋮</b>, arriba a la derecha.</p><p><b>2.</b> Elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</p><p>Si al abrirla te pide la clave, marca «Recordar en este móvil» y ya no hará falta más.</p>'),
+    async () => {}, 'Vale');
+  $('#ventNo').hidden = true;
+}
+function quitaApp(){ $('#appC').hidden = true; try { localStorage.setItem('campusApp', 'no'); } catch(e){} }
+window.addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); instala = ev; ofreceApp(); });
+window.addEventListener('appinstalled', quitaApp);
+$('#ponApp').onclick = $('#appSi').onclick = ponApp;
+$('#appNo').onclick = quitaApp;
 $('#ejemplo').onclick = entrarEjemplo;
 $('#barraB').onclick = pideCita;
-$('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase());
+$('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase(), $('#queda').checked);
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
 $('#miraV').onclick = () => ADMIN.vuelve();
 $('#salir').onclick = () => { if (mirando) return ADMIN.vuelve(); sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
@@ -1857,8 +1921,13 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); 
 if (MIRA_PADRES){ $('#tEntrar').textContent = 'Acceso padres'; $('#qEntrar').textContent = 'Las clases, los deberes y los exámenes, y pedir el PDF de las clases o la factura.';
   $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#pieEntrar').textContent = 'Os la da la academia. Tiene al menos 8 letras y números.'; $('#olvido').textContent = '¿No la tenéis o la habéis olvidado? Pedidla por WhatsApp'; $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
 $('#olvido').href += '?text=' + encodeURIComponent(MIRA_PADRES ? 'Hola, soy de la familia de un alumno. ¿Me podéis mandar la clave de familia?' : 'Hola, soy alumno. ¿Me podéis mandar mi clave del campus?');
-/* Al volver de una hoja o del laboratorio se entra directamente, sin pasar otra vez por la portada. */
-if (API && claveGuardada()) entrarClave(claveGuardada());
+/* La app es la misma para todos: la clave decide qué se ve. */
+if (enApp){ $('#tEntrar').textContent = 'Academia Logaritmo'; $('#qEntrar').textContent = 'Alumnos y familias entran por aquí, cada uno con su clave.';
+  $('#clave').placeholder = 'Clave'; $('#clave').setAttribute('aria-label', 'Clave'); $('#pieEntrar').textContent = 'La da la academia. Tiene al menos 8 letras y números.'; $('#otroAcceso').hidden = $('#aLaWeb').hidden = true; }
+if (!enMovil) $('#lQueda span').firstChild.textContent = 'Recordar en este ordenador';
+ofreceApp(); if (espera()) pausa();
+/* Al volver de una hoja o del laboratorio, o si se marcó «Recordar», se entra directamente. */
+if (API && claveGuardada()) entrarClave(claveGuardada(), !!claveFija());
 else if (sesion()) entrarEjemplo();
 </script>
 </body>
