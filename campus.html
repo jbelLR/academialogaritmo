@@ -281,7 +281,22 @@
   .debC .txt{flex:1;min-width:0}
   .debC .txt b{display:block;font-size:17px;line-height:1.3}
   .debC .lin{display:block;font-size:14px;opacity:.8;margin-top:3px}
-  .debC.hecho .txt b{opacity:.65;text-decoration:line-through}
+  .debC details{margin-top:9px;font-size:15px;line-height:1.45}
+  .debC summary{cursor:pointer;font-weight:700;color:#f2c069}
+  .debC details p{margin:6px 0 0}
+  .debC.hecho{background:rgba(46,158,106,.16)}
+  .debCal{background:#fff;color:#1e2a47;border-radius:12px;padding:14px 10px 12px;margin-bottom:12px}
+  .debCal .calG button{min-height:50px}
+  .debCal .calG button.ph{background:#fdf0d9;border-color:#e0a020;color:#7a4c05}
+  .debCal .calG button.ph b{color:#7a4c05}
+  .debCal .calG button.ok{background:#d5eee1;color:#1d6b47}
+  .debCal .calG button.ok b{color:#1d6b47}
+  .debCal .calG button em{align-self:center;font-size:17px;letter-spacing:0}
+  .debCal button:focus-visible{outline-color:#1e2a47}
+  .debLey{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;margin-top:10px;color:#4a5871}
+  .debLey i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .debDia{margin:0 2px 9px;font-weight:800;font-size:17px}
+  .debAtr{display:block;width:100%;text-align:left;margin-bottom:12px}
   .debB{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
   .debB button,.debB a.btn{font-size:15px;padding:10px 14px}
   .debC.otros .debB:first-child{margin-top:0}
@@ -1035,29 +1050,56 @@ function entregasDe(que){
   const q = recorta(que), t = recorta(tituloCorto(que)), l = datos.deberes.map(d => recorta(d.que));
   return mio.entregas.filter(e => { const x = recorta(e.deber); return x === q || (l.indexOf(x) < 0 && recorta(tituloCorto(x)) === t); });
 }
-/** Por entregar, entregado o corregido. */
+const tareaDe = que => datos.deberes.find(d => d.que === que);
+/** Está hecha si la ha marcado o ha mandado fotos. */
+const hecha = d => !!mio.hechos[d.id] || entregasDe(d.que).length > 0;
+/** Por entregar, hecho sin entregar, entregado o corregido. */
 function chapa(que){
-  if (!conEntregas()) return '';
-  const l = entregasDe(que), c = l.length && l[l.length - 1].corregido;
-  return '<span class="est' + (c ? ' cor' : l.length ? ' si' : '') + '">' + (c ? 'Corregido' : l.length ? 'Entregado' : 'Por entregar') + '</span>';
+  const l = conEntregas() ? entregasDe(que) : [], c = l.length && l[l.length - 1].corregido, d = tareaDe(que), h = d && mio.hechos[d.id];
+  if (!conEntregas()) return h ? '<span class="est si">Hecho</span>' : '';
+  return '<span class="est' + (c ? ' cor' : l.length || h ? ' si' : '') + '">' + (c ? 'Corregido' : l.length ? 'Entregado' : h ? 'Hecho · falta mandar la foto' : 'Por entregar') + '</span>';
 }
 /** Lo ya mandado de unos deberes, con la respuesta de la academia. */
 function loMandado(que){
-  return entregasDe(que).map(e => '<div class="ent">✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (e.corregido ? ' · <b>corregido</b>' : '') +
+  const l = entregasDe(que);
+  return (l.length && !familia && que !== OTROS ? '<div class="ent"><b>📷 Ya has mandado fotos de esto</b></div>' : '') + l.map(e => '<div class="ent">✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (e.corregido ? ' · <b>corregido</b>' : '') +
     (e.comentario ? '<span>' + esc(e.comentario) + '</span>' : '') + '</div>').join('');
 }
 const OTROS = 'Otros ejercicios';
 function porFecha(l){ return l.slice().sort((a, b) => (a.para || '9') < (b.para || '9') ? -1 : (a.para || '9') > (b.para || '9') ? 1 : 0); }
+let debSel = '', debMes = null;                              // día elegido y mes que se ve en el calendario de deberes
+function tarjetaDeber(d){
+  const h = hecha(d), m = MATERIAL[recurso(d.mat)], ya = loMandado(d.que), t = tituloCorto(d.que), mas = String(d.que).slice(t.length).replace(/^\.\s*/, '');
+  return '<div class="debC' + (h ? ' hecho' : '') + '"><label class="deb"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + (entregasDe(d.que).length ? ' disabled' : '') + ' aria-label="Hecho">' +
+    '<span class="txt">' + chapa(d.que) + '<b>' + esc(t) + '</b>' + (d.asig ? '<span class="lin">' + esc(d.asig) + '</span>' : '') + '</span></label>' +
+    (mas ? '<details><summary>Qué hay que hacer</summary><p>' + esc(mas) + '</p></details>' : '') + ya +
+    '<div class="debB">' + (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>';
+}
+/** Los deberes, en un calendario: qué días hay algo y si está hecho. Debajo, solo lo del día elegido. */
 function pintaDeberes(){
-  const l = porFecha(datos.deberes);
-  const foto = botonFotos;
-  $('#lDeb').innerHTML = (l.map(d => {
-    const h = !!mio.hechos[d.id], m = MATERIAL[recurso(d.mat)], ya = loMandado(d.que);
-    return '<div class="debC' + (h ? ' hecho' : '') + '"><label class="deb"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + '>' +
-      '<span class="txt">' + chapa(d.que) + '<b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + '</span></span></label>' + ya +
-      '<div class="debB">' + (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + foto(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>';
-  }).join('') || '<div class="vacio">No tienes deberes ahora mismo.</div>') +
-    (conEntregas() ? '<div class="debC otros">' + loMandado(OTROS) + '<div class="debB">' + foto(OTROS, 'Mandar otros ejercicios') + '</div></div>' : '');
+  const l = porFecha(datos.deberes), con = l.filter(d => d.para), sin = l.filter(d => !d.para), hoyI = iso(hoy());
+  const otros = conEntregas() ? '<div class="debC otros">' + loMandado(OTROS) + '<div class="debB">' + botonFotos(OTROS, 'Mandar otros ejercicios') + '</div></div>' : '';
+  if (!l.length){ $('#lDeb').innerHTML = '<div class="vacio">No tienes deberes ahora mismo.</div>' + otros; return; }
+  let h = '';
+  if (con.length){
+    if (!debSel) debSel = (con.find(d => d.para >= hoyI && !hecha(d)) || con.find(d => d.para >= hoyI) || con[con.length - 1]).para;
+    if (debMes === null) debMes = +debSel.slice(0, 4) * 12 + +debSel.slice(5, 7) - 1;
+    const y = Math.floor(debMes / 12), m = debMes % 12, ult = new Date(y, m + 1, 0).getDate(), hueco = (new Date(y, m, 1).getDay() + 6) % 7, tm = new Date(y, m, 1, 12).toLocaleDateString('es-ES', {month: 'long', year: 'numeric'});
+    const nm = x => +x.slice(0, 4) * 12 + +x.slice(5, 7) - 1, esMes = nm(hoyI), min = Math.min(esMes, nm(con[0].para)), max = Math.max(esMes, nm(con[con.length - 1].para));
+    const atr = con.filter(d => d.para < hoyI && !hecha(d));
+    if (atr.length) h += '<button class="sec debAtr" data-debdia="' + atr[0].para + '">' + (atr.length === 1 ? 'Te queda 1 tarea de otro día ›' : 'Te quedan ' + atr.length + ' tareas de otros días ›') + '</button>';
+    h += '<div class="debCal"><div class="calCab"><button data-debmes="-1" aria-label="Mes anterior"' + (debMes <= min ? ' disabled' : '') + '>‹</button><b>' + tm.charAt(0).toUpperCase() + tm.slice(1) + '</b><button data-debmes="1" aria-label="Mes siguiente"' + (debMes >= max ? ' disabled' : '') + '>›</button></div><div class="calG">' +
+      ['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(x => '<span>' + x + '</span>').join('') + (hueco ? '<i style="grid-column:span ' + hueco + '"></i>' : '');
+    for (let n = 1; n <= ult; n++){
+      const s = iso(new Date(y, m, n, 12)), del = con.filter(d => d.para === s), q = del.filter(d => !hecha(d)).length;
+      h += '<button data-debdia="' + s + '" class="' + (del.length ? q ? 'ph' : 'ok' : '') + (s === hoyI ? ' hoy' : '') + (s === debSel ? ' sel' : '') + '" aria-label="' + esc(fechaLarga(s) + (del.length ? q ? ', por hacer: ' + q : ', todo hecho' : ', sin deberes')) + '"><b>' + n + '</b>' + (del.length ? '<em>' + (q || '✔') + '</em>' : '') + '</button>';
+    }
+    h += '</div><div class="debLey"><span><i style="background:#f3cf8c"></i>Por hacer (cuántas)</span><span><i style="background:#9bd4b6"></i>Hecho</span></div></div>';
+    const suyas = con.filter(d => d.para === debSel);
+    h += '<div class="debDia">' + esc(fechaLarga(debSel)) + '</div>' + (suyas.map(tarjetaDeber).join('') || '<div class="vacio">Este día no tienes deberes.</div>');
+  }
+  if (sin.length) h += '<div class="debDia">' + (con.length ? 'Sin día fijo' : 'Para hacer') + '</div>' + sin.map(tarjetaDeber).join('');
+  $('#lDeb').innerHTML = h + otros;
 }
 function reduce(file){
   return new Promise((ok, mal) => {
@@ -1630,7 +1672,7 @@ function empezar(){
   $('#avisoPrueba').hidden = real;
   $('#dudas').href = $('#dudas').href.split('?')[0] + '?text=' + encodeURIComponent('Hola' + (!real ? '' : familia ? ', soy de la familia de ' + datos.nombre : ', soy ' + datos.nombre) + '. Tengo una duda: ');
   $('#reiniciar').hidden = real;
-  const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false;
+  const h = hoy(); calY = h.getFullYear(); calM = h.getMonth(); calSel = ''; varias = null; todosHechos = false; debSel = ''; debMes = null;
   try { history.replaceState(null, ''); } catch(e){}
   fmV = 'casa'; fmA = ''; $('#fmAtras').hidden = true; $('#salir').hidden = false;
   if (!familia) $('#lRes').before(CAL);
@@ -1709,6 +1751,8 @@ $('#pCampus').addEventListener('click', ev => {
   if (b.dataset.papel) pidePapel(b.dataset.papel);
   if (b.dataset.copia) navigator.clipboard.writeText(b.dataset.copia).then(() => toast('✔ Copiado'), () => toast('No se ha podido copiar. Mantén pulsado el número.'));
   if (b.dataset.fotos) eligeFotos(b.dataset.fotos);
+  if (b.dataset.debdia){ debSel = b.dataset.debdia; debMes = null; pintaDeberes(); }
+  if (b.dataset.debmes){ debMes += +b.dataset.debmes; pintaDeberes(); }
   if (b.dataset.dice) escribeMensaje(b.dataset.dice);
   if (b.dataset.nada){ mio.nada[b.dataset.nada] = 1; guardaMio(); pintaPrograma(); }
   if (b.dataset.pide) pideExamen(b.dataset.pide, b.dataset.pa, b);
@@ -1722,7 +1766,7 @@ $('#pCampus').addEventListener('click', ev => {
 $('#pCampus').addEventListener('change', ev => {
   const c = ev.target; if (!c.dataset || !c.dataset.deb) return;
   if (c.checked) mio.hechos[c.dataset.deb] = 1; else delete mio.hechos[c.dataset.deb];
-  guardaMio(); pintar();
+  guardaMio(); pintar(); toast(c.checked ? '✔ Guardado como hecho' : 'Vuelve a estar por hacer');
 });
 /* ficha: los textos se guardan según se escriben, sin repintar (para no perder el cursor) */
 $('#zRecursos').addEventListener('input', ev => {
