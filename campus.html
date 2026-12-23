@@ -513,7 +513,7 @@
       <div id="calInfo" role="status"></div>
       <div id="calAcc"></div>
       <div id="calVar"></div>
-      <p class="calNota">La asistencia sale al día siguiente, con las horas que cuentan. Si algo no te cuadra, <b>escríbenos</b> y lo miramos.</p>
+      <p class="calNota">La asistencia sale al día siguiente: si vino y las horas que cuentan. Si algo no te cuadra, <b>escríbenos</b> y lo miramos.<span class="soloAl"> Se ve este mes y el anterior. Si necesitas otro mes, pídelo por WhatsApp.</span></p>
     </div>
     <div id="lRes"></div>
     <div class="tanda"><span id="tHor">Tu horario</span></div>
@@ -619,9 +619,9 @@ function ejemplo(){
   for (let i = 1; i <= 100; i++){             // sus días: lunes y miércoles (algún miércoles no vino)
     const d = mas(-i), w = d.getDay();
     if (festivo(iso(d))) continue;
-    if (w === 1) clases.push({fecha: iso(d), entra: '17:30', sale: '19:00', min: 90});
+    if (w === 1) clases.push({fecha: iso(d), min: 90});
     if (w === 3 && !(i % 5)) faltas.push(iso(d));
-    if (w === 3 && i % 5) clases.push({fecha: iso(d), entra: '17:35', sale: '19:30', min: 115});
+    if (w === 3 && i % 5) clases.push({fecha: iso(d), min: 115});
   }
   const suyos = (n, paso) => { const l = []; for (let i = paso > 0 ? 0 : 1; l.length < n; i++){ const s = iso(mas(i * paso)), w = deIso(s).getDay(); if ((w === 1 || w === 3) && !festivo(s)) l.push(s); } return l; };
   const antes = suyos(3, -1).reverse(), luego = suyos(5, 1);
@@ -1312,8 +1312,8 @@ function pintaCal(){
     if (e) hayEx = true;
     const pet = mio.reservas[s], x = t === 'pr' ? leToca(s) : null, du = durada(x);
     const dos = (a, b) => '<span>' + a + '</span>' + (b ? '<em>' + b + '</em>' : '');
-    const dentro = t === 'cl' ? dos(porDia[s].entra || 'vino', cuentan(porDia[s].min) ? corto(cuentan(porDia[s].min)) : '') : t === 'pr' ? (x && x.ini ? dos(x.ini, du ? corto(du) : '') : '<small>prevista</small>')
-      : t === 'cf' || t === 're' ? dos(pet.hora, corto(pet.min)) : t === 'rv' ? '<small>pendiente</small>' : t === 'fa' ? '<small>falta</small>' : t === 'nv' ? '<small>avisado</small>'
+    const dentro = t === 'cl' ? dos('vino', cuentan(porDia[s].min) ? corto(cuentan(porDia[s].min)) : '') : t === 'pr' ? (x && x.ini ? dos(x.ini, du ? corto(du) : '') : '<small>prevista</small>')
+      : t === 'cf' || t === 're' ? dos(pet.hora, corto(pet.min)) : t === 'rv' ? '<small>pendiente</small>' : t === 'fa' ? '<small>faltó</small>' : t === 'nv' ? '<small>avisado</small>'
       : t === 'fe' ? '<small>' + (/cerrada/.test(festivo(s)) ? 'cerrado' : 'festivo') + '</small>' : '';
     if (t === 'cl') min += cuentan(porDia[s].min);
     h += '<button data-dia="' + s + '" class="' + t + (e ? ' ex' : '') + (s === hoyI ? ' hoy' : '') + (s === calSel ? ' sel' : '') + (varias && varias[s] ? ' pick' : '') + '"' +
@@ -1327,22 +1327,24 @@ function pintaCal(){
       [cuenta.nv, (cuenta.nv === 1 ? 'aviso' : 'avisos') + ' de que no viene' + (familia ? '' : 's')], [cuenta.fa, cuenta.fa === 1 ? 'falta' : 'faltas']]
     .filter(x => x[0]).map(x => x[0] + ' ' + x[1]).join(' · ');
   const ms = datos.clases.map(c => c.fecha).concat(examenes().map(e => e.fecha).filter(Boolean), [hoyI, iso(mas(45))]).sort();
-  const k = calY * 12 + calM, a = deIso(ms[0]), b = deIso(ms[ms.length - 1]);
-  $('#calAnt').disabled = familia ? k <= hoy().getFullYear() * 12 + hoy().getMonth() : k <= a.getFullYear() * 12 + a.getMonth();
+  const k = calY * 12 + calM, b = deIso(ms[ms.length - 1]);
+  $('#calAnt').disabled = k <= hoy().getFullYear() * 12 + hoy().getMonth() - (familia ? 0 : 1);      // el alumno, hasta el mes anterior; la familia, desde este
   if (familia) $('#fmCalT').textContent = k > hoy().getFullYear() * 12 + hoy().getMonth() ? 'Clases previstas' : 'Asistencia de este mes';
   $('#calSig').disabled = k >= b.getFullYear() * 12 + b.getMonth();
   let txt = '', acc = '';
   if (calSel){
     const c = porDia[calSel], e = exDia[calSel] || [], t = tipoDia(calSel, porDia);
     const que = t === 'fe' ? festivo(calSel)
-      : t === 'cl' ? (familia ? 'vino a clase' : 'viniste a clase') + (c.entra ? ' a las ' + c.entra : '') + (cuentan(c.min) ? ' · ' + corto(cuentan(c.min)) : '')
+      : t === 'cl' ? (familia ? 'vino a clase' : 'viniste a clase') + (cuentan(c.min) ? ' · ' + corto(cuentan(c.min)) : '')
       : t === 'rv' ? 'aún no está apuntada. Lo estamos mirando'
       : t === 'pr' ? (calSel === hoyI ? (familia ? 'hoy tiene clase' : 'hoy tienes clase') : 'clase prevista') + deA(leToca(calSel)) + (mio.vengo[calSel] ? '. Has confirmado que vienes' : '')
       : t === 'fa' ? (familia ? 'no vino' : 'no viniste')
       : t === 're' || t === 'cf' ? 'clase a las ' + mio.reservas[calSel].hora + ' (' + horas(mio.reservas[calSel].min) + '). ' + enQueEsta(mio.reservas[calSel])
       : t === 'nv' ? (familia ? 'ha avisado de que no viene' : 'has avisado de que no vienes') : '';
+    // de un día pasado se dice el horario que tenía y si vino, nunca la hora a la que entró
+    const su = ['cl', 'fa', 'rv'].indexOf(t) >= 0 ? deA(leToca(calSel)).replace(/^, /, '') : '';
     const n = diasA(calSel), libre = t === '' && n >= 1 && n <= MAX_DIAS && tramos(calSel).length > 0;
-    txt = fechaLarga(calSel) + ': ' + ([que].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ')
+    txt = fechaLarga(calSel) + ': ' + ([que, su ? (familia ? 'su horario: ' : 'tu horario: ') + su : ''].concat(e.map(x => 'examen de ' + x.asig + (x.nota != null ? ' · nota ' + nota(x.nota) : ''))).filter(Boolean).join(' · ')
       || (libre && !familia ? 'sin clase. Puedes pedir una.' : (n >= 0 && !tramos(calSel).length ? 'la academia no abre' : 'sin clase')));
     // qué se puede hacer con ese día
     acc = t === 'pr' || t === 'cf' ? '<button data-acc="novoy">No puedo venir</button>'
@@ -1482,21 +1484,23 @@ function ficha(){ return mio.ficha || (mio.ficha = JSON.parse(JSON.stringify(dat
 function pintaFicha(){
   const f = ficha();
   $('#fAsigs').innerHTML = f.asigs.length ? f.asigs.map(pintaAsig).join('') : '<div class="vacio">Añade las asignaturas que traes a la academia.</div>';
-  const h = lineasHorario(), suyos = datos.horario.concat((datos.periodos || []).map(x => x.dia));
+  const h = lineasHorario(), suyos = datos.horario.concat(vigentes().map(x => x.dia));
   $('#tHor').textContent = familia ? 'Su horario actual' : 'Tu horario';
   $('#fHorario').innerHTML = (h.length ? h.map(x => '<div class="fijo">' + esc(x[0]) + (x[1] ? '<small>' + esc(x[1]) + '</small>' : '') + '</div>').join('') : (familia ? '<div class="fijo" style="margin:0;font-weight:400">Os lo confirmamos por WhatsApp.</div>' : '<div class="fijo">Todavía no hay días puestos</div>')) + (familia ? '' :
     '<div class="campo"><span>Si hiciera falta, ¿qué otros días podrías venir?</span><div class="diasX">' +
     DIAS.filter(d => suyos.indexOf(d[0]) < 0).map(d => '<button type="button" data-extra="' + d[0] + '" aria-pressed="' + (f.extra.indexOf(d[0]) >= 0) + '" aria-label="' + d[2] + '">' + d[1] + '</button>').join('') + '</div></div>');
 }
+/** Los periodos del horario que no han acabado. */
+function vigentes(){ const h = iso(hoy()); return (datos.periodos || []).filter(x => !x.hasta || x.hasta >= h); }
 /** Su horario en líneas [qué, a qué hora]: los días sueltos que quedan y, por periodos, los de cada semana. */
 function lineasHorario(){
   const y = l => l.length > 1 ? l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] : l[0], hoyI = iso(hoy()), dm = s => deIso(s).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'});
   const hora = x => deA(x).replace(/^, d/, 'D').replace(/^, a/, 'A'), junta = (l, k) => l.reduce((g, x) => { const c = k(x), u = g.find(z => z.c === c); u ? u.l.push(x) : g.push({c: c, l: [x]}); return g; }, []);
   const su = junta((datos.sueltas || []).filter(x => x.fecha >= hoyI), x => x.fecha.slice(0, 7) + x.ini + x.fin)
     .map(g => [y(g.l.map(x => g.l.length === 1 ? fechaLarga(x.fecha) : String(deIso(x.fecha).getDate()))).replace(/^\d/, n => 'Días ' + n) + (g.l.length > 1 ? ' de ' + deIso(g.l[0].fecha).toLocaleDateString('es-ES', {month: 'long'}) : ''), hora(g.l[0])]);
-  const pe = junta((datos.periodos || []).slice().sort((a, b) => a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : a.dia - b.dia), x => [x.desde, x.hasta, x.ini, x.fin].join())
+  const pe = junta(vigentes().sort((a, b) => a.desde < b.desde ? -1 : a.desde > b.desde ? 1 : a.dia - b.dia), x => [x.desde, x.hasta, x.ini, x.fin].join())
     .map(g => { const x = g.l[0], ya = !x.desde || x.desde <= hoyI; return [(ya ? '' : 'Desde el ' + dm(x.desde) + (x.hasta ? ' hasta el ' + dm(x.hasta) : '') + ': ') + y(g.l.map(z => DIAS.find(d => d[0] === z.dia)[2])) + (ya && x.hasta ? ', hasta el ' + dm(x.hasta) : ''), hora(x)]; });
-  const fi = (datos.periodos || []).some(x => !x.desde || x.desde <= hoyI) || !datos.horario.length ? [] : [[y(DIAS.filter(d => datos.horario.indexOf(d[0]) >= 0).map(d => d[2])), '']];
+  const fi = vigentes().some(x => !x.desde || x.desde <= hoyI) || !datos.horario.length ? [] : [[y(DIAS.filter(d => datos.horario.indexOf(d[0]) >= 0).map(d => d[2])), '']];
   return su.concat(fi, pe).map(x => [x[0].charAt(0).toUpperCase() + x[0].slice(1), x[1]]);
 }
 /** Una asignatura, plegada. Al tocarla: qué se está dando ahora y qué temas se han dado, por orden. */
