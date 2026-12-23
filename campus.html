@@ -285,6 +285,9 @@
   .debB{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
   .debB button,.debB a.btn{font-size:15px;padding:10px 14px}
   .debC.otros .debB:first-child{margin-top:0}
+  .est{display:inline-block;margin-bottom:6px;font-size:13px;font-weight:800;border-radius:99px;padding:3px 11px;background:#E9A93A;color:#20160A}
+  .est.si{background:rgba(255,255,255,.9);color:#0F3D52}
+  .est.cor{background:#2E9E6A;color:#fff}
   .ent{font-size:14px;margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(46,158,106,.28)}
   .ent span{display:block;margin-top:4px;font-size:15px}
   .minis{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
@@ -1011,21 +1014,36 @@ function pintar(){
   pintaDeberes();
 
   pintaFicha(); pintaComp();
+  pintaMat();
+  pintaNotas(hechos);
+  pintaCal();
+}
+function pintaMat(){
   $('#lMat').innerHTML = [['sim', 'Simuladores'], ['hoja', 'Hojas de ejercicios']].map(g => {
     const ids = datos.material.filter(k => MATERIAL[k].tipo === g[0]);
     return ids.length ? '<div class="tanda"><span>' + g[1] + '</span></div>' + pintaMaterial(ids) : '';
   }).join('') || '<div class="vacio">Todavía no tienes recursos. Te los irá poniendo la academia.</div>';
-  pintaNotas(hechos);
-  pintaCal();
 }
 /* ───────── deberes y entregas ───────── */
 const FOTOS_MAX = 5, FOTO_PX = 1800;
 function conEntregas(){ return !real || version >= (familia ? 14 : 7); }
 const botonFotos = (que, txt) => conEntregas() ? '<button class="sec" data-fotos="' + esc(que) + '">📷 ' + txt + '</button>' : '';
 function fechaMedia(s){ const t = deIso(s).toLocaleDateString('es-ES', {weekday: 'long', day: 'numeric', month: 'short'}).replace('.', ''); return t; }
+/** De qué deberes es cada entrega. La hoja guarda los 160 primeros caracteres; y si luego se ha completado el texto, vale el título (hasta el primer punto). */
+const recorta = t => String(t).replace(/\s+/g, ' ').trim().slice(0, 160).trim();
+function entregasDe(que){
+  const q = recorta(que), t = recorta(tituloCorto(que)), l = datos.deberes.map(d => recorta(d.que));
+  return mio.entregas.filter(e => { const x = recorta(e.deber); return x === q || (l.indexOf(x) < 0 && recorta(tituloCorto(x)) === t); });
+}
+/** Por entregar, entregado o corregido. */
+function chapa(que){
+  if (!conEntregas()) return '';
+  const l = entregasDe(que), c = l.length && l[l.length - 1].corregido;
+  return '<span class="est' + (c ? ' cor' : l.length ? ' si' : '') + '">' + (c ? 'Corregido' : l.length ? 'Entregado' : 'Por entregar') + '</span>';
+}
 /** Lo ya mandado de unos deberes, con la respuesta de la academia. */
 function loMandado(que){
-  return mio.entregas.filter(e => e.deber === que).map(e => '<div class="ent">✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (e.corregido ? ' · <b>corregido</b>' : '') +
+  return entregasDe(que).map(e => '<div class="ent">✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (e.corregido ? ' · <b>corregido</b>' : '') +
     (e.comentario ? '<span>' + esc(e.comentario) + '</span>' : '') + '</div>').join('');
 }
 const OTROS = 'Otros ejercicios';
@@ -1036,7 +1054,7 @@ function pintaDeberes(){
   $('#lDeb').innerHTML = (l.map(d => {
     const h = !!mio.hechos[d.id], m = MATERIAL[recurso(d.mat)], ya = loMandado(d.que);
     return '<div class="debC' + (h ? ' hecho' : '') + '"><label class="deb"><input type="checkbox" data-deb="' + esc(d.id) + '"' + (h ? ' checked' : '') + '>' +
-      '<span class="txt"><b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + '</span></span></label>' + ya +
+      '<span class="txt">' + chapa(d.que) + '<b>' + esc(d.que) + '</b><span class="lin">' + (d.para ? 'Para el ' + esc(fechaMedia(d.para)) : '') + '</span></span></label>' + ya +
       '<div class="debB">' + (m ? '<a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' : '') + foto(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>';
   }).join('') || '<div class="vacio">No tienes deberes ahora mismo.</div>') +
     (conEntregas() ? '<div class="debC otros">' + loMandado(OTROS) + '<div class="debB">' + foto(OTROS, 'Mandar otros ejercicios') + '</div></div>' : '');
@@ -1066,7 +1084,7 @@ function eligeFotos(que){
           if (!datos) return; mio.entregas = r.entregas;
         } else mio.entregas.push({deber: que, fecha: iso(hoy()), fotos: fotos.length});
         const d = datos.deberes.find(x => x.que === que); if (d) mio.hechos[d.id] = 1;
-        guardaMio(); if (familia) pintaFamilia(); else pintaDeberes(); toast(real ? '✔ Enviadas a la academia' : '✔ Apuntado. En el ejemplo no se envía nada.');
+        guardaMio(); if (familia) pintaFamilia(); else { pintaDeberes(); pintaMat(); } toast(real ? '✔ Enviadas a la academia' : '✔ Apuntado. En el ejemplo no se envía nada.');
       }, 'Enviar');
   };
   inp.click();
@@ -1154,8 +1172,12 @@ function pintaPrograma(){
   }).join('') + '<p>De lo que hay programado hasta ahora.</p></div>';
   $('#lProg').innerHTML = h;
 }
+/** Los simuladores y las hojas. Si una hoja está puesta de deberes, dice para cuándo, si está entregada, y deja mandar las fotos desde aquí. */
 function pintaMaterial(ids){
-  return ids.map(k => { const m = MATERIAL[k];
+  return ids.map(k => { const m = MATERIAL[k], d = m.tipo === 'hoja' && porFecha(datos.deberes).find(x => recurso(x.mat) === k);
+    if (d){ const ya = loMandado(d.que);
+      return '<div class="debC"><div class="txt">' + chapa(d.que) + '<b>' + esc(m.tit) + '</b><span class="lin">' + esc(m.que) + '</span><span class="lin">Deberes' + (d.para ? ' para el ' + esc(fechaMedia(d.para)) : '') + '</span></div>' + ya +
+        '<div class="debB"><a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a>' + botonFotos(d.que, ya ? 'Mandar más' : 'Mandar fotos') + '</div></div>'; }
     return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" href="' + esc(m.url) + '">' + esc(m.boton) + '</a></div>';
   }).join('');
 }
