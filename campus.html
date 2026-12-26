@@ -269,7 +269,7 @@
   .poR{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
   .poR button{background:rgba(255,255,255,.12);color:#fff;font-size:15px;padding:13px 10px;display:flex;align-items:center;gap:9px;text-align:left}
   .poR i{font-style:normal;font-size:19px}
-  @media(min-width:640px){.poR{grid-template-columns:repeat(4,1fr)}}
+  @media(min-width:640px){.poR{grid-template-columns:repeat(3,1fr)}}
   .oaI{font-size:15.5px;line-height:1.45;margin:10px 0 2px}
   .plA{display:block;font-size:12.5px;font-weight:800;color:#E9A93A;margin-bottom:1px}
   .fmX{font-size:15px;line-height:1.4;opacity:.82;margin:0 2px 11px}
@@ -875,7 +875,7 @@ function portada(){
     fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(diaEx(ex[0])) + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
     '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
     '<button class="poT" data-ir="alumno">Ver todo lo de ' + esc(nom) + '</button></div>' +
-    '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '<button data-papel="pdf"><i>📄</i>Pedir el PDF</button></div>';
+    '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '</div>';
 }
 /** En qué se le está haciendo seguimiento: las filas de progreso que no llevan ejercicios, solo un texto. */
 const planes = a => (datos.progreso || []).filter(x => !x.hechos && !x.de && x.trabajar && (!a || misma(x.asig, a)));
