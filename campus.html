@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Logaritmo">
 <!-- CAMPUS DEL ALUMNO — Academia Logaritmo
   Se entra con la clave que da la academia, o a un ejemplo inventado. Tres zonas: Próxima clase, Mis clases y Material.
-  Con la clave de familia, o con «?padres» para el ejemplo, solo informa y deja pedir el PDF de las clases o la factura.
+  Con la clave de familia, o con «?padres» para el ejemplo, solo informa, enseña el material de los deberes y deja pedir el PDF de las clases o la factura.
   Lo que se pide aquí queda pendiente hasta que la academia lo confirma. En este archivo no hay datos de alumnos. -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -255,6 +255,7 @@
   .po h2 small{display:block;font-size:14px;font-weight:600;color:#5d6b82;margin-top:3px}
   .poF,.poA{display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-weight:400;font-size:14px;line-height:1.35;color:#5d6b82;background:none;border-radius:0;padding:11px 0;border-top:1px solid #d5deea}
   .po button:focus-visible{outline-color:#1e2a47}
+  a.poF{text-decoration:none}
   .poF span,.poA span{flex:1;min-width:0}
   .poF b,.poA b{display:block;font-size:17px;line-height:1.25;color:#1e2a47}
   .poF small,.poA span small{display:block;font-size:12px;font-weight:800;color:#a86a08}
@@ -498,6 +499,7 @@
       <div id="fmPreg"></div>
       <div class="tanda"><span>Seguimiento en casa</span></div>
       <p class="fmX">Los deberes programados, día a día. Si queréis echar una mano, las fotos las podéis mandar vosotros y las revisamos.</p>
+      <div id="fmMat"></div>
       <div id="fmDeb"></div>
       <div class="debB" id="fmSaca" style="margin:0 0 4px"><button class="sec" id="fmCalen">📅 Pasar a mi calendario</button><button class="sec" id="fmIA">✨ Copiar para una IA</button></div>
       <div id="fmBolC"><div class="tanda"><span>Notas del boletín</span><button id="fmMasNota">＋ Apuntar nota</button></div>
@@ -601,7 +603,9 @@ const MATERIAL = {
   dpot: {pon: 'derivadas', tipo: 'hoja', tit: 'Derivadas: primero, la x a potencia', que: '17 ejercicios con raíces y x en el denominador: primero reescribir y luego derivar.', url: 'material/derivadas-x-a-potencia.pdf', boton: 'Ver la hoja'},
   vect: {pon: 'vectores', tipo: 'hoja', tit: 'Vectores en el espacio', que: '75 ejercicios, de fácil a Selectividad: operaciones, bases y coordenadas, producto escalar, vectorial y mixto, áreas y volúmenes.', url: 'material/vectores-en-el-espacio.pdf', boton: 'Ver la hoja'},
   dpra: {pon: 'practicar', tipo: 'hoja', tit: 'Derivadas para practicar', que: '70 ejercicios por bloques, de reescribir potencias a rectas tangentes, con la fórmula y un ejemplo en cada uno.', url: 'material/derivadas-para-practicar.pdf', boton: 'Ver la hoja'},
-  rnav: {pon: 'repaso', tipo: 'hoja', tit: 'Repaso de Navidad · Matemáticas I', que: 'Ocho días con los cuadernos 1, 2 y 3: potencias, álgebra, logaritmos, exponenciales, funciones y continuidad.', url: 'material/repaso-navidad-matematicas-1.pdf', boton: 'Ver la hoja'}
+  rnav: {pon: 'repaso', tipo: 'hoja', tit: 'Repaso de Navidad · Matemáticas I', que: 'Ocho días con los cuadernos 1, 2 y 3: potencias, álgebra, logaritmos, exponenciales, funciones y continuidad.', url: 'material/repaso-navidad-matematicas-1.pdf', boton: 'Ver la hoja'},
+  dmat: {pon: 'mates3eso', tipo: 'hoja', tit: 'Dosier de Matemáticas · 3.º ESO', que: 'Ocho bloques, de los números enteros a Ruffini: teoría, un ejemplo resuelto y ejercicios fáciles, medios y tipo examen. Al final, cuatro modelos de examen.', url: 'material/dosier-matematicas-3eso.pdf', boton: 'Ver el dosier'},
+  dfyq: {pon: 'fyq3eso', tipo: 'hoja', tit: 'Dosier de Física y Química · 3.º ESO', que: 'Siete bloques: despejar, unidades y densidad, gases, disoluciones y solubilidad, con teoría, un ejemplo resuelto y un modelo de examen al final.', url: 'material/dosier-fisica-quimica-3eso.pdf', boton: 'Ver el dosier'}
 };
 /* Los PDF se abren aparte: en la app no hay botón de volver. */
 function enlace(m){ return 'href="' + esc(m.url) + '"' + (/\.pdf$/.test(m.url) ? ' target="_blank" rel="noopener"' : ''); }
@@ -854,6 +858,9 @@ function resumenAsignaturas(){
   return susAsignaturas().map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
     return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : planes(a).length ? planes(a)[0].tema : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
 }
+/** El material de unos deberes, sin repetir: el mismo que abre el alumno. */
+const materialDe = l => (l || []).map(d => recurso(d.mat)).filter((k, i, t) => k && t.indexOf(k) === i);
+const materialF = l => materialDe(l).map(k => { const m = MATERIAL[k]; return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a></div>'; }).join('');
 /** La portada: lo importante del alumno sin tener que entrar, y lo que más se usa a un toque. */
 function portada(){
   const nom = datos.nombre.split(' ')[0], deb = porFecha(datos.deberes).filter(d => d.para && diasA(d.para) >= 0), con = !real || version >= 13;
@@ -863,6 +870,7 @@ function portada(){
   const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em>' + x.pc + ' %<small>bien</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
     fila('Para casa', deb.length ? esc(tituloCorto(deb[0].que)) : 'Nada programado ahora mismo', deb.length ? esc(fechaLarga(deb[0].para)) + (deb.length > 1 ? ' · y ' + (deb.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmDeb"') +
+    materialDe(datos.deberes).map(k => '<a class="poF" ' + enlace(MATERIAL[k]) + '><span><small>Material para casa</small><b>' + esc(MATERIAL[k].tit) + '</b>' + esc(MATERIAL[k].boton) + '</span><i>›</i></a>').join('') +
     (ult ? fila('Última corrección', esc(tituloCorto(ult.deber)), esc(ult.comentario), 'data-ir="alumno" data-a="fmDeb"') : '') +
     fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(diaEx(ex[0])) + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
     '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
@@ -910,6 +918,7 @@ function pintaAlumno(){
     const que = [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Consulta enviada. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
+  $('#fmMat').innerHTML = materialF(deb);
   $('#fmDeb').innerHTML = (deb.length ? '' : '<div class="vacio">Ahora mismo no tiene nada programado.</div>') + deberesF(deb, true, otros);
   const nom = datos.nombre.split(' ')[0], neg = sus.map(a => '<b>' + esc(a) + '</b>'), ult = neg.length - 1;
   $('#fmSegC').hidden = !planes().length; $('#fmSeg').innerHTML = planesF(planes(), true);
@@ -921,7 +930,7 @@ function pintaAlumno(){
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
   if (fmV !== 'asig') return;
   const una = sus.length === 1, d = deb.filter(x => misma(x.asig, fmA) || (una && !x.asig)), n = notas.filter(x => misma(x.asig, fmA)), e = ex.filter(x => misma(x.asig, fmA)), caja = (t, h) => h ? '<div class="tanda"><span>' + t + '</span></div>' + h : '';
-  $('#fmUna').innerHTML = caja('Qué seguimiento le hacemos', planesF(planes(fmA))) + caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Seguimiento en casa', deberesF(d));
+  $('#fmUna').innerHTML = caja('Qué seguimiento le hacemos', planesF(planes(fmA))) + caja('Notas del boletín', n.length ? boletin(n) : '') + caja('Próximos exámenes', e.map(examenF).join('')) + caja('Material para casa', materialF(d)) + caja('Seguimiento en casa', deberesF(d));
 }
 /** Lo que tiene día: tareas y exámenes. Las clases no, porque pueden cambiar. */
 function paraCalendario(){
