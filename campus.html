@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Logaritmo">
 <!-- CAMPUS DEL ALUMNO — Academia Logaritmo
   Se entra con la clave que da la academia, o a un ejemplo inventado. Tres zonas: Próxima clase, Mis clases y Material.
-  Con la clave de familia, o con «?padres» para el ejemplo, solo informa, enseña el material de los deberes y deja pedir el PDF de las clases o la factura.
+  Con la clave de familia, o con «?padres» para el ejemplo, solo informa, enseña el material de los deberes y deja pedir la factura.
   Lo que se pide aquí queda pendiente hasta que la academia lo confirma. En este archivo no hay datos de alumnos. -->
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -481,7 +481,7 @@
       <div class="tanda" style="margin-top:14px"><span>Pedir a la academia</span></div>
       <div class="caja">
         <p class="fmAviso">Lo prepara la academia a mano y <b>os llega por WhatsApp en un máximo de 48 horas</b>, sin contar los días que está cerrada.</p>
-        <div class="debB"><button data-papel="pdf">📄 PDF de las clases</button><button class="sec" data-papel="factura">🧾 Factura</button></div>
+        <div class="debB"><button data-papel="factura">🧾 Factura</button></div>
         <div id="fmPedidos"></div>
       </div>
       <div id="fmOpcion"></div>
@@ -890,7 +890,7 @@ function pintaFamilia(){
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
 (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '') + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
-  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'PDF de las clases, factura, pagos y documentos', ' peq') + portada(); $('#fmCal').append(CAL);
+  $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Factura, pagos y documentos', ' peq') + portada(); $('#fmCal').append(CAL);
   pintaAvance(); pintaInformacion(); pintaAlumno();
   $('#fmPedidos').innerHTML = peticiones.filter(p => PAPELES[p.tipo]).slice().reverse().slice(0, 6).map(p => '<div class="fmP"><b>' + PAPELES[p.tipo] + (p.tipo === 'telegram' ? '' : ' · ' + esc(p.detalle)) + '</b>' +
     (p.estado === 'si' ? (p.tipo === 'telegram' ? '✔ Activado' : '✔ Enviado por WhatsApp') : p.estado === 'no' ? 'No ha podido ser' : (p.tipo === 'telegram' ? '⏳ Pedido. Os lo confirmamos por WhatsApp' : '⏳ Pedido. Os llega por WhatsApp en un máximo de 48 horas')) + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</div>').join('');
@@ -1929,7 +1929,7 @@ $('#exQuitar').onclick = async () => {
 };
 $('#vent').addEventListener('click', ev => { if (ev.target.id === 'vent') cerrar(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape') cerrar(); });
-if (MIRA_PADRES){ $('#tEntrar').textContent = 'Acceso padres'; $('#qEntrar').textContent = 'Las clases, los deberes y los exámenes, y pedir el PDF de las clases o la factura.';
+if (MIRA_PADRES){ $('#tEntrar').textContent = 'Acceso padres'; $('#qEntrar').textContent = 'Las clases, los deberes y los exámenes, y pedir la factura.';
   $('#clave').placeholder = 'Clave de familia'; $('#clave').setAttribute('aria-label', 'Clave de familia'); $('#pieEntrar').textContent = 'Os la da la academia. Tiene al menos 8 letras y números.'; $('#olvido').textContent = '¿No la tenéis o la habéis olvidado? Pedidla por WhatsApp'; $('#otroAcceso').textContent = 'Acceso alumnos'; $('#otroAcceso').href = 'campus.html'; }
 $('#olvido').href += '?text=' + encodeURIComponent(MIRA_PADRES ? 'Hola, soy de la familia de un alumno. ¿Me podéis mandar la clave de familia?' : 'Hola, soy alumno. ¿Me podéis mandar mi clave del campus?');
 /* La app es la misma para todos: la clave decide qué se ve. */
