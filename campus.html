@@ -930,20 +930,13 @@ function resumenAsignaturas(){
 /** El material de unos deberes, sin repetir: el mismo que abre el alumno. */
 const materialDe = l => (l || []).map(d => recurso(d.mat)).filter((k, i, t) => k && t.indexOf(k) === i);
 const materialF = l => materialDe(l).map(k => { const m = MATERIAL[k]; return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a></div>'; }).join('');
-/** La portada: lo importante del alumno sin tener que entrar, y lo que más se usa a un toque. */
+/** La portada: sus asignaturas y el calendario, y lo que más se usa a un toque. Los deberes, el material y los exámenes van dentro (Javier, 2/01/2027: en la portada no les veía la utilidad). */
 function portada(){
-  const nom = datos.nombre.split(' ')[0], deb = porFecha(datos.deberes).filter(d => d.para && diasA(d.para) >= 0), con = !real || version >= 13;
-  const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
-  const ult = mio.entregas.filter(e => e.corregido && e.comentario).slice(-1)[0];
-  const fila = (t, q, v, ir) => '<button class="poF" ' + ir + '><span><small>' + t + '</small><b>' + q + '</b>' + (v || '') + '</span><i>›</i></button>';
+  const nom = datos.nombre.split(' ')[0], con = !real || version >= 13;
   const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em' + (x.pc < 65 ? ' style="color:#a86a08"' : '') + '>' + x.pc + ' %<small>' + (x.de || 'bien') + '</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
-    fila('Para casa', deb.length ? esc(tituloCorto(deb[0].que)) : 'Nada programado ahora mismo', deb.length ? esc(fechaLarga(deb[0].para)) + (deb.length > 1 ? ' · y ' + (deb.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmDeb"') +
-    materialDe(datos.deberes).map(k => '<a class="poF" ' + enlace(MATERIAL[k]) + '><span><small>Material para casa</small><b>' + esc(MATERIAL[k].tit) + '</b>' + esc(MATERIAL[k].boton) + '</span><i>›</i></a>').join('') +
-    (ult ? fila('Última corrección', esc(tituloCorto(ult.deber)), esc(ult.comentario), 'data-ir="alumno" data-a="fmDeb"') : '') +
-    fila('Próximo examen', ex.length ? esc(ex[0].asig) : 'Ninguno apuntado', ex.length ? esc(diaEx(ex[0])) + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmEx"') +
     '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
-    '<button class="poT" data-ir="alumno">Ver todo lo de ' + esc(nom) + '</button></div>' +
+    '<button class="poT" data-ir="alumno">Deberes, material y exámenes de ' + esc(nom) + '</button></div>' +
     '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '</div>';
 }
 /** En qué se le está haciendo seguimiento: las filas de progreso que no llevan ejercicios, solo un texto. */
@@ -956,10 +949,11 @@ function pintaFamilia(){
   document.querySelectorAll('#zFamilia [data-f]').forEach(x => x.hidden = x.dataset.f !== fmV);
   $('#zClases').classList.toggle('on', fmV === 'alumno'); $('#fmAtras').hidden = fmV === 'casa'; $('#salir').hidden = fmV !== 'casa';
   const sig = proximaClase(), nv = sig && mio.novoy[sig];
-  $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
-(nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '') + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
-  const jv = apuntado(mio.entregas).length;
-  if (jv) $('#fmProx').innerHTML += '<button class="fmN" style="margin:10px 0 0" data-ir="alumno" data-a="fmDeb"><span><b>📌 Javi tiene ' + cosas(jv) + ' que ver con ' + esc(datos.nombre.split(' ')[0]) + '</b>' + (jv === 1 ? 'La tiene apuntada' : 'Las tiene apuntadas') + ', de lo que ha mandado. El próximo día, en cuanto se siente, se ' + (jv === 1 ? 'la' : 'las') + ' cuenta.</span><i class="flecha">›</i></button>';
+  const cuandoV = sig ? (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) : 'Para la próxima clase', noV = nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '';
+  /* Qué se va a ver ese día: lo que Javi tiene apuntado de los deberes que ha mandado. */
+  const pend = mio.entregas.filter(e => apuntado([e]).length), jv = apuntado(pend).length, navidad = pend.every(e => /-(12-(2\d|3[01])|01-(0\d|10))$/.test(e.fecha));
+  $('#fmProx').innerHTML = jv ? '<button class="fmN prog" style="margin:0" data-ir="alumno" data-a="fmDeb"><span><span class="cuando">' + cuandoV + '</span><b style="margin:5px 0 6px">De ' + (navidad ? 'los deberes de Navidad' : 'lo que ha mandado') + ', Javi tiene ' + cosas(jv) + ' que decirle a ' + esc(datos.nombre.split(' ')[0]) + '</b>' + (sig ? 'En cuanto se siente, se ' + (jv === 1 ? 'la' : 'las') + ' cuenta.' : 'El día os lo confirmamos por WhatsApp.') + noV + '</span><i class="flecha">›</i></button>' :
+    sig ? '<div class="caja prog"><span class="cuando">' + cuandoV + '</span>' + noV + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
   $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Factura, pagos y documentos', ' peq') + portada(); $('#fmCal').append(CAL);
   pintaAvance(); pintaInformacion(); pintaAlumno();
