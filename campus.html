@@ -247,13 +247,22 @@
   .inf i.r{background:#E9A93A}
   .inf i.o{background:#11966a}
   .iD{font-size:17px;font-weight:700;line-height:1.4;margin-top:16px}
-  .iB{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#e3e8ee}
-  .iB u{height:100%;background:#8c9bb0}
-  .iB .o{background:#11966a}
-  .iB .r{background:#E9A93A}
-  .iL i.s{background:#8c9bb0}
-  .iN{display:block;font-size:14px;color:#5d6b82;margin-top:6px;font-variant-numeric:tabular-nums}
-  p.iN{margin:0 0 7px}
+  .iQs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:4px 24px}
+  .iQ h3{margin:18px 0 8px}
+  .iQ>div{display:flex;align-items:center;gap:16px}
+  .iQ svg{width:124px;height:124px;flex:none}
+  .iQ ul{list-style:none;margin:0;padding:0;font-size:15px;line-height:1.3;color:#3d4a63}
+  .iQ li{padding:4px 0 4px 21px;position:relative}
+  .iQ li i{position:absolute;left:0;top:8px;width:13px;height:13px;border-radius:2px}
+  .iQ li b{font-size:18px;color:#1e2a47;font-variant-numeric:tabular-nums}
+  .iG{border-left:5px solid #B9C3D0;padding:2px 0 2px 13px;margin-top:16px}
+  .iG.g0{border-color:#C4452F}
+  .iG.g1{border-color:#E9A93A}
+  .iG.g2{border-color:#11966a}
+  .iG h4{font-size:16px;font-weight:800}
+  .iG p{padding:7px 0;border-top:1px solid #e3e8ee;margin-top:7px;font-size:16px;line-height:1.3}
+  .iG p b{display:block;font-weight:600}
+  .iG p span{font-size:14px;color:#5d6b82}
   .iR{border:1px solid #d5deea;border-radius:12px;padding:11px 13px;margin-top:8px}
   .iR b{font-size:16px;line-height:1.25}
   .iR p{font-size:15px;line-height:1.4;margin-top:4px}
@@ -876,18 +885,39 @@ function otrasAsignaturas(){
 function irFamilia(v, a){ fmV = v; fmA = a || ''; pintaFamilia(); window.scrollTo(0, 0); try { history.pushState({fm: v, a: fmA}, ''); } catch(e){} }
 /** Lo hecho de una asignatura por dificultad, sacado del mapa (fáciles|medios|tipo examen). Nada si no hay mapa. */
 const NIVELES = ['Fáciles', 'Medios', 'Tipo examen'];
-function niveles(l){
+const niveles0 = x => cuentaNiveles([x]);
+const niveles = l => { const t = cuentaNiveles(l); return t && t.some(x => x.c) ? t : null; };
+function cuentaNiveles(l){
   const t = NIVELES.map(n => ({n: n, de: 0, o: 0, x: 0, s: 0}));
   l.forEach(x => { const g = String(x.mapa || '').split('|'); if (g.length === 3) g.forEach((m, i) => { t[i].de += m.length; for (const c of m) if (c === 'o' || c === 'x') t[i][c]++; else if (c === 'n') t[i].s++; }); });
   t.forEach(x => { x.c = x.o + x.x; x.h = x.c + x.s; x.pc = x.c ? Math.round(100 * x.o / x.c) : null; });
-  return t[2].de && t.some(x => x.c) ? t : null;
+  return t[2].de ? t : null;
 }
 const enSuma = (t, k) => t.reduce((n, x) => n + x[k], 0);
+/** Cuántos de cada diez de los que hace son de tipo examen, y cómo le salen. Se mira lo que ha hecho, no lo que le falta del dosier. */
+const deDiez = t => Math.round(10 * t[2].h / enSuma(t, 'h'));
+const falla = t => { const f = 100 - t[2].pc; return f >= 45 && f <= 55 ? 'falla la mitad' : 'falla ' + Math.round(f / 10) + ' de cada 10'; };
+const fraseNivel = t => 'De cada 10 ejercicios que hace, ' + (deDiez(t) === 1 ? '1 es' : deDiez(t) + ' son') + ' de tipo examen' + (t[2].c ? ', y de esos ' + falla(t) : '');
+/** Un diagrama de sectores con sus números al lado: [[texto, cuántos, color], …] */
+function sectores(tit, l){
+  const n = l.reduce((a, x) => a + x[1], 0), v = l.filter(x => x[1]); let g = 0;
+  const pt = a => (50 + 48 * Math.sin(2 * Math.PI * a)).toFixed(2) + ' ' + (50 - 48 * Math.cos(2 * Math.PI * a)).toFixed(2);
+  const d = v.length === 1 ? '<circle cx="50" cy="50" r="48" fill="' + v[0][2] + '"/>' : v.map(x => { const a = g, b = g += x[1] / n; return '<path d="M50 50L' + pt(a) + 'A48 48 0 ' + (b - a > .5 ? 1 : 0) + ' 1 ' + pt(b) + 'Z" fill="' + x[2] + '" stroke="#fff" stroke-width="1.5"/>'; }).join('');
+  return '<div class="iQ"><h3>' + tit + '</h3><div><svg viewBox="0 0 100 100" role="img" aria-label="' + l.map(x => x[0] + ': ' + x[1]).join('. ') + '">' + d + '</svg><ul>' + l.map(x => '<li><i style="background:' + x[2] + '"></i><b>' + x[1] + '</b> ' + x[0] + '</li>').join('') + '</ul></div></div>';
+}
+/** Cómo está un tema de verdad: manda lo de tipo examen. Con solo ejercicios fáciles no se puede decir que lo sepa. */
+const GRUPOS = ['Le cuesta', 'Falta comprobarlo', 'Le va saliendo', 'Sin empezar'];
+function estadoTema(t){
+  const [f, m, e] = t;
+  if (!enSuma(t, 'h')) return [3, ''];
+  if (e.c >= 3) return [e.pc >= 70 ? 2 : 0, 'Tipo examen: ' + e.o + ' bien de ' + e.c];
+  return [1, !e.h ? (m.h ? 'No ha hecho ninguno de tipo examen' : 'Solo ha hecho ejercicios fáciles') : !e.c ? 'Tipo examen: ' + e.h + (e.h === 1 ? ' hecho' : ' hechos') + ', sin acabar o sin comprobar' : 'Muy pocos de tipo examen: ' + e.o + ' bien de ' + e.c];
+}
 /** Sus asignaturas, con lo que se puede decir de cada una de un vistazo. */
 function resumenAsignaturas(){
   const deb = datos.deberes || [];
   return susAsignaturas().map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
-    const nv = niveles(l); if (nv && nv[2].c) return {a: a, c: c, pc: nv[2].pc, de: 'bien en los<br>de examen', que: 'Ha hecho ' + enSuma(nv, 'h') + ' de ' + enSuma(nv, 'de') + ' ejercicios'};
+    const nv = niveles(l); if (nv && nv[2].c) return {a: a, c: c, pc: nv[2].pc, de: 'bien en los<br>de examen', que: 'De cada 10 ejercicios que hace, ' + (deDiez(nv) === 1 ? '1 es' : deDiez(nv) + ' son') + ' de tipo examen'};
     return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : planes(a).length ? planes(a)[0].tema : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
 }
 /** El material de unos deberes, sin repetir: el mismo que abre el alumno. */
@@ -947,7 +977,7 @@ function pintaAlumno(){
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS), notas = datos.notas || [], sus = susAsignaturas();
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1), con = !real || version >= 13;
   $('#fmAsigs').innerHTML = sus.map(a => { const de = l => l.filter(x => misma(x.asig, a)), l = de(datos.progreso || []), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = de(deb).length;
-    const nv = niveles(l), que = nv && nv[2].c ? 'Fáciles, ' + (nv[0].c ? nv[0].pc + ' % bien' : 'sin corregir') + ' · Tipo examen, ' + nv[2].pc + ' % bien' : [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
+    const nv = niveles(l), que = nv && nv[2].c ? fraseNivel(nv) : [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Consulta enviada. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmMat').innerHTML = materialF(deb);
@@ -1037,15 +1067,15 @@ function pintaAvance(){
   const cas = (c, n) => ('<i class="' + c + '"></i>').repeat(n), cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
   $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i && misma(a, fmA)).map(a => {
     const l = p.filter(x => x.asig === a), b = suma(l, 'bien'), c = b + suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
-    const nv = niveles((datos.progreso || []).filter(x => x.asig === a)), an = (x, k) => '<u class="' + k[1] + '" style="width:' + 100 * x[k[0]] / x.de + '%"></u>';
-    const dice = nv && nv[0].c && nv[2].c && nv[0].pc >= 85 && nv[2].pc <= 65 ? '<p class="iD">Lo fácil le sale bien. Donde falla es en los ejercicios de nivel de examen' + (nv[2].h < nv[2].de / 2 ? ', y de esos ha hecho pocos' : '') + '.</p>' : '';
-    const porNivel = nv ? dice + '<h3>Por dificultad</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span><span><i class="s"></i>Sin comprobar</span><span><i></i>Sin hacer</span></div>' +
-      nv.map(x => '<div class="iT"><div class="iC"><b>' + x.n + '</b><span>' + (x.c ? '<strong>' + x.pc + ' % bien</strong>' : 'Sin corregir') + '</span></div><div class="iB">' + [['o', 'o'], ['x', 'r'], ['s', 's']].map(k => an(x, k)).join('') + '</div><span class="iN">Ha hecho ' + x.h + ' de ' + x.de + '</span></div>').join('') : '';
+    const nv = niveles((datos.progreso || []).filter(x => x.asig === a));
+    const porNivel = nv ? '<p class="iD">' + fraseNivel(nv) + '.</p><div class="iQs">' + sectores('Lo que hace', [['fáciles', nv[0].h, '#A9CFE3'], ['medios', nv[1].h, '#4D94BA'], ['de tipo examen', nv[2].h, '#0F3A4D']]) +
+      (nv[2].h ? sectores('Los de tipo examen', [['bien', nv[2].o, '#11966a'], ['fallados', nv[2].x, '#E9A93A'], ['sin acabar o sin comprobar', nv[2].s, '#B9C3D0']]) : '') + '</div>' : '';
+    const temas = nv ? (datos.progreso || []).filter(x => x.asig === a && niveles0(x)).map(x => [x.tema].concat(estadoTema(niveles0(x)))) : [];
     return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2>' + (f ? '<p class="iS">Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '</p>' : '') +
-      '<div class="iK">' + (nv && nv[2].c ? cifra(nv[2].pc + ' %', 'bien en los de tipo examen', 'y') + cifra(enSuma(nv, 'h'), 'ejercicios hechos, de ' + enSuma(nv, 'de')) : cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos')) + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div><p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
-      porNivel + '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
+      (nv ? porNivel : '<div class="iK">' + cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos') + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div>') + '<p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
+      (nv ? '<h3>Tema a tema</h3><p class="iS">Según los ejercicios de tipo examen. Con los fáciles no basta para decir que lo sabe.</p>' + GRUPOS.map((g, i) => [g, temas.filter(t => t[1] === i)]).filter(g => g[1].length).map(g => '<div class="iG g' + GRUPOS.indexOf(g[0]) + '"><h4>' + g[0] + '</h4>' + g[1].map(t => '<p><b>' + esc(t[0]) + '</b>' + (t[2] ? '<span>' + t[2] + '</span>' : '') + '</p>').join('') + '</div>').join('') : '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
       l.map(x => { const n = x.bien + x.mal;
-        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div>' + (t3 => t3 ? '<p class="iN">' + t3.filter(y => y.c).map(y => y.n + ', ' + y.o + ' bien de ' + y.c).join(' · ') + '</p>' : '')(niveles([x])) + '<div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('') +
+        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div><div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('')) +
       (tr.length ? '<h3>En qué estamos trabajando</h3>' + tr.map(x => '<div class="iR"><b>' + esc(x.tema) + '</b><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
   }).join('');
 }
