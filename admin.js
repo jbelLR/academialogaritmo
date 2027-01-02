@@ -445,7 +445,7 @@
     const id = idAbierta(), c = corrDe(l, id); if (!c) return;
     const k = 'mio|' + id + '|' + ej, antes = c.mio || {}, escrito = borr[k], n = c.van = (c.van || 0) + 1;
     c.mio = Object.assign({}, antes); if (estado || nota) c.mio[ej] = {e: estado, t: nota}; else delete c.mio[ej];
-    delete borr[k]; repasa(); avisa('✔ Apuntado. Solo lo ve la academia.');
+    delete borr[k]; repasa(); avisa(nota && (d.version || 0) >= 20 ? '✔ Apuntado para el próximo día. Lo que escribes solo lo ve la academia.' : '✔ Apuntado. Solo lo ve la academia.');
     porDetras({accion: 'anotar', foto: id, ejercicio: ej, estado: estado, nota: nota},
       r => { if (c.van === n) c.mio = r.mio; },
       () => { if ((c.mio[ej] || {}).t !== (estado || nota ? nota : undefined)) return; c.mio = Object.assign({}, c.mio); if (antes[ej]) c.mio[ej] = antes[ej]; else delete c.mio[ej]; if (nota && !(k in borr)) borr[k] = escrito || sinSitio(nota); }, 'lo ' + (ej === '*' ? 'de toda la hoja' : 'del ' + nomEj(c, ej)) + ' de ' + l.nombre.split(' ')[0]);
@@ -469,7 +469,7 @@
   function barraVale(l){
     if (!conVale() || !det[l.id]) return '';
     const L = listas(l), ya = det[l.id].entregas.filter(e => e.corregido).length, sin = l.ent.length - L.length;
-    return '<div class="adVa">' + (L.length ? '<div><b>' + (L.length === 1 ? '1 entrega espera tu vale' : L.length + ' entregas esperan tu vale') + '</b><p>Su familia verá en cada foto qué está bien, a medias o mal. Ni tus notas, ni los resultados, ni las explicaciones.</p></div><button data-vale>' + (L.length === 1 ? 'Dar el vale' : 'Dar el vale a las ' + L.length) + '</button>' :
+    return '<div class="adVa">' + (L.length ? '<div><b>' + (L.length === 1 ? '1 entrega espera tu vale' : L.length + ' entregas esperan tu vale') + '</b><p>Su familia verá en cada foto qué está bien, a medias o mal. Ni los resultados ni las explicaciones' + (d.version >= 20 ? '. De tus notas y círculos, solo que tienes algo que contarle el próximo día, sin decir qué' : ', ni tus notas') + '.</p></div><button data-vale>' + (L.length === 1 ? 'Dar el vale' : 'Dar el vale a las ' + L.length) + '</button>' :
       '<div><b>' + (ya ? '✔ Su familia ya ve lo que tiene tu vale' : 'Nada pendiente de tu vale') + '</b></div>') + '</div>' + (sin ? '<p class="adLibre" style="margin:0 0 12px">' + (sin === 1 ? 'Hay 1 entrega' : 'Hay ' + sin + ' entregas') + ' sin marcas todavía.</p>' : '');
   }
   function visor(l){

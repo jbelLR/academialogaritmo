@@ -603,7 +603,7 @@
   <div class="pie"><button id="exCambiar">Cambiar el día</button><button id="exQuitar">Quitar este examen</button><span id="exComo">¿Ha cambiado el día? Cámbialo en la tablet cuando entres en la academia, o escríbenos por WhatsApp.</span></div>
 </div>
 
-<div id="verF" role="dialog" aria-modal="true" aria-label="Foto enviada"><div class="verB"><button type="button" id="verAnt" aria-label="Foto anterior">‹</button><button type="button" id="verSig" aria-label="Foto siguiente">›</button><span id="verCu"></span><button type="button" id="verGi">Girar</button><button type="button" id="verX">Cerrar</button></div><div class="verC"><p id="verT" role="status"></p><img id="verI" alt="Foto enviada" hidden></div><p id="verPie" hidden><b class="so">Bien</b><b class="sn">A medias</b><b class="sx">Mal</b><span>Los errores los vemos en clase.</span></p></div>
+<div id="verF" role="dialog" aria-modal="true" aria-label="Foto enviada"><div class="verB"><button type="button" id="verAnt" aria-label="Foto anterior">‹</button><button type="button" id="verSig" aria-label="Foto siguiente">›</button><span id="verCu"></span><button type="button" id="verGi">Girar</button><button type="button" id="verX">Cerrar</button></div><div class="verC"><p id="verT" role="status"></p><img id="verI" alt="Foto enviada" hidden></div><p id="verPie" hidden><b class="so">Bien</b><b class="sn">A medias</b><b class="sx">Mal</b><span id="verPieT"></span></p></div>
 <div id="vent" role="dialog" aria-modal="true"><form id="ventF" novalidate></form></div>
 <div id="toast" role="status"></div>
 <div id="cargando" role="status"><div class="logoG" data-logo="1"><img src="logo.png" alt=""></div><p id="cargandoT">Cargando…</p></div>
@@ -958,6 +958,8 @@ function pintaFamilia(){
   const sig = proximaClase(), nv = sig && mio.novoy[sig];
   $('#fmProx').innerHTML = sig ? '<div class="caja prog"><span class="cuando">' + (sig === iso(hoy()) ? 'Hoy tiene clase' : 'Próxima clase · ' + esc(fechaLarga(sig).toLowerCase())) + deA(leToca(sig) || {ini: (mio.reservas[sig] || {}).hora}) + '</span>' +
 (nv ? '<p style="margin-top:6px">Ha avisado de que no viene.</p>' : '') + '</div>' : '<div class="caja">La próxima clase os la confirmamos por WhatsApp.</div>';
+  const jv = apuntado(mio.entregas).length;
+  if (jv) $('#fmProx').innerHTML += '<button class="fmN" style="margin:10px 0 0" data-ir="alumno" data-a="fmDeb"><span><b>📌 Javi tiene ' + cosas(jv) + ' que ver con ' + esc(datos.nombre.split(' ')[0]) + '</b>' + (jv === 1 ? 'La tiene apuntada' : 'Las tiene apuntadas') + ', de lo que ha mandado. El próximo día, en cuanto se siente, se ' + (jv === 1 ? 'la' : 'las') + ' cuenta.</span><i class="flecha">›</i></button>';
   const nav = (f, t, q, c) => '<button class="fmN' + (c || '') + '" data-ir="' + f + '"><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
   $('#fmNav').innerHTML = nav('tramites', 'La academia', 'Factura, pagos y documentos', ' peq') + portada(); $('#fmCal').append(CAL);
   pintaAvance(); pintaInformacion(); pintaAlumno();
@@ -1182,8 +1184,15 @@ function loMandado(que){
 function comoSalio(e){
   const t = {}; Object.values(e.marcas || {}).forEach(m => m.l.forEach(x => { if (!t[x[0]] || x[1] !== 'o') t[x[0]] = x[1]; }));
   const n = k => Object.values(t).filter(x => x === k).length, o = n('o'), m = n('n'), x = n('x'); if (!o && !m && !x) return '';
-  return '<span class="sal">' + [[o, 'o', 'bien'], [m, 'n', 'a medias'], [x, 'x', 'mal']].filter(y => y[0]).map(y => '<b class="s' + y[1] + '">' + y[0] + ' ' + y[2] + '</b>').join('') + '</span>' + (m || x ? '<span>Los errores los vemos en clase.</span>' : '');
+  return '<span class="sal">' + [[o, 'o', 'bien'], [m, 'n', 'a medias'], [x, 'x', 'mal']].filter(y => y[0]).map(y => '<b class="s' + y[1] + '">' + y[0] + ' ' + y[2] + '</b>').join('') + '</span>' + (apuntado([e]).length ? '<span>📌 Javi tiene ' + cosas(apuntado([e]).length) + ' de aquí para contarle el próximo día.</span>' : m || x ? '<span>Los errores los vemos en clase.</span>' : '');
 }
+/** Lo que Javi tiene apuntado para contarle el próximo día, sin decir qué es: los ejercicios con nota suya en las entregas con su vale. Si ya ha tenido clase después de apuntarlo, se da por contado. */
+function apuntado(l){
+  const ult = ((datos && datos.clases) || []).reduce((m, c) => c.fecha > m ? c.fecha : m, ''), t = {};
+  l.forEach(e => Object.keys(e.marcas || {}).forEach(f => (e.marcas[f].a || []).forEach(a => { if (a[1] >= ult) t[a[0] || 'hoja ' + f] = 1; })));
+  return Object.keys(t);
+}
+const cosas = n => n === 1 ? '1 cosa' : n + ' cosas';
 /** La foto derecha y con los colores puestos. Sin textos: solo bien, a medias o mal. */
 const COLOR = {o: '#1D8A63', n: '#D98B0C', x: '#CF3526'};
 function conColores(f, m, listo){
@@ -1196,6 +1205,9 @@ function conColores(f, m, listo){
       k.globalAlpha = .17; k.fillStyle = q; k.fillRect(x, y, an, al); k.globalAlpha = 1; k.strokeStyle = q; k.lineWidth = g; k.strokeRect(x, y, an, al);
       k.beginPath(); k.arc(cx, cy, R, 0, 7); k.fill(); k.strokeStyle = '#fff'; k.lineWidth = R / 3.6; k.lineCap = k.lineJoin = 'round'; k.beginPath();
       (e[1] === 'o' ? [[-.45, .02, -.1, .38], [-.1, .38, .48, -.36]] : e[1] === 'x' ? [[-.36, -.36, .36, .36], [.36, -.36, -.36, .36]] : [[-.45, 0, .45, 0]]).forEach(z => { k.moveTo(cx + z[0] * R, cy + z[1] * R); k.lineTo(cx + z[2] * R, cy + z[3] * R); }); k.stroke(); });
+    const pd = apuntado([{marcas: {f: m}}]), al = R * 1.9; k.font = '800 ' + Math.round(R * 1.15) + 'px sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle';
+    m.l.filter(e => pd.indexOf(e[0]) >= 0).forEach(e => { const an = k.measureText('Javi').width + R * 1.3, x = Math.max(2, e[2] * W / 1000 - g), y = Math.max(2, (e[4] - e[5]) * H / 1000 - al * .8);
+      k.fillStyle = '#1557D6'; k.beginPath(); if (k.roundRect) k.roundRect(x, y, an, al, al / 2); else k.rect(x, y, an, al); k.fill(); k.strokeStyle = '#fff'; k.lineWidth = Math.max(2, g / 2); k.stroke(); k.fillStyle = '#fff'; k.fillText('Javi', x + an / 2, y + al / 2); });
     listo(c.toDataURL('image/jpeg', .88));
   };
   i.src = f;
@@ -1208,7 +1220,9 @@ function pintaVer(){
   const id = verL[verN], f = vistas[id], i = $('#verI');
   $('#verT').textContent = f === 'mal' ? 'No se ha podido abrir la foto. Prueba otra vez en un momento.' : f ? '' : 'Abriendo la foto…';
   i.hidden = !f || f === 'mal'; if (!i.hidden){ i.src = f; i.className = verG % 180 ? 'tumb' : ''; i.style.transform = 'rotate(' + verG + 'deg)'; }
-  $('#verPie').hidden = !f || f === 'mal' || !((marcaDe(id) || {}).l || []).length;
+  const mr = marcaDe(id), jv = mr ? apuntado([{marcas: {[id]: mr}}]).length : 0;
+  $('#verPie').hidden = !f || f === 'mal' || !(((mr || {}).l || []).length || jv);
+  $('#verPieT').textContent = jv ? '📌 Aquí Javi tiene ' + (jv === 1 ? 'algo' : cosas(jv)) + ' que contarle. Apuntado para el próximo día.' : 'Los errores los vemos en clase.';
   $('#verAnt').hidden = $('#verSig').hidden = verL.length < 2; $('#verCu').textContent = verL.length > 1 ? 'Foto ' + (verN + 1) + ' de ' + verL.length : '';
 }
 async function traeVer(){
@@ -1875,7 +1889,7 @@ async function entrarClave(c, queda){
 /** El panel de la academia va en otro archivo, que solo se carga al entrar con su clave. */
 function cargaPanel(bien, fallo){
   if (window.ADMIN) return bien();
-  const s = document.createElement('script'); s.src = 'admin.js?v=10'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'admin.js?v=11'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
 }
 /** Pinta el campus con lo que ha contestado el servidor. */
 function abreCampus(r){
