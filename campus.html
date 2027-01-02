@@ -260,13 +260,14 @@
   .iG.g0{border-color:#C4452F}
   .iG.g1{border-color:#E9A93A}
   .iG.g2{border-color:#11966a}
+  .iG.g3{border-color:#8E0F0F;background:#FBE3E0;padding:10px 13px 4px;border-radius:0 12px 12px 0}
+  .iG.g3 h4,.iG.g3 p b{color:#8E0F0F}
+  .iG.g3 p{border-color:#EFC0BA}
+  .iG.g3 p span{color:#6E2A24}
   .iG h4{font-size:16px;font-weight:800}
   .iG p{padding:7px 0;border-top:1px solid #e3e8ee;margin-top:7px;font-size:16px;line-height:1.3}
   .iG p b{display:block;font-weight:600}
   .iG p span{font-size:14px;color:#5d6b82}
-  .iR{border:1px solid #d5deea;border-radius:12px;padding:11px 13px;margin-top:8px}
-  .iR b{font-size:16px;line-height:1.25}
-  .iR p{font-size:15px;line-height:1.4;margin-top:4px}
   @media(min-width:640px){.inf{padding:24px 24px 20px}}
   .po{background:#fff;color:#1e2a47;border-radius:18px;padding:17px 16px 16px}
   .po h2{font-size:24px;line-height:1.1;margin-bottom:12px}
@@ -281,6 +282,8 @@
   .poA em{flex:none;font-style:normal;font-weight:800;font-size:22px;line-height:1;color:#0d7d57;text-align:center;font-variant-numeric:tabular-nums}
   .poA em small{display:block;font-size:11px;font-weight:600;color:#5d6b82;margin-top:2px}
   .poE{font-size:16px;line-height:1.4;margin:-4px 0 13px}
+  .trL p{font-size:14px;line-height:1.4}
+  .trL p+p{margin-top:5px}
   .poA.gr{padding:15px 0}
   .poA.gr b{font-size:20px}
   .po>.poA:last-child,.po>.poS:last-child,.po>.poF:last-child{padding-bottom:2px}
@@ -556,8 +559,8 @@
       <div id="fmPreg"></div>
     </div>
     <div data-f="asig">
-      <div id="fmUna"></div>
       <div id="fmAva"></div>
+      <div id="fmUna"></div>
       <div id="fmDos"></div>
     </div>
   </div>
@@ -927,7 +930,7 @@ function sectores(tit, l){
 const GRUPOS = ['Le cuesta', 'Falta comprobarlo', 'Le va saliendo', 'Sin empezar'];
 function estadoTema(t){
   const [f, m, e] = t;
-  if (!enSuma(t, 'h')) return [3, ''];
+  if (!enSuma(t, 'h')) return [3, 'No ha hecho ninguno todavía, y debería saberlo'];
   if (e.c >= 3) return [e.pc >= 70 ? 2 : 0, 'Tipo examen: ' + e.o + ' bien de ' + e.c];
   return [1, !e.h ? (m.h ? 'No ha hecho ninguno de tipo examen' : 'Solo ha hecho ejercicios fáciles') : !e.c ? 'Tipo examen: ' + e.h + (e.h === 1 ? ' hecho' : ' hechos') + ', sin acabar o sin comprobar' : 'Muy pocos de tipo examen: ' + e.o + ' bien de ' + e.c];
 }
@@ -1036,12 +1039,15 @@ function pintaAlumno(){
   $('#fmEx').innerHTML = ex.map(examenF).join('') || '<div class="vacio">No hay ningún examen apuntado.</div>';
   if (fmV !== 'asig') return;
   const x = datosDe(fmA), v = comoVa(fmA), n = notas.filter(y => misma(y.asig, fmA)), e = ex.filter(y => exDe(y, fmA)), caja = (t, h) => h ? '<div class="tanda"><span>' + t + '</span></div>' + h : '';
-  $('#fmUna').innerHTML = (v ? '<div class="po so1">' + semaforoF(fmA, v, v.pal.charAt(0).toUpperCase() + v.pal.slice(1)) + '</div>' : '') + detalleF(x.deb, x.ent);
+  /* El orden es de Javier (2/01/2027): cómo va, el diagnóstico, lo que ha mandado y, al final, en qué se está trabajando, sin que ocupe. */
+  const tr = (datos.progreso || []).filter(y => misma(y.asig, fmA) && y.bien + y.mal && y.trabajar);
+  $('#fmUna').innerHTML = (v ? '<div class="po so1">' + semaforoF(fmA, v, 'Diagnóstico: ' + v.pal) + '</div>' : '') + detalleF(x.deb, x.ent) +
+    caja('En qué estamos trabajando', tr.length ? '<div class="caja trL">' + tr.map(y => '<p><b>' + esc(y.tema) + ':</b> ' + esc(y.trabajar) + '</p>').join('') + '</div>' : '');
   $('#fmDos').innerHTML = caja('Próximos exámenes', x.deb.length && e.length < 2 && !(e[0] || {}).tema ? '' : e.map(examenF).join('')) + caja('Notas del boletín', n.length ? boletin(n) : '');
 }
 /** Lo que le toca y lo que ha mandado, con sus fotos. */
-const detalleF = (deb, ent) => '<div class="tanda"><span>Qué le toca ahora</span></div>' + (deb.length ? deberesF(deb) : '<div class="vacio">Ahora mismo no tiene nada puesto.</div>') + (conEntregas() ? '<div class="debB" style="margin:0 0 4px">' + botonFotos(OTROS, 'Mandar otros ejercicios') + '</div>' : '') +
-  (ent.length ? '<div class="tanda"><span>Envíos hechos desde casa</span></div>' + enviosF(ent) : '');
+const detalleF = (deb, ent) => (ent.length ? '<div class="tanda"><span>Envíos hechos desde casa</span></div>' + enviosF(ent) : '') +
+  '<div class="tanda"><span>Qué le toca ahora</span></div>' + (deb.length ? deberesF(deb) : '<div class="vacio">Ahora mismo no tiene nada puesto.</div>') + (conEntregas() ? '<div class="debB" style="margin:0 0 4px">' + botonFotos(OTROS, 'Mandar otros ejercicios') + '</div>' : '');
 /** Lo que tiene día: tareas y exámenes. Las clases no, porque pueden cambiar. */
 function paraCalendario(){
   const h = iso(hoy());
@@ -1114,17 +1120,17 @@ function pintaAvance(){
   const p = (datos.progreso || []).filter(x => x.bien + x.mal), suma = (l, k) => l.reduce((s, x) => s + x[k], 0), pc = (x, y) => Math.round(100 * x / y) + ' %';
   const cas = (c, n) => ('<i class="' + c + '"></i>').repeat(n), cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
   $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i && misma(a, fmA)).map(a => {
-    const l = p.filter(x => x.asig === a), b = suma(l, 'bien'), c = b + suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
+    const l = p.filter(x => x.asig === a), b = suma(l, 'bien'), c = b + suma(l, 'mal'), f = l.map(x => x.hasta).sort().pop();
     const nv = niveles((datos.progreso || []).filter(x => x.asig === a));
     const porNivel = nv ? '<p class="iD">' + fraseNivel(nv) + '.</p><div class="iQs">' + sectores('Lo que hace', [['fáciles', nv[0].h, '#A9CFE3'], ['medios', nv[1].h, '#4D94BA'], ['de tipo examen', nv[2].h, '#0F3A4D']]) +
       (nv[2].h ? sectores('Los de tipo examen', [['bien', nv[2].o, '#11966a'], ['fallados', nv[2].x, '#E9A93A'], ['sin acabar o sin comprobar', nv[2].s, '#B9C3D0']]) : '') + '</div>' : '';
     const temas = nv ? (datos.progreso || []).filter(x => x.asig === a && niveles0(x)).map(x => [x.tema].concat(estadoTema(niveles0(x)))) : [];
     return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2>' + (f ? '<p class="iS">Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '</p>' : '') +
       (nv ? porNivel : '<div class="iK">' + cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos') + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div>') + '<p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
-      (nv ? '<h3>Tema a tema</h3><p class="iS">Según los ejercicios de tipo examen. Con los fáciles no basta para decir que lo sabe.</p>' + GRUPOS.map((g, i) => [g, temas.filter(t => t[1] === i)]).filter(g => g[1].length).map(g => '<div class="iG g' + GRUPOS.indexOf(g[0]) + '"><h4>' + g[0] + '</h4>' + g[1].map(t => '<p><b>' + esc(t[0]) + '</b>' + (t[2] ? '<span>' + t[2] + '</span>' : '') + '</p>').join('') + '</div>').join('') : '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
+      (nv ? '<h3>Tema a tema</h3><p class="iS">Según los ejercicios de tipo examen. Con los fáciles no basta para decir que lo sabe.</p>' + [3, 0, 1, 2].map(i => [GRUPOS[i], temas.filter(t => t[1] === i)]).filter(g => g[1].length).map(g => '<div class="iG g' + GRUPOS.indexOf(g[0]) + '"><h4>' + g[0] + '</h4>' + g[1].map(t => '<p><b>' + esc(t[0]) + '</b>' + (t[2] ? '<span>' + t[2] + '</span>' : '') + '</p>').join('') + '</div>').join('') : '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
       l.map(x => { const n = x.bien + x.mal;
         return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div><div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('')) +
-      (tr.length ? '<h3>En qué estamos trabajando</h3>' + tr.map(x => '<div class="iR"><b>' + esc(x.tema) + '</b><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
+      '</div>';
   }).join('');
 }
 /** Solo informa: avisos, importes, formas de pago y datos de la academia. */
