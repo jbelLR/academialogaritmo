@@ -92,6 +92,12 @@
   .adG .c-ok{background:#1D7F63}.adG .c-mal{background:#C23B2A}.adG .c-med{background:#E0A33A}.adG .c-no{background:#A9B6BB}
   .adPr{margin-top:18px;border-block:1px solid #D5DEE1;padding:14px 0}
   .adPr h3{font-size:17px}
+  .adDi{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 34px;margin-bottom:12px}
+  .adDi div{font-size:14px;color:#52666F}.adDi b{display:block;font-size:26px;line-height:1.1;color:#12262F}
+  .adDt{max-width:860px}
+  #pAdmin .adDt .adG{margin-top:5px;width:150px;height:12px}
+  .adDt td small{display:block;font-size:14px;color:#52666F}
+  @media(max-width:560px){.adDi{grid-template-columns:repeat(2,auto)}.adDt .ba{display:none}}
   .adPr summary{cursor:pointer;margin-top:12px;min-height:30px}
   .adPr summary h3{display:inline}
   .adPr details .adBl{margin-top:8px}
@@ -135,6 +141,7 @@
   const P = $('#pAdmin'), borr = {};                          // borr: comentarios y respuestas a medio escribir, solo mientras el panel está abierto
   const prog = {};                                            // progreso del dosier de cada alumno, según se van abriendo
   const det = {}, fot = {};                                     // lo que ha mandado cada alumno, con su corrección, y las fotos ya bajadas
+  const vuelta = {}, giradas = {};                              // giros hechos a mano, y las fotos ya enderezadas
   let DOS = null, ejer = '', zoom = 1, marcas = true;          // DOS: los dosieres (bloques y enunciados), sin datos de nadie
   let d = null, L = [], busca = '', filtro = 'todos', sel = '', ent = 0, foto = 0;
   const dia = s => fechaMedia(s), plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
@@ -246,6 +253,20 @@
       return k === a1 ? tit + cuerpo : '<details><summary>' + tit + '</summary>' + cuerpo + '</details>';
     }).join('');
   }
+  /** Qué ha mandado cada día: envíos, fotos y ejercicios. Un ejercicio repetido el mismo día cuenta una vez. */
+  function porDias(l){
+    const x = det[l.id], env = (x ? hojas(l) : l.a ? l.a.entregas : l.ent).map(e => ({f: String(e.recibida || e.fecha || '').slice(0, 10), n: Array.isArray(e.fotos) ? e.fotos.length : +e.fotos || 0})).filter(e => e.f); if (!env.length) return '';
+    const D = {}, de = f => D[f] = D[f] || {env: 0, fot: 0, ej: {}, sin: 0};
+    env.forEach(e => { const z = de(e.f); z.env++; z.fot += e.n; });
+    if (x) hojas(l).forEach(e => { const z = D[String(e.recibida).slice(0, 10)]; if (z) e.fotos.map(idFoto).forEach(i => { const c = corrDe(l, i); if (!c){ z.sin++; return; } limpiaEj(c).forEach(y => { const k = c.dosier + ' ' + y[0]; if (!z.ej[k] || PESO[y[1]] > PESO[z.ej[k]]) z.ej[k] = y[1]; }); }); });
+    const ds = Object.keys(D).sort(), ya = {}; ds.forEach(f => { D[f].rep = 0; Object.keys(D[f].ej).forEach(k => { if (ya[k]) D[f].rep++; ya[k] = 1; }); });
+    const sum = k => ds.reduce((n, f) => n + D[f][k], 0), cu = (z, t) => Object.values(z.ej).filter(v => t.indexOf(v) >= 0).length, dato = (n, t) => '<div><b>' + n + '</b>' + t + '</div>';
+    return '<section class="adX"><h3>Lo que ha mandado cada día</h3><div class="adDi">' + dato(ds.length, ds.length === 1 ? 'día' : 'días') + dato(sum('env'), 'envíos') + dato(sum('fot'), 'fotos') + dato(x ? Object.keys(ya).length : '…', 'ejercicios distintos') + '</div>' +
+      '<table class="adDe adDt"><thead><tr><th>Día</th><th>Fotos</th><th>Ejercicios</th><th>Cómo han ido</th><th class="ba"></th></tr></thead><tbody>' + ds.slice().reverse().map(f => {
+        const z = D[f], n = Object.keys(z.ej).length, g = [['ok', cu(z, 'o'), 'bien'], ['med', cu(z, 'pn'), 'a medias o sin pasos'], ['mal', cu(z, 'x'), 'mal']].filter(y => y[1]);
+        return '<tr><td>' + esc(dia(f)) + '</td><td>' + z.fot + '<small>' + plural(z.env, 'envío', 'envíos') + '</small></td><td>' + (!x ? '…' : n || '—') + (z.rep ? '<small>' + z.rep + ' ya ' + (z.rep === 1 ? 'mandado' : 'mandados') + ' antes</small>' : '') + '</td><td style="white-space:normal">' +
+          g.map(y => '<span class="c-' + y[0] + '"><b>' + y[1] + '</b> ' + y[2] + '</span>').join(', ') + (x && z.sin ? '<small>' + plural(z.sin, 'foto', 'fotos') + ' sin ejercicios contados</small>' : '') + '</td><td class="ba">' + (n ? '<div class="adG">' + g.map(y => '<i class="c-' + y[0] + '" style="flex:' + y[1] + '"></i>').join('') + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></section>';
+  }
   const idAbierta = () => ($('#adFo') || {dataset: {}}).dataset.id || '';
   /** El progreso llega con lo que ve la familia. Se pide una vez por alumno y se vuelve a pedir con «Actualizar». */
   async function pideProgreso(l){
@@ -293,6 +314,17 @@
     const F = $('#adFo'); if (F && F.dataset.id === id) pintaFoto();
   }
   const COL = {o: '#1D8A63', x: '#CF3526', n: '#D98B0C', p: '#D98B0C'}, NOM = {o: 'Bien', p: 'Resultado bien, sin pasos', x: 'Mal', n: 'A medias o no se lee'}, PESO = {o: 3, p: 2, n: 1, x: 1};
+  /** Lo que hay que girar una foto para verla derecha. Va al principio de la nota de la hoja («↻90»); las marcas se cuentan con la foto ya derecha. */
+  const giroDe = (c, id) => c ? +((String(c.nota || '').match(/^↻(90|180|270)\b/) || [])[1] || 0) : vuelta[id] || 0;
+  const notaDe = c => String(c.nota || '').replace(/^↻\d+\s*/, '');
+  function endereza(id, g, listo){
+    const k = id + '|' + g; if (!g) return listo(fot[id]); if (giradas[k]) return listo(giradas[k]);
+    const i = new Image(); i.onload = () => {
+      const w = i.naturalWidth, h = i.naturalHeight, z = document.createElement('canvas'), x = z.getContext('2d'); z.width = g === 180 ? w : h; z.height = g === 180 ? h : w;
+      x.translate(z.width / 2, z.height / 2); x.rotate(g * Math.PI / 180); x.drawImage(i, -w / 2, -h / 2);
+      const q = Object.keys(giradas); if (q.length > 30) delete giradas[q[0]]; listo(giradas[k] = z.toDataURL('image/jpeg', .9));
+    }; i.src = fot[id];
+  }
   /** La foto con las marcas. Los sitios van en milésimas del ancho y del alto: [ejercicio, estado, izquierda, derecha, centro, medio alto, marca, nota]. */
   function pintaFoto(){
     const F = $('#adFo'); if (!F) return; const id = F.dataset.id, l = L.find(x => x.id === sel), c = corrDe(l, id);
@@ -312,7 +344,7 @@
       }
       if (ejer) centra();
     };
-    img.src = fot[id];
+    endereza(id, giroDe(c, id), u => { img.src = u; });
   }
   function centra(){ const F = $('#adFo'), g = F && F.querySelector('g[data-ej="' + ejer + '"]'); if (!g) return; const a = g.getBoundingClientRect(), b = F.getBoundingClientRect(); F.scrollTop += a.top - b.top - (b.height - a.height) / 2; F.scrollLeft += a.left - b.left - 30; }
   /** La corrección, ejercicio a ejercicio: primero lo que está mal. */
@@ -322,7 +354,7 @@
       '<input id="adNota" maxlength="300" aria-label="Nota sobre el ejercicio" placeholder="Nota para la academia" data-borr="mio|' + c.foto + '|' + e[0] + '" value="' + esc('mio|' + c.foto + '|' + e[0] in borr ? borr['mio|' + c.foto + '|' + e[0]] : e[9]) + '"><div class="adB"><button data-nota>Guardar nota</button>' + ((c.mio || {})[e[0]] ? '<button class="sec" data-mio="">Volver a lo de la IA</button>' : '') + '</div></div>';
     const uno = e => '<button class="adIt' + (e[0] === ejer ? ' sel' : '') + '" data-ej="' + e[0] + '"><b class="f-' + e[1] + '">' + e[0] + '</b>' + NOM[e[1]] + (e[1] !== e[8] ? ' (la IA decía: ' + NOM[e[8]].toLowerCase() + ')' : '') + (E[e[0]] ? '<span class="en">' + tex(E[e[0]]) + '</span>' : '<br>') + esc(e[7] || '') + (e[6] && (e[1] === 'x' || e[1] === 'n') ? ' <strong>' + esc(e[6]) + '</strong>' : '') + (e[9] ? '<span class="adSuyo">Tu nota: ' + esc(e[9]) + '</span>' : '') + '</button>' + (e[0] === ejer ? mio(e) : '');
     const fichas = (l, cl) => '<div class="adOk">' + l.map(e => '<button data-ej="' + e[0] + '" class="' + cl + (e[0] === ejer ? ' sel' : '') + '"' + (e[7] ? ' title="' + esc(e[7]) + '"' : '') + '>' + e[0] + (e[9] ? ' ✎' : e[7] && e[1] === 'o' ? ' *' : '') + '</button>').join('') + '</div>' + l.filter(e => e[0] === ejer).map(uno).join('');
-    return '<h4>Corrección de la IA: <span class="c-ok">' + ok.length + ' bien</span>, ' + (de('p').length ? '<span class="c-med">' + de('p').length + ' sin pasos</span>, ' : '') + '<span class="c-med">' + de('n').length + ' a medias</span>, <span class="c-mal">' + de('x').length + ' mal</span></h4><p class="adOjo">Solo la ve la academia. ' + esc(c.nota) + ' Toca un ejercicio para cambiarlo.</p>' +
+    return '<h4>Corrección de la IA: <span class="c-ok">' + ok.length + ' bien</span>, ' + (de('p').length ? '<span class="c-med">' + de('p').length + ' sin pasos</span>, ' : '') + '<span class="c-med">' + de('n').length + ' a medias</span>, <span class="c-mal">' + de('x').length + ' mal</span></h4><p class="adOjo">Solo la ve la academia. ' + esc(notaDe(c)) + ' Toca un ejercicio para cambiarlo.</p>' +
       de('x').concat(de('n')).map(uno).join('') + (de('p').length ? '<h4>Resultado bien, pero sin pasos</h4>' + fichas(de('p'), 'sinp') : '') + (ok.length ? '<h4>Bien</h4>' + fichas(ok, '') : '') +
       '<h4><label for="adHoja">Tu nota de toda la hoja</label></h4><textarea id="adHoja" style="min-height:70px" maxlength="300" placeholder="Solo para la academia" data-borr="mio|' + c.foto + '|*">' + esc('mio|' + c.foto + '|*' in borr ? borr['mio|' + c.foto + '|*'] : hoja.t || '') + '</textarea><button class="sec" data-notahoja style="margin-top:8px">Guardar nota</button>';
   }
@@ -343,7 +375,7 @@
       (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
       '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
       '<div class="adV"><div><div class="adB">' + (ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
-      (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button>' : '') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
+      (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button>' : '<button class="sec" id="adGira">Girar</button>') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
       (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
       (!id ? '' : nuevo() ? '<div class="adFo" id="adFo" data-id="' + id + '" tabindex="0" aria-label="Foto de la hoja"></div>' : '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + id + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>') + '</div>' +
       '<div>' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
@@ -371,7 +403,7 @@
     const a = l.a, nom = esc(l.nombre.split(' ')[0]); let h = '<button class="sec" id="adVolver">‹ Alumnos</button><div class="adH"><div><h2 tabindex="-1" id="adNom">' + esc(l.nombre) + '</h2><p>' + esc(a ? (a.curso || 'Sin curso') + (a.activo ? '' : ' · no puede entrar') + ' · ' + (l.pr ? 'Próxima clase: ' + dia(l.pr.fecha) + deA(l.pr) : 'Sin próxima clase') : 'No está en la lista de alumnos del campus') + '</p></div>';
     if (a) h += '<div class="adB"><button class="sec" data-ver>Ver como ' + nom + '</button><button class="sec" data-ver="fam">Ver como su familia</button></div>';
     h += '</div>' + (a ? '<section class="adPr" id="adProg">' + progreso(l) + '</section>' : '') +
-      (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + visor(l) + (a ? deberes(l) : '');
+      (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + porDias(l) + visor(l) + (a ? deberes(l) : '');
     if (a){
       const ex = a.examenes.slice().sort((x, y) => (x.fecha || '9') < (y.fecha || '9') ? -1 : 1)[0], dt = (t, v) => '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>';
       h += '<section class="adX"><h3>Sus datos</h3>' + (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
@@ -416,7 +448,7 @@
     }
     const b = ev.target.closest('button'); if (!b) return;
     const l = L.find(x => x.id === sel);
-    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog, det, fot].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
+    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog, det, fot, vuelta, giradas].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
     if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; [prog, det].forEach(o => Object.keys(o).forEach(k => delete o[k])); repinta(); } return; }
     if (b.id === 'adVolver') return P.classList.remove('ficha');
     if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
@@ -427,6 +459,7 @@
     if ('mio' in b.dataset){ return anota(l, ejer, b.dataset.mio, b.dataset.mio ? ($('#adNota') || {}).value || '' : ''); }
     if ('nota' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, m.e || '', $('#adNota').value); }
     if ('notahoja' in b.dataset) return anota(l, '*', '', $('#adHoja').value);
+    if (b.id === 'adGira'){ const i = idAbierta(); vuelta[i] = ((vuelta[i] || 0) + 90) % 360; return pintaFoto(); }
     if (b.id === 'adMar'){ marcas = !marcas; return repasa(); }
     if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
     if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');

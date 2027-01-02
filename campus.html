@@ -1761,7 +1761,7 @@ async function entrarClave(c, queda){
 /** El panel de la academia va en otro archivo, que solo se carga al entrar con su clave. */
 function cargaPanel(bien, fallo){
   if (window.ADMIN) return bien();
-  const s = document.createElement('script'); s.src = 'admin.js?v=4'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'admin.js?v=5'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
 }
 /** Pinta el campus con lo que ha contestado el servidor. */
 function abreCampus(r){
