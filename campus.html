@@ -282,6 +282,11 @@
   .poA em{flex:none;font-style:normal;font-weight:800;font-size:22px;line-height:1;color:#0d7d57;text-align:center;font-variant-numeric:tabular-nums}
   .poA em small{display:block;font-size:11px;font-weight:600;color:#5d6b82;margin-top:2px}
   .poE{font-size:16px;line-height:1.4;margin:-4px 0 13px}
+  .recB{display:block;width:100%;background:#E9A93A;color:#20160A;font-weight:800;font-size:17px;border-radius:14px;padding:14px;margin-top:10px}
+  .rec{background:rgba(255,255,255,.1);border-radius:14px;padding:12px 15px;margin-top:10px;font-size:16px;line-height:1.4}
+  .rec small{display:block;font-size:14px;opacity:.85;margin-top:3px}
+  .rec button{font-size:14px;padding:8px 12px;margin-top:9px}
+  #reT{display:block;width:100%;font:inherit;font-size:18px;line-height:1.4;padding:11px 13px;border:2px solid #cfdbe0;border-radius:12px;background:#fff;color:#12303c;resize:vertical}
   .trL p{font-size:14px;line-height:1.4}
   .trL p+p{margin-top:5px}
   .poA.gr{padding:15px 0}
@@ -292,10 +297,6 @@
   .poS{display:flex;gap:12px;width:100%;text-align:left;font-weight:400;font-size:16px;line-height:1.4;color:#1e2a47;background:none;border-radius:0;border-top:1px solid #d5deea;padding:12px 0}
   .poS i{flex:none;width:22px;height:22px;border-radius:50%;margin-top:1px}
   .poS .poN{display:block;font-size:19px;line-height:1.25;margin-bottom:3px}
-  .poR{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:10px}
-  .poR button{background:rgba(255,255,255,.12);color:#fff;font-size:15px;padding:13px 10px;display:flex;align-items:center;gap:9px;text-align:left}
-  .poR i{font-style:normal;font-size:19px}
-  @media(min-width:640px){.poR{grid-template-columns:repeat(3,1fr)}}
   .oaI{font-size:15.5px;line-height:1.45;margin:10px 0 2px}
   .plA{display:block;font-size:12.5px;font-weight:800;color:#E9A93A;margin-bottom:1px}
   .fmX{font-size:15px;line-height:1.4;opacity:.82;margin:0 2px 11px}
@@ -972,16 +973,28 @@ function resumenF(sig, cuandoV, toca, det, noViene){
 }
 /** Debajo del resumen: las asignaturas, y dentro de cada una, todo el detalle (Javier, 2/01/2027). */
 function portada(){
-  const con = !real || version >= 13, nav = (x, t, q) => '<button class="fmN peq mt" ' + x + '><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
+  const nav = (x, t, q) => '<button class="fmN peq mt" ' + x + '><span><b>' + t + '</b>' + q + '</span><i class="flecha">›</i></button>';
   return '<div class="po"><h2>Seguimiento detallado</h2>' + (susAsignaturas().map(a => '<button class="poA gr" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b></span><i>›</i></button>').join('') || '<p class="poE">Todavía no están puestas sus asignaturas.</p>') + '</div>' +
-    '<div class="poR">' + (conEntregas() ? '<button data-cualfotos><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '</div>' +
+    (conRecados() ? '<button class="recB" data-recado="">✉️ Decirle algo al profe para la próxima clase</button>' : '') + recadosF(datos.recados || [], true) +
     nav('data-ir="alumno"', 'Exámenes, notas y asistencia', 'Y su horario') + nav('data-ir="tramites"', 'La academia', 'Factura, pagos y documentos');
 }
-/** De qué son las fotos: lo siguiente de cada asignatura u otra cosa. */
-function cualFotos(){
-  const l = susAsignaturas().map(a => datosDe(a).deb.find(d => !entregasDe(d.que).length)).filter(Boolean);
-  if (!l.length) return eligeFotos(OTROS);
-  abrir('<h2>Mandar fotos</h2><label for="cfQ">¿De qué son?</label><select id="cfQ">' + l.map((d, i) => '<option value="' + i + '">' + esc((d.asig ? d.asig + ': ' : '') + tituloCorto(d.que).replace(/: ejercicios .*$/, '')) + '</option>').join('') + '<option value="">Otros ejercicios</option></select>', async () => { const v = $('#cfQ').value; eligeFotos(v === '' ? OTROS : l[+v].que); }, 'Elegir fotos');
+/* ───────── recado de la familia para el profe ───────── */
+const conRecados = () => susAsignaturas().length > 0 && (!real || version >= 21);
+/** Los recados puestos: cada uno con su asignatura y si el profe ya lo ha visto. */
+const recadosF = (l, conAsig) => l.map(x => '<div class="rec"><p>' + (conAsig ? '<b>Para el profe de ' + esc(x.asig) + ':</b> ' : '<b>Para el profe:</b> ') + esc(x.texto) + '</p><small>' + (x.visto ? '✔ El profe lo ha visto' : 'Lo verá el profe antes de su próxima clase') + '</small>' + (x.visto ? '' : '<button class="sec" data-recado="' + esc(x.asig) + '">Cambiarlo</button>') + '</div>').join('');
+function escribeRecado(asig){
+  const sus = susAsignaturas(), de = a => ((datos.recados || []).find(x => x.asig === a && !x.visto) || {}).texto || '';
+  abrir('<h2>Para la próxima clase</h2>' + (asig || sus.length < 2 ? '<p>' + esc(asig || sus[0]) + '</p><input type="hidden" id="reA">' : '<label for="reA">¿Al profe de qué asignatura?</label><select id="reA">' + sus.map(a => '<option>' + esc(a) + '</option>').join('') + '</select>') +
+    '<label for="reT">¿Qué tiene que saber el profe?</label><textarea id="reT" maxlength="200" rows="3" placeholder="Por ejemplo: que se centre en el comentario de texto"></textarea>' +
+    '<div class="ojo">Lo lee su profe antes de la clase. Para cambiar un día o una hora, por WhatsApp. No pongáis nada de salud ni datos personales.</div>',
+    async () => {
+      const a = $('#reA').value, x = $('#reT').value.trim(); if (!x && !de(a)) return 'Escribe el recado.';
+      if (real){ cargando('Enviando…', 500); const q = await api({accion: 'recado', asig: a, texto: x}); cargando(''); if (!q.ok) return q.error || 'No se ha enviado. Prueba otra vez.'; if (!datos) return; datos.recados = q.recados || []; peticiones = q.peticiones || peticiones; }
+      else datos.recados = (datos.recados || []).filter(y => y.asig !== a).concat(x ? [{asig: a, texto: x}] : []);
+      pintar(); toast(!x ? 'Recado quitado' : real ? '✔ Enviado. Lo verá el profe.' : '✔ Apuntado. En el ejemplo no le llega a nadie.');
+    }, 'Enviar');
+  if ($('#reA').type === 'hidden') $('#reA').value = asig || sus[0];
+  const pon = () => { $('#reT').value = de($('#reA').value); }; $('#reA').onchange = pon; pon();
 }
 /** Lo de una asignatura. Lo que no dice de cuál es va a la primera, para que nada se quede sin ver. */
 function datosDe(a){
@@ -1043,7 +1056,8 @@ function pintaAlumno(){
   const tr = (datos.progreso || []).filter(y => misma(y.asig, fmA) && y.bien + y.mal && y.trabajar);
   $('#fmUna').innerHTML = (v ? '<div class="po so1">' + semaforoF(fmA, v, 'Diagnóstico: ' + v.pal) + '</div>' : '') + detalleF(x.deb, x.ent) +
     caja('En qué estamos trabajando', tr.length ? '<div class="caja trL">' + tr.map(y => '<p><b>' + esc(y.tema) + ':</b> ' + esc(y.trabajar) + '</p>').join('') + '</div>' : '');
-  $('#fmDos').innerHTML = caja('Próximos exámenes', x.deb.length && e.length < 2 && !(e[0] || {}).tema ? '' : e.map(examenF).join('')) + caja('Notas del boletín', n.length ? boletin(n) : '');
+  const bot = (conRecados() && !(datos.recados || []).some(y => misma(y.asig, fmA) && !y.visto) ? '<button class="sec" data-recado="' + esc(fmA) + '">✉️ Decirle algo al profe</button>' : '') + (!real || version >= 9 ? '<button class="sec" data-exde="' + esc(fmA) + '">📅 Apuntar examen</button>' : '');
+  $('#fmDos').innerHTML = recadosF((datos.recados || []).filter(y => misma(y.asig, fmA))) + (bot ? '<div class="debB">' + bot + '</div>' : '') + caja('Próximos exámenes', x.deb.length && e.length < 2 && !(e[0] || {}).tema ? '' : e.map(examenF).join('')) + caja('Notas del boletín', n.length ? boletin(n) : '');
 }
 /** Lo que le toca y lo que ha mandado, con sus fotos. */
 const detalleF = (deb, ent) => (ent.length ? '<div class="tanda"><span>Envíos hechos desde casa</span></div>' + enviosF(ent) : '') +
@@ -1848,10 +1862,11 @@ function abrir(html, alGuardar, boton){
 }
 function cerrar(){ $('#vent').classList.remove('on'); }
 
-function apuntarExamen(prev){
+function apuntarExamen(prev, solo){
+  const asigs = solo ? [solo] : familia && susAsignaturas().length ? susAsignaturas() : ASIGNATURAS;
   prev = prev && prev.asig ? prev : null;                  // al pulsar «Apuntar» llega el clic, no un examen
   abrir('<h2>' + (prev ? 'Cambiar el examen' : 'Apuntar un examen') + '</h2>' +
-    '<label for="exAsig">Asignatura</label><select id="exAsig">' + ASIGNATURAS.map(x => '<option>' + x + '</option>').join('') + '</select>' +
+    '<label for="exAsig">Asignatura</label><select id="exAsig">' + asigs.map(x => '<option>' + esc(x) + '</option>').join('') + '</select>' +
     '<label for="exTipo">¿Qué es?</label><select id="exTipo"><option>Examen</option><option>Recuperación</option><option value="PCE">PCE o selectividad</option></select>' +
     '<label for="exFecha">¿Qué día?</label><input id="exFecha" type="date" min="' + iso(hoy()) + '">' +
     '<label id="exDudaL" style="display:flex;gap:10px;align-items:center;font-size:16px"><input type="checkbox" id="exDuda" style="width:22px;height:22px;flex:none;margin:0;padding:0">Creo que es ese día, pero no estoy seguro</label>' +
@@ -1964,7 +1979,7 @@ function abreCampus(r){
   if (mirando){ $('#miraT').textContent = 'Lo que ve ' + (familia ? 'la familia de ' : '') + mirando.nombre; cajon = ''; mio = VACIO(); }
   else { cajon = (familia ? 'campusF:' : 'campus:') + r.alumno.id; leeMio(); }
   if (familia){
-    datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], informacion: r.informacion || [], importes: r.importes || [], documentos: r.documentos || [], notas: r.notas || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
+    datos = Object.assign({}, r.alumno, {clases: r.clases, faltas: r.faltas || [], examenes: r.examenes, programa: r.programa, sueltas: r.sueltas, periodos: r.periodos, deberes: r.deberes, progreso: r.progreso || [], informacion: r.informacion || [], importes: r.importes || [], documentos: r.documentos || [], notas: r.notas || [], recados: r.recados || [], material: [], visto: {}, ficha: {centro: '', objetivo: '', extra: [], asigs: []}});
     version = r.version; fichaEnHoja = false; ponPeticiones(r.delAlumno); peticiones = r.peticiones; mio.entregas = r.entregas || []; return empezar();
   }
   const asigs = r.examenes.concat(r.programa).map(x => x.asig).filter((a, i, l) => a && l.indexOf(a) === i);
@@ -2029,15 +2044,14 @@ $('#entrar').onclick = () => entrarClave($('#clave').value.trim().toLowerCase(),
 $('#clave').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('#entrar').click(); });
 $('#miraV').onclick = () => ADMIN.vuelve();
 $('#salir').onclick = () => { if (mirando) return ADMIN.vuelve(); sesion(false); if (mio.pend) mandaFicha(); guardaClave(''); clave = ''; real = false; datos = null; try { sessionStorage.removeItem('campusZona'); } catch(e){} $('#errClave').style.display = 'none'; ver('pEntrar'); };
-$('#masExamen').onclick = $('#fmMasEx').onclick = apuntarExamen;
+$('#masExamen').onclick = $('#fmMasEx').onclick = () => apuntarExamen();
 $('#exCambiar').onclick = () => { const e = examenes().find(x => x.id === exId); if (e) apuntarExamen(e); };
 $('#fmOtras').onclick = ev => { const b = ev.target.closest('[data-otra]'); if (b) preguntaAsignatura(b.dataset.otra); };
 $('#fmCalen').onclick = pasaCalendario;
 $('#fmIA').onclick = copiaIA;
 $('#fmMasNota').onclick = apuntaBoletin;
 $('#fmAtras').onclick = () => { const st = history.state; if (st && st.fm) history.back(); else pantallaDe(null); };
-$('#zFamilia').addEventListener('click', ev => { const b = ev.target.closest('[data-ir],[data-asig]'); if (b){ irFamilia(b.dataset.ir || 'asig', b.dataset.asig); }
-  const q = ev.target.closest('[data-rap]'); if (q) (q.dataset.rap === 'nota' ? apuntaBoletin : apuntarExamen)(); });
+$('#zFamilia').addEventListener('click', ev => { const b = ev.target.closest('[data-ir],[data-asig]'); if (b){ irFamilia(b.dataset.ir || 'asig', b.dataset.asig); } });
 $('#calAnt').onclick = () => mueveMes(-1);
 $('#calSig').onclick = () => mueveMes(1);
 $('#reiniciar').onclick = () => {
@@ -2052,7 +2066,8 @@ $('#pCampus').addEventListener('click', ev => {
   if (b.dataset.papel) pidePapel(b.dataset.papel);
   if (b.dataset.copia) navigator.clipboard.writeText(b.dataset.copia).then(() => toast('✔ Copiado'), () => toast('No se ha podido copiar. Mantén pulsado el número.'));
   if (b.dataset.fotos) eligeFotos(b.dataset.fotos);
-  if ('cualfotos' in b.dataset) cualFotos();
+  if ('recado' in b.dataset) escribeRecado(b.dataset.recado);
+  if (b.dataset.exde) apuntarExamen(null, b.dataset.exde);
   if (b.dataset.debdia){ debSel = b.dataset.debdia; debMes = null; pintaDeberes(); }
   if (b.dataset.debmes){ debMes += +b.dataset.debmes; pintaDeberes(); }
   if (b.dataset.dice) escribeMensaje(b.dataset.dice);
