@@ -787,6 +787,14 @@ line-height: 1;
 .wa-flotante { position: fixed; bottom: 24px; right: 24px; z-index: 9998; width: 60px; height: 60px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0,0,0,0.3); transition: transform .2s ease, box-shadow .2s ease; }
 .wa-flotante:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
 @media (max-width: 600px) { .wa-flotante { width: 54px; height: 54px; bottom: 18px; right: 18px; } .wa-flotante svg { width: 28px; height: 28px; } }
+/* ===== Botón flotante de la calculadora: a la izquierda, para no tapar el de WhatsApp ni su burbuja ===== */
+.calc-flotante { position: fixed; bottom: 24px; left: 24px; z-index: 9998; height: 60px; padding: 0 22px 0 18px; border-radius: 30px; background: #f5b941; color: #112849; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1rem; text-decoration: none; box-shadow: 0 4px 14px rgba(0,0,0,0.3); transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.calc-flotante:hover { transform: scale(1.05); box-shadow: 0 6px 20px rgba(0,0,0,0.4); color: #112849; }
+.calc-flotante:focus-visible { outline: 3px solid #112849; outline-offset: 3px; }
+.calc-flotante svg { width: 28px; height: 28px; flex: none; }
+@media (max-width: 600px) { .calc-flotante { width: 54px; height: 54px; padding: 0; justify-content: center; bottom: 18px; left: 18px; } .calc-flotante span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (prefers-reduced-motion: reduce) { .calc-flotante { transition: none; } .calc-flotante:hover { transform: none; } }
+@media print { .calc-flotante { display: none; } }
 /* ===== Burbuja/popup tipo WhatsApp ===== */
 .wa-popup { position: fixed; right: 24px; bottom: 96px; z-index: 9998; width: 300px; max-width: calc(100vw - 48px); background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.28); opacity: 0; transform: translateY(14px); pointer-events: none; transition: opacity .3s ease, transform .3s ease; font-family: 'Segoe UI', Tahoma, sans-serif; }
 .wa-popup.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
@@ -1727,6 +1735,9 @@ l.classList.add('active');
 });
 });
 </script>
+<!-- BOTÓN FLOTANTE CALCULADORA -->
+<a href="calculadora.html" class="calc-flotante" title="Calculadora científica"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2.5"/><path d="M8 6.5h8"/><path d="M8 11.5h.01M12 11.5h.01M16 11.5h.01M8 15h.01M12 15h.01M8 18.5h.01M12 18.5h.01M16 15v3.5" stroke-width="2.6"/></svg><span>Calculadora</span></a>
+
 <!-- BOTÓN FLOTANTE WHATSAPP -->
 <a href="https://wa.me/34684790506?text=Hola%2C%20me%20gustar%C3%ADa%20informaci%C3%B3n%20sobre%20el%20nuevo%20curso.%20Asignatura%3A%20____%20%C2%B7%20Curso%3A%20____%20%C2%B7%20D%C3%ADas%20que%20me%20vienen%20bien%3A%20____%20%C2%B7%20Hora%3A%20____" class="wa-flotante" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp" title="Escríbenos por WhatsApp">
 <svg viewBox="0 0 24 24" width="30" height="30" fill="#fff" aria-hidden="true"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm0 18.15c-1.48 0-2.93-.4-4.2-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.18 8.18 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24 2.2 0 4.27.86 5.82 2.42a8.18 8.18 0 0 1 2.41 5.83c0 4.54-3.7 8.23-8.25 8.23zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.12-.17.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.14.17-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.41-.42-.56-.43h-.48c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.1-.22-.16-.47-.28z"/></svg>
@@ -2081,10 +2092,10 @@ l.classList.add('active');
 </script>
 <style>
 /* el aviso de cookies ocupa la franja inferior: se aparta el WhatsApp mientras esté visible */
-body.aviso-cookies-visible .wa-flotante { bottom: 118px; }
+body.aviso-cookies-visible .wa-flotante, body.aviso-cookies-visible .calc-flotante { bottom: 118px; }
 body.aviso-cookies-visible .wa-popup { bottom: 190px; }
 @media (max-width: 600px){
-  body.aviso-cookies-visible .wa-flotante { bottom: 150px; }
+  body.aviso-cookies-visible .wa-flotante, body.aviso-cookies-visible .calc-flotante { bottom: 150px; }
   body.aviso-cookies-visible .wa-popup { bottom: 216px; }
 }
 </style>
