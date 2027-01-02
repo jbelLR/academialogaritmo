@@ -92,12 +92,20 @@
   .adG .c-ok{background:#1D7F63}.adG .c-mal{background:#C23B2A}.adG .c-med{background:#E0A33A}.adG .c-no{background:#A9B6BB}
   .adPr{margin-top:18px;border-block:1px solid #D5DEE1;padding:14px 0}
   .adPr h3{font-size:17px}
-  .adDi{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:4px 34px;margin-bottom:12px}
-  .adDi div{font-size:14px;color:#52666F}.adDi b{display:block;font-size:26px;line-height:1.1;color:#12262F}
-  .adDt{max-width:860px}
-  #pAdmin .adDt .adG{margin-top:5px;width:150px;height:12px}
-  .adDt td small{display:block;font-size:14px;color:#52666F}
-  @media(max-width:560px){.adDi{grid-template-columns:repeat(2,auto)}.adDt .ba{display:none}}
+  .adFa{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px 28px}
+  .adFa>div{display:flex;gap:14px;border-top:1px solid #D5DEE1;padding-top:10px}
+  .adFa .n{font-size:30px;line-height:1;color:#B3261E;min-width:36px}
+  .adFa small{color:#52666F;font-size:14px}
+  #pAdmin .adFa .adOk{margin-top:6px}
+  #pAdmin .adFa .adOk button{background:#FBE9E7;color:#8F1D16}
+  #pAdmin .adFa .adOk button.fn{background:#FCEFD6;color:#6B4300}
+  .adPa.dibuja{cursor:crosshair;touch-action:none}
+  .adPa.dibuja svg [data-ej]{pointer-events:none}
+  .adSe{background:#E8F1FF;border:1px solid #9DBDF0;border-radius:10px;padding:12px 13px;margin:0 0 12px}
+  .adSe input,.adSe select{font:inherit;font-size:16px;padding:10px 12px;border-radius:9px;border:1px solid #8AA0A9;background:#fff;color:#12262F}
+  .adSe input{width:100%;margin:9px 0}
+  .adSe select{padding:6px 8px;margin-left:6px}
+  .adPu summary{cursor:pointer;font-size:17px;font-weight:700;min-height:32px}
   .adPr summary{cursor:pointer;margin-top:12px;min-height:30px}
   .adPr summary h3{display:inline}
   .adPr details .adBl{margin-top:8px}
@@ -253,19 +261,45 @@
       return k === a1 ? tit + cuerpo : '<details><summary>' + tit + '</summary>' + cuerpo + '</details>';
     }).join('');
   }
-  /** Qué ha mandado cada día: envíos, fotos y ejercicios. Un ejercicio repetido el mismo día cuenta una vez. */
-  function porDias(l){
-    const x = det[l.id], env = (x ? hojas(l) : l.a ? l.a.entregas : l.ent).map(e => ({f: String(e.recibida || e.fecha || '').slice(0, 10), n: Array.isArray(e.fotos) ? e.fotos.length : +e.fotos || 0})).filter(e => e.f); if (!env.length) return '';
-    const D = {}, de = f => D[f] = D[f] || {env: 0, fot: 0, ej: {}, sin: 0};
-    env.forEach(e => { const z = de(e.f); z.env++; z.fot += e.n; });
-    if (x) hojas(l).forEach(e => { const z = D[String(e.recibida).slice(0, 10)]; if (z) e.fotos.map(idFoto).forEach(i => { const c = corrDe(l, i); if (!c){ z.sin++; return; } limpiaEj(c).forEach(y => { const k = c.dosier + ' ' + y[0]; if (!z.ej[k] || PESO[y[1]] > PESO[z.ej[k]]) z.ej[k] = y[1]; }); }); });
-    const ds = Object.keys(D).sort(), ya = {}; ds.forEach(f => { D[f].rep = 0; Object.keys(D[f].ej).forEach(k => { if (ya[k]) D[f].rep++; ya[k] = 1; }); });
-    const sum = k => ds.reduce((n, f) => n + D[f][k], 0), cu = (z, t) => Object.values(z.ej).filter(v => t.indexOf(v) >= 0).length, dato = (n, t) => '<div><b>' + n + '</b>' + t + '</div>';
-    return '<section class="adX"><h3>Lo que ha mandado cada día</h3><div class="adDi">' + dato(ds.length, ds.length === 1 ? 'día' : 'días') + dato(sum('env'), 'envíos') + dato(sum('fot'), 'fotos') + dato(x ? Object.keys(ya).length : '…', 'ejercicios distintos') + '</div>' +
-      '<table class="adDe adDt"><thead><tr><th>Día</th><th>Fotos</th><th>Ejercicios</th><th>Cómo han ido</th><th class="ba"></th></tr></thead><tbody>' + ds.slice().reverse().map(f => {
-        const z = D[f], n = Object.keys(z.ej).length, g = [['ok', cu(z, 'o'), 'bien'], ['med', cu(z, 'pn'), 'a medias o sin pasos'], ['mal', cu(z, 'x'), 'mal']].filter(y => y[1]);
-        return '<tr><td>' + esc(dia(f)) + '</td><td>' + z.fot + '<small>' + plural(z.env, 'envío', 'envíos') + '</small></td><td>' + (!x ? '…' : n || '—') + (z.rep ? '<small>' + z.rep + ' ya ' + (z.rep === 1 ? 'mandado' : 'mandados') + ' antes</small>' : '') + '</td><td style="white-space:normal">' +
-          g.map(y => '<span class="c-' + y[0] + '"><b>' + y[1] + '</b> ' + y[2] + '</span>').join(', ') + (x && z.sin ? '<small>' + plural(z.sin, 'foto', 'fotos') + ' sin ejercicios contados</small>' : '') + '</td><td class="ba">' + (n ? '<div class="adG">' + g.map(y => '<i class="c-' + y[0] + '" style="flex:' + y[1] + '"></i>').join('') + '</div>' : '') + '</td></tr>'; }).join('') + '</tbody></table></section>';
+  /** Las hojas de examen y el ejercicio del dosier del que sale cada apartado. */
+  const EXAMEN = {examen3eso: {'1-1': ['1-61'], '1-2': ['1-75'], '2-1': ['2-44'], '2-2': ['2-74'], '3-1': ['3-38'], '3-2': ['3-72'], '3-3': ['3-61'], '4-1': ['4-32', '4-48'], '4-2': ['4-59'], '4-3': ['4-70'], '5-1': ['6-31', '6-33'], '5-2': ['6-62'], '6-1': ['8-49'], '6-2': ['8-61']}};
+  const MADRE = {examen3eso: 'mates3eso'}, base = (c, id) => (EXAMEN[c.dosier] || {})[id] || [id];
+  /** De qué tipo es un fallo. Manda lo que ponga la hoja entre corchetes al empezar la nota («[Signos] …»); si no, se saca de cómo está escrita. */
+  const TIPOS = [
+    ['No termina o no se ve', /^(Se queda|Solo copia|Copia un trozo|Lo deja en blanco|Solo pone|Solo pasa|No se (?:ve|lee)|Se lee|Calcula el corchete|Calcula bien|Apunta los datos|Hace solo|Pasa bien a fracción|Los números van bien|Desarrolla bien|Divide cada término|Escribe bien)/],
+    ['Multiplicar polinomios', /términos parecidos|cada exponente sube/],
+    ['Identidades notables', /doble producto|cuadrado de \d*x/],
+    ['Potencias de monomios', /exponente afecta/],
+    ['Ruffini', /Ruffini/],
+    ['Sacar todo el factor común', /^Saca solo/],
+    ['Quitar paréntesis y corchetes', /cambia(?:r)? (?:todos|los tres|el signo)|corchete|pierde el signo|^−2 · 3/],
+    ['Exponentes negativos', /exponentes se restan|⁻|exponente −/],
+    ['Simplificar al final', /[Ss]implificar|sin simplificar/],
+    ['Despejar', /despej|[Mm]ezcla presiones/],
+    ['Unidades y contestar la pregunta', /sin unidad|no dice qué/]];
+  const TEMA = {2: 'Operar con fracciones', 4: 'Decimales y fracciones'};
+  function tipoDe(c, e){
+    const t = String(e[7] || ''), m = t.match(/^\[([^\]\d][^\]]*)\]/); if (m) return m[1];
+    const x = TIPOS.find(y => y[1].test(t)); if (x) return x[0];
+    return (/^mates|^examen/.test(c.dosier) && TEMA[parseInt(base(c, e[0])[0], 10)]) || 'Cuentas y despistes';
+  }
+  /** En qué falla: los ejercicios mal o a medias, por tipo de fallo. Lo que en otra hoja ya está bien no sale. «×2» es que lo ha fallado en dos sitios distintos. */
+  function fallos(l){
+    const x = det[l.id]; if (!x || !x.correcciones.length) return '';
+    const F = {}, bien = {}, antes = {};
+    (prog[l.id] || []).forEach(q => Object.keys(DOS || {}).forEach(k => { const b = DOS[k].bloques.findIndex(z => z[0] === q.tema); if (DOS[k].asig === q.asig && b >= 0 && q.mapa) q.mapa.replace(/\|/g, '').split('').forEach((c, i) => { if (c === 'x') antes[k + ' ' + (b + DOS[k].ini) + '-' + (i + 1)] = 1; }); }));
+    x.correcciones.slice().sort((a, b) => a.dia < b.dia ? -1 : 1).forEach(c => limpiaEj(c).forEach(e => {
+      const k = (MADRE[c.dosier] || c.dosier) + ' ' + base(c, e[0])[0];
+      if (e[1] === 'o' || e[1] === 'p'){ if (!MADRE[c.dosier]) bien[k] = 1; return; }
+      const f = F[k] = F[k] || {en: {}, tipo: tipoDe(c, e), asig: /^fyq/.test(c.dosier) ? 'Física y Química' : 'Matemáticas'};
+      f.en[c.dosier] = 1; f.c = c; f.e = e;
+    }));
+    const G = {}; Object.keys(F).forEach(k => { const f = F[k]; if (bien[k]) return; f.n = Object.keys(f.en).length + (base(f.c, f.e[0]).some(b => antes[(MADRE[f.c.dosier] || f.c.dosier) + ' ' + b]) ? 1 : 0); const t = f.asig + '|' + f.tipo; (G[t] = G[t] || []).push(f); });
+    const T = Object.keys(G).sort((a, b) => G[b].length - G[a].length); if (!T.length) return '';
+    const H = hojas(l), fotos = H.reduce((n, e) => n + e.fotos.length, 0), ult = H.map(e => String(e.recibida)).sort().pop(), dos = T.some(t => t[0] === 'F') && T.some(t => t[0] === 'M');
+    return '<section class="adX"><h3>En qué falla</h3><div class="adFa">' + T.map(t => '<div><b class="n">' + G[t].length + '</b><div><b>' + esc(t.split('|')[1]) + '</b>' + (dos ? ' <small>' + esc(t.split('|')[0]) + '</small>' : '') + '<div class="adOk">' +
+      G[t].map(f => '<button data-ej="' + f.e[0] + '" data-hoja="' + f.c.foto + '" class="f' + f.e[1] + '" title="' + esc(sinSitio(f.e[7])) + '">' + (MADRE[f.c.dosier] ? 'Examen ' : '') + nomEj(f.c, f.e[0]) + (f.n > 1 ? ' ×' + f.n : '') + '</button>').join('') + '</div></div></div>').join('') + '</div>' +
+      '<p class="adLibre" style="max-width:none;margin-top:12px">Toca uno para verlo en su foto. «×2»: lo ha fallado dos veces. En total ha mandado ' + plural(fotos, 'foto', 'fotos') + '; lo último, el ' + esc(cuando(ult)) + '.</p></section>';
   }
   const idAbierta = () => ($('#adFo') || {dataset: {}}).dataset.id || '';
   /** El progreso llega con lo que ve la familia. Se pide una vez por alumno y se vuelve a pedir con «Actualizar». */
@@ -286,6 +320,39 @@
   /** Cómo se lee un ejercicio: «6-62» en un dosier; en un examen («examen…» en la columna Dosier) el 5-2 es el 5b. */
   const nomEj = (c, id) => /^examen/.test(c.dosier) ? id.replace(/-(\d+)$/, (m, n) => String.fromCharCode(96 + +n)) : id;
   const limpiaEj = c => c.ejercicios.filter(e => Array.isArray(e) && /^\d{1,2}-\d{1,3}$/.test(e[0]) && /^[opxn]$/.test(e[1])).map(e => { const m = (c.mio || {})[e[0]], f = e.slice(0, 8); f[8] = e[1]; f[9] = m ? m.t || '' : ''; if (m && /^[opxn]$/.test(m.e)){ f[1] = m.e; if (m.e !== e[1]) f[6] = m.e === 'p' ? 'sin pasos' : ''; } return f; });
+  /** Los círculos que dibuja la academia van dentro de su nota: «[izquierda,arriba,ancho,alto] texto», en milésimas de la foto ya derecha. */
+  const sitios = t => [...String(t || '').matchAll(/\[(\d{1,4}),(\d{1,4}),(\d{1,4}),(\d{1,4})\]/g)].map(m => m.slice(1).map(Number));
+  const sinSitio = t => String(t || '').replace(/\[\d{1,4},\d{1,4},\d{1,4},\d{1,4}\]\s*/g, '').trim();
+  const junto = (c, t) => c.map(x => '[' + x.join(',') + ']').join('') + (c.length && t ? ' ' : '') + t;
+  const RAPIDO = ['Ya lo ha fallado antes', 'Ponerle más como este', 'Verlo en clase'];
+  let senala = false, trazo = null;                            // trazo: el círculo recién dibujado, {foto, caja, ej}
+  /** El ejercicio que queda debajo del círculo, o «*» si no hay ninguno cerca. */
+  function debajo(c, b){
+    const x = b[0] + b[2] / 2, y = b[1] + b[3] / 2; let m = '*', d0 = 45;
+    limpiaEj(c).forEach(e => { const h = +e[5] || 13, dx = Math.max(e[2] - x, 0, x - e[3] - 40), dy = Math.max(Math.abs(y - e[4]) - h, 0), q = dx / 3 + dy; if (q < d0){ d0 = q; m = e[0]; } });
+    return m;
+  }
+  function cajaSenal(c){
+    if (!senala || !c) return '';
+    const mia = trazo && trazo.foto === c.foto;
+    return '<div class="adSe">' + (!mia ? '<b>Dibuja un círculo sobre la foto.</b> Luego escribes qué pasa ahí.' :
+      '<label><b>Sobre</b><select id="adSeEj">' + limpiaEj(c).map(e => '<option value="' + e[0] + '"' + (e[0] === trazo.ej ? ' selected' : '') + '>' + nomEj(c, e[0]) + '</option>').join('') + '<option value="*"' + (trazo.ej === '*' ? ' selected' : '') + '>toda la hoja</option></select></label>' +
+      '<input id="adSeT" maxlength="200" aria-label="Qué pasa ahí" placeholder="Qué pasa ahí. Solo para la academia" data-borr="sen|' + c.foto + '" value="' + esc(borr['sen|' + c.foto] || '') + '">' +
+      '<div class="adB">' + RAPIDO.map(t => '<button class="sec" data-rap="' + t + '">' + t + '</button>').join('') + '</div><div class="adB" style="margin-top:9px"><button id="adSeOk">Guardar</button><button class="sec" id="adSeNo">Borrar el círculo</button></div>') + '</div>';
+  }
+  const elipse = (b, H, n) => '<ellipse cx="' + (b[0] + b[2] / 2) + '" cy="' + (b[1] + b[3] / 2) * H / 1000 + '" rx="' + b[2] / 2 + '" ry="' + b[3] / 2 * H / 1000 + '" fill="none" stroke="#1557D6" stroke-width="5"' + (n ? ' stroke-dasharray="12 7"' : '') + '/>';
+  /** Dibujar con el ratón, el dedo o el lápiz. Se guarda el óvalo que rodea el trazo. */
+  function dibuja(pa, svg, c, H){
+    pa.classList.add('dibuja'); let pts = null, lin = null;
+    const en = ev => { const q = svg.getBoundingClientRect(), f = v => Math.max(0, Math.min(1000, Math.round(v))); return [f(1000 * (ev.clientX - q.left) / q.width), f(1000 * (ev.clientY - q.top) / q.height)]; };
+    pa.onpointerdown = ev => { ev.preventDefault(); pa.setPointerCapture(ev.pointerId); pts = [en(ev)]; lin = document.createElementNS('http://www.w3.org/2000/svg', 'polyline'); ['fill:none', 'stroke:#1557D6', 'stroke-width:5', 'stroke-linecap:round', 'stroke-linejoin:round'].forEach(z => lin.style.setProperty(...z.split(':'))); svg.appendChild(lin); };
+    pa.onpointermove = ev => { if (!pts) return; pts.push(en(ev)); lin.setAttribute('points', pts.map(z => z[0] + ',' + z[1] * H / 1000).join(' ')); };
+    pa.onpointerup = pa.onpointercancel = ev => {
+      if (!pts) return; const X = pts.map(z => z[0]), Y = pts.map(z => z[1]), b = [Math.min(...X), Math.min(...Y), Math.max(...X) - Math.min(...X), Math.max(...Y) - Math.min(...Y)]; pts = null; lin.remove();
+      if (ev.type === 'pointercancel' || (b[2] < 12 && b[3] < 8)) return;          // un toque suelto no es un círculo
+      trazo = {foto: c.foto, caja: b, ej: debajo(c, b)}; repasa(); const t = $('#adSeT'); if (t) t.focus({preventScroll: true});
+    };
+  }
   const tex = t => String(t == null ? '' : t).split('$').map((p, i) => { if (i % 2 && window.katex) try { return katex.renderToString(p, {throwOnError: false}); } catch(e){} return esc(p); }).join('');
   /** Los enunciados y las fórmulas se cargan una vez, al abrir el primer alumno que tenga corrección. */
   async function cargaDosier(){
@@ -344,6 +411,12 @@
             (t ? '<text x="' + (cabe ? b + 38 : 994) + '" y="' + (cabe ? y + 7 : y + h + 19) + '" font-size="20" stroke-width="6" text-anchor="' + (cabe ? 'start' : 'end') + '" fill="' + k + '">' + esc(t) + '</text>' : '') + '</g>';
         }).join('') + '</svg>');
       }
+      if (c && !F.querySelector('svg')) img.insertAdjacentHTML('afterend', '<svg viewBox="0 0 1000 ' + 1000 * img.naturalHeight / img.naturalWidth + '"></svg>');
+      if (c){
+        const v = F.querySelector('svg'), H = 1000 * img.naturalHeight / img.naturalWidth;
+        v.insertAdjacentHTML('beforeend', '<g class="adCi">' + Object.values(c.mio || {}).map(m => sitios(m.t).map(b => elipse(b, H)).join('')).join('') + (trazo && trazo.foto === id ? elipse(trazo.caja, H, true) : '') + '</g>');
+        if (senala) dibuja(F.querySelector('.adPa'), v, c, H);
+      }
       if (ejer) centra();
     };
     endereza(id, giroDe(c, id), u => { img.src = u; });
@@ -351,20 +424,21 @@
   function centra(){ const F = $('#adFo'), g = F && F.querySelector('g[data-ej="' + ejer + '"]'); if (!g) return; const a = g.getBoundingClientRect(), b = F.getBoundingClientRect(); F.scrollTop += a.top - b.top - (b.height - a.height) / 2; F.scrollLeft += a.left - b.left - 30; }
   /** La corrección, ejercicio a ejercicio: primero lo que está mal. */
   function porEjercicios(c){
-    const t = limpiaEj(c), de = s => t.filter(e => e[1] === s), ok = de('o'), E = (DOS && DOS[c.dosier] || {}).E || {}, hoja = (c.mio || {})['*'] || {};
+    const t = limpiaEj(c), de = s => t.filter(e => e[1] === s), ok = de('o'), E = (DOS && DOS[MADRE[c.dosier] || c.dosier] || {}).E || {}, hoja = (c.mio || {})['*'] || {};
+    const enun = id => base(c, id).map(b => E[b]).filter(Boolean).join(' $\\;\\text{y}\\;$ ');
     const mio = e => '<div class="adMio"><b>¿Cómo lo ves tú?</b><div class="adB" style="margin-top:7px">' + [['o', 'Bien'], ['p', 'Bien, sin pasos'], ['n', 'A medias'], ['x', 'Mal']].map(x => '<button data-mio="' + x[0] + '" class="' + (e[1] === x[0] ? 'ya' : 'sec') + '" aria-pressed="' + (e[1] === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
-      '<input id="adNota" maxlength="300" aria-label="Nota sobre el ejercicio" placeholder="Nota para la academia" data-borr="mio|' + c.foto + '|' + e[0] + '" value="' + esc('mio|' + c.foto + '|' + e[0] in borr ? borr['mio|' + c.foto + '|' + e[0]] : e[9]) + '"><div class="adB"><button data-nota>Guardar nota</button>' + ((c.mio || {})[e[0]] ? '<button class="sec" data-mio="">Volver a lo de la IA</button>' : '') + '</div></div>';
-    const uno = e => '<button class="adIt' + (e[0] === ejer ? ' sel' : '') + '" data-ej="' + e[0] + '"><b class="f-' + e[1] + '">' + nomEj(c, e[0]) + '</b>' + NOM[e[1]] + (e[1] !== e[8] ? ' (la IA decía: ' + NOM[e[8]].toLowerCase() + ')' : '') + (E[e[0]] ? '<span class="en">' + tex(E[e[0]]) + '</span>' : '<br>') + esc(e[7] || '') + (e[6] && (e[1] === 'x' || e[1] === 'n') ? ' <strong>' + esc(e[6]) + '</strong>' : '') + (e[9] ? '<span class="adSuyo">Tu nota: ' + esc(e[9]) + '</span>' : '') + '</button>' + (e[0] === ejer ? mio(e) : '');
+      '<input id="adNota" maxlength="300" aria-label="Nota sobre el ejercicio" placeholder="Nota para la academia" data-borr="mio|' + c.foto + '|' + e[0] + '" value="' + esc('mio|' + c.foto + '|' + e[0] in borr ? borr['mio|' + c.foto + '|' + e[0]] : sinSitio(e[9])) + '"><div class="adB"><button data-nota>Guardar nota</button>' + RAPIDO.map(t => '<button class="sec" data-rap="' + t + '">' + t + '</button>').join('') + (sitios(e[9]).length ? '<button class="sec" data-sincirculo>Quitar el círculo</button>' : '') + ((c.mio || {})[e[0]] ? '<button class="sec" data-mio="">Volver a lo de la IA</button>' : '') + '</div></div>';
+    const uno = e => '<button class="adIt' + (e[0] === ejer ? ' sel' : '') + '" data-ej="' + e[0] + '"><b class="f-' + e[1] + '">' + nomEj(c, e[0]) + '</b>' + NOM[e[1]] + (e[1] !== e[8] ? ' (la IA decía: ' + NOM[e[8]].toLowerCase() + ')' : '') + (enun(e[0]) ? '<span class="en">' + tex(enun(e[0])) + '</span>' : '<br>') + esc(e[7] || '') + (e[6] && (e[1] === 'x' || e[1] === 'n') ? ' <strong>' + esc(e[6]) + '</strong>' : '') + (e[9] ? '<span class="adSuyo">' + (sitios(e[9]).length ? '◯ ' : '') + 'Tu nota: ' + esc(sinSitio(e[9]) || 'señalado, sin texto') + '</span>' : '') + '</button>' + (e[0] === ejer ? mio(e) : '');
     const fichas = (l, cl) => '<div class="adOk">' + l.map(e => '<button data-ej="' + e[0] + '" class="' + cl + (e[0] === ejer ? ' sel' : '') + '"' + (e[7] ? ' title="' + esc(e[7]) + '"' : '') + '>' + nomEj(c, e[0]) + (e[9] ? ' ✎' : e[7] && e[1] === 'o' ? ' *' : '') + '</button>').join('') + '</div>' + l.filter(e => e[0] === ejer).map(uno).join('');
     return '<h4>Corrección de la IA: <span class="c-ok">' + ok.length + ' bien</span>, ' + (de('p').length ? '<span class="c-med">' + de('p').length + ' sin pasos</span>, ' : '') + '<span class="c-med">' + de('n').length + ' a medias</span>, <span class="c-mal">' + de('x').length + ' mal</span></h4><p class="adOjo">Solo la ve la academia. ' + esc(notaDe(c)) + ' Toca un ejercicio para cambiarlo.</p>' +
       de('x').concat(de('n')).map(uno).join('') + (de('p').length ? '<h4>Resultado bien, pero sin pasos</h4>' + fichas(de('p'), 'sinp') : '') + (ok.length ? '<h4>Bien</h4>' + fichas(ok, '') : '') +
-      '<h4><label for="adHoja">Tu nota de toda la hoja</label></h4><textarea id="adHoja" style="min-height:70px" maxlength="300" placeholder="Solo para la academia" data-borr="mio|' + c.foto + '|*">' + esc('mio|' + c.foto + '|*' in borr ? borr['mio|' + c.foto + '|*'] : hoja.t || '') + '</textarea><button class="sec" data-notahoja style="margin-top:8px">Guardar nota</button>';
+      '<h4><label for="adHoja">Tu nota de toda la hoja</label></h4><textarea id="adHoja" style="min-height:70px" maxlength="300" placeholder="Solo para la academia" data-borr="mio|' + c.foto + '|*">' + esc('mio|' + c.foto + '|*' in borr ? borr['mio|' + c.foto + '|*'] : sinSitio(hoja.t)) + '</textarea><button class="sec" data-notahoja style="margin-top:8px">Guardar nota</button>';
   }
   /** Guarda en la hoja lo que dice la academia de un ejercicio, o de toda la foto. */
   async function anota(l, ej, estado, nota){
     const id = idAbierta(), c = corrDe(l, id); if (!c) return;
     const r = await trae({accion: 'anotar', foto: id, ejercicio: ej, estado: estado, nota: nota}, 'Guardando…'); if (!r) return;
-    c.mio = r.mio; delete borr['mio|' + id + '|' + ej]; repasa(); avisa('✔ Guardado. Solo lo ve la academia.');
+    c.mio = r.mio; delete borr['mio|' + id + '|' + ej]; repasa(); avisa('✔ Guardado. Solo lo ve la academia.'); return true;
   }
   /** Visor: la foto a un lado y, al otro, la corrección y el comentario. */
   function visor(l){
@@ -377,8 +451,8 @@
       (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
       '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
       '<div class="adV"><div><div class="adB">' + (ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
-      (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button>' : '<button class="sec" id="adGira">Girar</button>') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
-      (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
+      (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button><button class="' + (senala ? '' : 'sec') + '" id="adSena" aria-pressed="' + senala + '">✎ Señalar</button>' : '<button class="sec" id="adGira">Girar</button>') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
+      (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' + cajaSenal(c) +
       (!id ? '' : nuevo() ? '<div class="adFo" id="adFo" data-id="' + id + '" tabindex="0" aria-label="Foto de la hoja"></div>' : '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + id + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>') + '</div>' +
       '<div>' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
       (e.corregido ? '<h4>Lo que se le contestó</h4><p>' + esc(e.comentario || 'Sin comentario.') + '</p>' :
@@ -397,7 +471,7 @@
       const e = l.ent.some(y => igual(y.deber, x.que)) ? ['co', 'Por corregir'] : mandada(a, x) ? ['si', 'Corregido'] : x.para && x.para < hoyI ? ['no', 'Sin mandar'] : x.para === hoyI ? ['', 'Para hoy'] : ['', 'Pendiente'];
       return '<tr><td>' + esc(tituloCorto(x.que)) + '</td><td>' + esc(x.para ? deIso(x.para).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}).replace('.', '') : '—') + '</td><td><b class="' + e[0] + '">' + e[1] + '</b></td></tr>';
     });
-    return '<section class="adX"><h3>Lo que tiene puesto</h3>' + (filas.length ? '<table class="adDe"><thead><tr><th>Tarea</th><th>Para el</th><th>Cómo va</th></tr></thead><tbody>' + filas.join('') + '</tbody></table>' : '<p class="adLibre">No tiene ninguna tarea puesta.</p>') + '</section>';
+    return '<section class="adX"><details class="adPu"><summary>Tareas puestas (' + filas.length + ')</summary>' + (filas.length ? '<table class="adDe"><thead><tr><th>Tarea</th><th>Para el</th><th>Cómo va</th></tr></thead><tbody>' + filas.join('') + '</tbody></table>' : '<p class="adLibre">No tiene ninguna tarea puesta.</p>') + '</details></section>';
   }
   function ficha(){
     const l = L.find(x => x.id === sel), M = $('#adM');
@@ -405,7 +479,7 @@
     const a = l.a, nom = esc(l.nombre.split(' ')[0]); let h = '<button class="sec" id="adVolver">‹ Alumnos</button><div class="adH"><div><h2 tabindex="-1" id="adNom">' + esc(l.nombre) + '</h2><p>' + esc(a ? (a.curso || 'Sin curso') + (a.activo ? '' : ' · no puede entrar') + ' · ' + (l.pr ? 'Próxima clase: ' + dia(l.pr.fecha) + deA(l.pr) : 'Sin próxima clase') : 'No está en la lista de alumnos del campus') + '</p></div>';
     if (a) h += '<div class="adB"><button class="sec" data-ver>Ver como ' + nom + '</button><button class="sec" data-ver="fam">Ver como su familia</button></div>';
     h += '</div>' + (a ? '<section class="adPr" id="adProg">' + progreso(l) + '</section>' : '') +
-      (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + porDias(l) + visor(l) + (a ? deberes(l) : '');
+      (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + fallos(l) + visor(l) + (a ? deberes(l) : '');
     if (a){
       const ex = a.examenes.slice().sort((x, y) => (x.fecha || '9') < (y.fecha || '9') ? -1 : 1)[0], dt = (t, v) => '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>';
       h += '<section class="adX"><h3>Sus datos</h3>' + (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
@@ -457,10 +531,20 @@
     if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; ejer = ''; zoom = 1; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
     if (!l) return;
     if (b.dataset.ent){ ent = +b.dataset.ent; foto = 0; ejer = ''; const x = b.parentNode.scrollLeft; ficha(); $('.adE').scrollLeft = x; return; }
-    if (b.dataset.foto){ foto = +b.dataset.foto; ejer = ''; return repasa(); }
-    if ('mio' in b.dataset){ return anota(l, ejer, b.dataset.mio, b.dataset.mio ? ($('#adNota') || {}).value || '' : ''); }
-    if ('nota' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, m.e || '', $('#adNota').value); }
-    if ('notahoja' in b.dataset) return anota(l, '*', '', $('#adHoja').value);
+    if (b.dataset.foto){ foto = +b.dataset.foto; ejer = ''; trazo = null; return repasa(); }
+    if ('mio' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, b.dataset.mio, b.dataset.mio ? junto(sitios(m.t), ($('#adNota') || {}).value || '') : ''); }
+    if ('nota' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, m.e || '', junto(sitios(m.t), $('#adNota').value.trim())); }
+    if ('sincirculo' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, m.e || '', sinSitio(m.t)); }
+    if (b.dataset.rap){ const x = $(b.closest('.adSe') ? '#adSeT' : '#adNota'); if (x.value.indexOf(b.dataset.rap) < 0) x.value = (x.value.trim() ? x.value.trim().replace(/\.?$/, '. ') : '') + b.dataset.rap; borr[x.dataset.borr] = x.value; return x.focus({preventScroll: true}); }
+    if (b.id === 'adSena'){ senala = !senala; trazo = null; return repasa(); }
+    if (b.id === 'adSeNo'){ trazo = null; return repasa(); }
+    if (b.id === 'adSeOk'){
+      const c = corrDe(l, idAbierta()), ej = $('#adSeEj').value, m = (c.mio || {})[ej] || {}, a = sinSitio(m.t), n = $('#adSeT').value.trim(), t = junto(sitios(m.t).concat([trazo.caja]), a && n ? a + ' / ' + n : a || n);
+      if (t.length > 300) return avisa('En ese ejercicio ya no cabe más. Acorta la nota o apúntalo en toda la hoja.');
+      if (await anota(l, ej, m.e || '', t)){ trazo = null; delete borr['sen|' + c.foto]; if (ej !== '*') ejer = ej; repasa(); }
+      return;
+    }
+    if ('notahoja' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})['*'] || {}; return anota(l, '*', '', junto(sitios(m.t), $('#adHoja').value.trim())); }
     if (b.id === 'adGira'){ const i = idAbierta(); vuelta[i] = ((vuelta[i] || 0) + 90) % 360; return pintaFoto(); }
     if (b.id === 'adMar'){ marcas = !marcas; return repasa(); }
     if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
