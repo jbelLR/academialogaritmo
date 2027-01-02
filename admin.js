@@ -50,6 +50,31 @@
   .adV>div:first-child{position:sticky;top:0;align-self:start}
   .adV iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:420px;border:1px solid #D5DEE1;border-radius:10px;background:#EEF3F4}
   .adV .adB{margin-bottom:10px}
+  .adFo{height:calc(100vh - 150px);min-height:420px;overflow:auto;border-radius:10px;background:#1A1D1F;color:#fff}
+  .adFo p{padding:20px}
+  .adPa{position:relative;width:100%}
+  .adPa img{display:block;width:100%;height:auto}
+  .adPa svg{position:absolute;inset:0;width:100%;height:100%}
+  .adPa g{cursor:pointer}
+  .adPa text{font-weight:800;paint-order:stroke;stroke:#fff;stroke-linejoin:round}
+  #pAdmin .adIt{display:block;width:100%;text-align:left;background:#F3F6F7;color:#12262F;font-weight:400;font-size:15.5px;line-height:1.45;padding:11px 13px;margin-top:9px;border:2px solid transparent;transform:none}
+  #pAdmin .adIt.sel{border-color:#E9A93A}
+  .adIt b{display:inline-block;color:#fff;border-radius:6px;padding:1px 9px;margin-right:8px}
+  .adIt .en{display:block;margin:6px 0;overflow-x:auto;overflow-y:hidden;padding-bottom:2px}
+  .f-p{background:#925C00}
+  .adMa .p{background:#E0A33A}
+  .adMio{background:#FFF7E6;border:1px solid #E9C98A;border-radius:10px;padding:12px 13px;margin-top:6px}
+  #pAdmin .adMio button{padding:7px 11px;font-size:14.5px}
+  #pAdmin .adMio button.ya{background:#0F3A4D;color:#fff}
+  .adMio input{margin:9px 0}
+  .adSuyo{display:block;margin-top:5px;color:#65420A;font-weight:700}
+  .f-o{background:#176C4E}.f-x{background:#C23B2A}.f-n{background:#925C00}
+  #pAdmin .adOk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  #pAdmin .adOk button{background:#E3F1EB;color:#176C4E;padding:6px 10px;min-width:54px}
+  #pAdmin .adOk .sinp{background:#FBEBCB;color:#65420A}
+  #pAdmin .adOk .sel{outline:3px solid #E9A93A}
+  .adV details{margin-top:12px}.adV summary{cursor:pointer;font-weight:700;min-height:32px}
+  .adMa b[data-ej]{cursor:pointer}.adMa b.sel{outline:2px solid #12262F;outline-offset:1px;position:relative}
   .adV h4{font-size:16px;margin:16px 0 6px}
   .adV h4:first-child{margin-top:0}
   .adCo{background:#F3F6F7;border-radius:10px;padding:16px 18px;font-size:15.5px;overflow-wrap:anywhere}
@@ -67,6 +92,9 @@
   .adG .c-ok{background:#1D7F63}.adG .c-mal{background:#C23B2A}.adG .c-med{background:#E0A33A}.adG .c-no{background:#A9B6BB}
   .adPr{margin-top:18px;border-block:1px solid #D5DEE1;padding:14px 0}
   .adPr h3{font-size:17px}
+  .adPr summary{cursor:pointer;margin-top:12px;min-height:30px}
+  .adPr summary h3{display:inline}
+  .adPr details .adBl{margin-top:8px}
   .adPr h3 small{font-size:15px;font-weight:500;color:#52666F;margin-left:6px}
   .adPr h3+.adBl{margin-top:10px}
   .adPr .adBl+h3{margin-top:16px}
@@ -80,7 +108,7 @@
   .adMa{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1px;margin-bottom:5px}
   .adMa b{aspect-ratio:1;border-radius:2px;background:#DDE5E8}
   .adMa .o{background:#1D7F63}.adMa .x{background:#C23B2A}.adMa .n{background:#E0A33A}
-  #pAdmin textarea,#pAdmin .adP input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:9px;border:1px solid #8FA2AA;background:#fff;color:#12262F}
+  #pAdmin textarea,#pAdmin .adP input,#pAdmin .adMio input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:9px;border:1px solid #8FA2AA;background:#fff;color:#12262F}
   #pAdmin textarea{min-height:130px;resize:vertical}
   .adV .adOjo{font-size:14px;color:#52666F;margin:6px 0 10px}
   .adP{background:#EEF3F4;border-radius:10px;padding:14px 16px;margin-bottom:10px}
@@ -93,7 +121,7 @@
   .adDe b{font-weight:700}
   .adDe .si{color:#1D6B47}.adDe .co{color:#8A5A00}.adDe .no{color:#B3261E}
   .adLibre{color:#52666F;max-width:60ch}
-  @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe{height:60vh}.adV>div:first-child{position:static}}
+  @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe,.adFo{height:60vh}.adV>div:first-child{position:static}}
   @media(max-width:760px){
     #pAdmin.on{display:block;height:auto;min-height:100vh}
     .adS{height:100vh;height:100dvh}
@@ -106,6 +134,8 @@
 
   const P = $('#pAdmin'), borr = {};                          // borr: comentarios y respuestas a medio escribir, solo mientras el panel está abierto
   const prog = {};                                            // progreso del dosier de cada alumno, según se van abriendo
+  const det = {}, fot = {};                                     // lo que ha mandado cada alumno, con su corrección, y las fotos ya bajadas
+  let DOS = null, ejer = '', zoom = 1, marcas = true;          // DOS: los dosieres (bloques y enunciados), sin datos de nadie
   let d = null, L = [], busca = '', filtro = 'todos', sel = '', ent = 0, foto = 0;
   const dia = s => fechaMedia(s), plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
   /** «2026-12-23 12:36» → «miércoles, 23 dic, 12:36» */
@@ -193,13 +223,30 @@
     const tareas = a.deberes.length ? 'Ha mandado ' + n + ' de ' + plural(a.deberes.length, 'tarea', 'tareas') + '.' : 'No tiene tareas puestas.';
     if (p === undefined) return '<h3>Progreso del dosier</h3><p class="adLibre">Mirando…</p>';
     const con = (p || []).filter(x => x.de > 0), asigs = con.map(x => x.asig).filter((x, i, t) => t.indexOf(x) === i);
-    if (!con.length) return '<h3>Progreso del dosier</h3><p class="adLibre">' + tareas + (p ? ' Sus ejercicios del dosier todavía no están contados en la hoja, en «Campus progreso».' : ' No se ha podido mirar su progreso.') + '</p>';
-    return asigs.map(as => {
+    if (!con.length && !mapas(l, con)) return '<h3>Progreso del dosier</h3><p class="adLibre">' + tareas + (p ? ' Sus ejercicios del dosier todavía no están contados en la hoja, en «Campus progreso».' : ' No se ha podido mirar su progreso.') + '</p>';
+    return mapas(l, con) + asigs.filter(as => !dosDe(l, as)).map(as => {
       const f = con.filter(x => x.asig === as), t = k => f.reduce((s, x) => s + (+x[k] || 0), 0), he = t('hechos'), de = t('de'), hasta = f.map(x => x.hasta || '').sort().pop(), w = (v, x) => 'width:' + Math.min(100, 100 * v / x.de) + '%';
       return '<h3>Progreso del dosier' + (as ? ' de ' + esc(as) : '') + ': ' + Math.round(100 * he / de) + ' %<small>' + he + ' de ' + de + ' ejercicios' + (hasta ? ', contados hasta el ' + esc(dia(hasta)) : '') + '</small></h3><div class="adBl' + (f.some(x => x.mapa) ? ' mapa' : '') + '">' +
         f.map(x => '<div' + (x.trabajar ? ' title="' + esc(x.trabajar) + '"' : '') + '>' + (x.mapa ? casillas(x.mapa) : '<i><u class="ok" style="' + w(x.bien, x) + '"></u><u class="mal" style="' + w(x.mal, x) + '"></u><u class="sin" style="' + w(Math.max(0, x.hechos - x.bien - x.mal), x) + '"></u></i>') + esc(x.tema) + ' <span>' + x.hechos + '/' + x.de + '</span></div>').join('') + '</div>';
-    }).join('') + '<p class="adLibre" style="margin-top:10px;max-width:none"><b class="c-ok">Verde</b>, bien. <b class="c-med">Naranja</b>, sin acabar o sin comprobar. <b class="c-mal">Rojo</b>, mal. ' + tareas + '</p>';
+    }).join('') + '<p class="adLibre" style="margin-top:10px;max-width:none"><b class="c-ok">Verde</b>, bien. <b class="c-med">Naranja</b>, a medias, sin pasos o sin comprobar. <b class="c-mal">Rojo</b>, mal. ' + tareas + '</p>';
   }
+  /** ¿Se puede pintar su dosier casilla a casilla? Hace falta tener fotos corregidas o el mapa en la hoja. */
+  function dosDe(l, as){ const x = det[l.id]; return Object.keys(DOS || {}).find(k => DOS[k].asig === as && ((x && x.correcciones.some(c => c.dosier === k)) || (prog[l.id] || []).some(p => p.asig === as && p.mapa && DOS[k].bloques.some(b => b[0] === p.tema)))); }
+  /** El dosier con cada ejercicio en su color: lo apuntado en «Campus progreso» más lo de las fotos. Si algún día lo hizo bien, cuenta como bien; si no, vale lo último. */
+  function mapas(l, con){
+    const H = hojas(l)[ent], ab = H && H.fotos.map(u => corrDe(l, idFoto(u))).find(Boolean), l2 = Object.keys(DOS || {}).filter(k => dosDe(l, DOS[k].asig) === k), a1 = ab && l2.indexOf(ab.dosier) >= 0 ? ab.dosier : l2[0];   // abierto, el de la hoja que se mira
+    return l2.sort((x, y) => (y === a1) - (x === a1)).map(k => {
+      const D = DOS[k], m = {}, pon = (e, s, f) => { if (!m[e] || PESO[s] >= PESO[m[e].s]) m[e] = {s: s, f: f || (m[e] && m[e].s === s ? m[e].f : '')}; };
+      con.filter(p => p.asig === D.asig && p.mapa).forEach(p => { const b = D.bloques.findIndex(z => z[0] === p.tema); if (b >= 0) p.mapa.replace(/\|/g, '').split('').forEach((c, i) => { if (/[oxn]/.test(c)) pon((b + D.ini) + '-' + (i + 1), c, ''); }); });
+      ((det[l.id] || {}).correcciones || []).filter(c => c.dosier === k).sort((a, b) => a.dia < b.dia ? -1 : 1).forEach(c => limpiaEj(c).forEach(e => pon(e[0], e[1], c.foto)));
+      const tot = D.bloques.reduce((n, b) => n + b[1], 0), v = Object.keys(m), cu = s => v.filter(e => m[e].s === s).length;
+      const tit = '<h3>Dosier de ' + esc(D.asig) + ': ' + Math.round(100 * v.length / tot) + ' %<small>' + v.length + ' de ' + tot + ' ejercicios: ' + cu('o') + ' bien, ' + (cu('p') ? cu('p') + ' sin pasos, ' : '') + cu('n') + ' a medias, ' + cu('x') + ' mal</small></h3>', cuerpo = '<div class="adBl mapa">' + D.bloques.map((b, i) => {
+        let h = '', n = 0; for (let j = 1; j <= b[1]; j++){ const e = (i + D.ini) + '-' + j, x = m[e]; if (x) n++; h += '<b class="' + (x ? x.s : '') + (x && x.f && e === ejer && corrDe(l, idAbierta()) === corrDe(l, x.f) ? ' sel' : '') + '"' + (x && x.f ? ' data-ej="' + e + '" data-hoja="' + x.f + '"' : '') + ' title="' + e + ': ' + (x ? NOM[x.s] : 'sin hacer') + '"></b>'; }
+        return '<div><div class="adMa">' + h + '</div>' + (i + D.ini) + '. ' + esc(b[0]) + ' <span>' + n + '/' + b[1] + '</span></div>'; }).join('') + '</div>';
+      return k === a1 ? tit + cuerpo : '<details><summary>' + tit + '</summary>' + cuerpo + '</details>';
+    }).join('');
+  }
+  const idAbierta = () => ($('#adFo') || {dataset: {}}).dataset.id || '';
   /** El progreso llega con lo que ve la familia. Se pide una vez por alumno y se vuelve a pedir con «Actualizar». */
   async function pideProgreso(l){
     if (!l || !l.a || l.id in prog) return;
@@ -209,21 +256,100 @@
     const x = $('#adProg'), y = L.find(z => z.id === id); if (sel === id && x && y) x.innerHTML = progreso(y);
   }
 
-  /** Visor: la foto a un lado y, al otro, la revisión y el comentario. */
+  const nuevo = () => (d.version || 0) >= 16;                 // el servidor ya da las fotos y la corrección de cada ejercicio
+  const idFoto = u => (String(u || '').match(/\/d\/([\w-]{20,})/) || [])[1] || (/^[\w-]{20,}$/.test(u) ? u : '');
+  /** Las hojas de un alumno: primero lo que está por corregir y luego, si ya ha llegado, lo corregido. */
+  function hojas(l){ const x = det[l.id]; return l.ent.concat(x ? x.entregas.filter(e => e.corregido).reverse() : []); }
+  const corrDe = (l, id) => { const x = det[l.id]; return x && id ? x.correcciones.find(c => c.foto === id) : null; };
+  /** Los ejercicios de una foto. Si la academia ha cambiado uno, vale lo suyo: queda en e[1], y lo de la IA, en e[8]. */
+  const limpiaEj = c => c.ejercicios.filter(e => Array.isArray(e) && /^\d{1,2}-\d{1,3}$/.test(e[0]) && /^[opxn]$/.test(e[1])).map(e => { const m = (c.mio || {})[e[0]], f = e.slice(0, 8); f[8] = e[1]; f[9] = m ? m.t || '' : ''; if (m && /^[opxn]$/.test(m.e)){ f[1] = m.e; if (m.e !== e[1]) f[6] = m.e === 'p' ? 'sin pasos' : ''; } return f; });
+  const tex = t => String(t == null ? '' : t).split('$').map((p, i) => { if (i % 2 && window.katex) try { return katex.renderToString(p, {throwOnError: false}); } catch(e){} return esc(p); }).join('');
+  /** Los enunciados y las fórmulas se cargan una vez, al abrir el primer alumno que tenga corrección. */
+  async function cargaDosier(){
+    if (DOS) return; DOS = {};
+    try { DOS = await (await fetch('material/dosieres.json')).json(); } catch(e){}
+    const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'material/katex/katex.min.css'; document.head.appendChild(c);
+    const k = document.createElement('script'); k.src = 'material/katex/katex.min.js'; k.onload = () => { if (d && sel) repasa(); }; document.head.appendChild(k);
+    if (d && sel) repasa();
+  }
+  /** Vuelve a pintar la ficha sin perder el sitio. */
+  function repasa(){ const M = $('#adM'), F = $('#adFo'), a = M.scrollTop, b = F ? [F.scrollTop, F.scrollLeft] : null, q = document.activeElement && document.activeElement.dataset.borr, p = q ? document.activeElement.selectionStart : 0;
+    ficha(); M.scrollTop = a; if (b && $('#adFo')){ $('#adFo').scrollTop = b[0]; $('#adFo').scrollLeft = b[1]; } if (q){ const t = [...P.querySelectorAll('[data-borr]')].find(x => x.dataset.borr === q); if (t){ t.focus(); t.setSelectionRange(p, p); } } }
+  async function pideHojas(l){
+    if (!l || l.id in det) return;
+    const id = l.id, r = (det[id] = null, await api({accion: 'hojas', como: l.a ? id : (l.ent[0] || {}).id || id}));
+    if (!d) return;
+    if (!r.ok){ delete det[id]; prog[id] = null; if (sel === id){ repasa(); avisa(r.error || 'No se han podido abrir sus hojas.'); } return; }
+    det[id] = {entregas: r.entregas, correcciones: r.correcciones}; prog[id] = r.progreso;
+    if (r.correcciones.length || r.progreso.some(x => x.mapa)) cargaDosier();
+    if (sel === id) repasa();
+  }
+  async function pideFoto(id){
+    if (!id || id in fot) return;
+    fot[id] = null; const r = await api({accion: 'foto', foto: id}, 60);
+    if (!d) return;
+    const k = Object.keys(fot); if (k.length > 30) delete fot[k[0]];     // no se guardan más de treinta
+    fot[id] = r.ok && /^data:image\/(jpeg|png|webp);base64,/.test(r.foto) ? r.foto : 'mal';
+    const F = $('#adFo'); if (F && F.dataset.id === id) pintaFoto();
+  }
+  const COL = {o: '#1D8A63', x: '#CF3526', n: '#D98B0C', p: '#D98B0C'}, NOM = {o: 'Bien', p: 'Resultado bien, sin pasos', x: 'Mal', n: 'A medias o no se lee'}, PESO = {o: 3, p: 2, n: 1, x: 1};
+  /** La foto con las marcas. Los sitios van en milésimas del ancho y del alto: [ejercicio, estado, izquierda, derecha, centro, medio alto, marca, nota]. */
+  function pintaFoto(){
+    const F = $('#adFo'); if (!F) return; const id = F.dataset.id, l = L.find(x => x.id === sel), c = corrDe(l, id);
+    if (!fot[id]){ F.innerHTML = '<p>Abriendo la foto…</p>'; pideFoto(id); return; }
+    if (fot[id] === 'mal'){ F.innerHTML = '<p>No se ha podido abrir la foto. Prueba con «Abrir en Drive».</p>'; return; }
+    F.innerHTML = '<div class="adPa" style="width:' + zoom * 100 + '%"><img alt="Foto del ejercicio"></div>';
+    const img = F.querySelector('img');
+    img.onload = () => {
+      if (c && marcas && !F.querySelector('svg')){
+        const W = 1000, H = 1000 * img.naturalHeight / img.naturalWidth, n = v => Math.max(0, Math.min(1000, +v || 0));
+        img.insertAdjacentHTML('afterend', '<svg viewBox="0 0 ' + W + ' ' + H + '">' + limpiaEj(c).map(e => {
+          const a = n(e[2]), b = n(e[3]), y = n(e[4]) * H / 1000, h = (n(e[5]) || 13) * H / 1000, k = COL[e[1]], s = e[0] === ejer, q = Math.min(b + 21, 982), t = String(e[6] || ''), cabe = b + 38 + t.length * 10.8 < 996;
+          return '<g data-ej="' + e[0] + '"><rect x="' + (a - 7) + '" y="' + (y - h) + '" width="' + (b - a + 14) + '" height="' + 2 * h + '" rx="6" fill="' + k + '" fill-opacity="' + (e[1] === 'o' ? .1 : .17) + '" stroke="' + (s ? '#FFD23F' : k) + '" stroke-width="' + (s ? 7 : e[1] === 'o' ? 0 : 3) + '"/><circle cx="' + q + '" cy="' + y + '" r="12" fill="' + k + '"/><path d="' +
+            (e[1] === 'o' || e[1] === 'p' ? 'M' + (q - 6) + ' ' + y + 'l4 5l9 -10' : e[1] === 'x' ? 'M' + (q - 5) + ' ' + (y - 5) + 'l10 10m0 -10l-10 10' : 'M' + (q - 7) + ' ' + (y + 2) + 'q4 -7 7 -2t7 -2') + '" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            (t ? '<text x="' + (cabe ? b + 38 : 994) + '" y="' + (cabe ? y + 7 : y + h + 19) + '" font-size="20" stroke-width="6" text-anchor="' + (cabe ? 'start' : 'end') + '" fill="' + k + '">' + esc(t) + '</text>' : '') + '</g>';
+        }).join('') + '</svg>');
+      }
+      if (ejer) centra();
+    };
+    img.src = fot[id];
+  }
+  function centra(){ const F = $('#adFo'), g = F && F.querySelector('g[data-ej="' + ejer + '"]'); if (!g) return; const a = g.getBoundingClientRect(), b = F.getBoundingClientRect(); F.scrollTop += a.top - b.top - (b.height - a.height) / 2; F.scrollLeft += a.left - b.left - 30; }
+  /** La corrección, ejercicio a ejercicio: primero lo que está mal. */
+  function porEjercicios(c){
+    const t = limpiaEj(c), de = s => t.filter(e => e[1] === s), ok = de('o'), E = (DOS && DOS[c.dosier] || {}).E || {}, hoja = (c.mio || {})['*'] || {};
+    const mio = e => '<div class="adMio"><b>¿Cómo lo ves tú?</b><div class="adB" style="margin-top:7px">' + [['o', 'Bien'], ['p', 'Bien, sin pasos'], ['n', 'A medias'], ['x', 'Mal']].map(x => '<button data-mio="' + x[0] + '" class="' + (e[1] === x[0] ? 'ya' : 'sec') + '" aria-pressed="' + (e[1] === x[0]) + '">' + x[1] + '</button>').join('') + '</div>' +
+      '<input id="adNota" maxlength="300" aria-label="Nota sobre el ejercicio" placeholder="Nota para la academia" data-borr="mio|' + c.foto + '|' + e[0] + '" value="' + esc('mio|' + c.foto + '|' + e[0] in borr ? borr['mio|' + c.foto + '|' + e[0]] : e[9]) + '"><div class="adB"><button data-nota>Guardar nota</button>' + ((c.mio || {})[e[0]] ? '<button class="sec" data-mio="">Volver a lo de la IA</button>' : '') + '</div></div>';
+    const uno = e => '<button class="adIt' + (e[0] === ejer ? ' sel' : '') + '" data-ej="' + e[0] + '"><b class="f-' + e[1] + '">' + e[0] + '</b>' + NOM[e[1]] + (e[1] !== e[8] ? ' (la IA decía: ' + NOM[e[8]].toLowerCase() + ')' : '') + (E[e[0]] ? '<span class="en">' + tex(E[e[0]]) + '</span>' : '<br>') + esc(e[7] || '') + (e[6] && (e[1] === 'x' || e[1] === 'n') ? ' <strong>' + esc(e[6]) + '</strong>' : '') + (e[9] ? '<span class="adSuyo">Tu nota: ' + esc(e[9]) + '</span>' : '') + '</button>' + (e[0] === ejer ? mio(e) : '');
+    const fichas = (l, cl) => '<div class="adOk">' + l.map(e => '<button data-ej="' + e[0] + '" class="' + cl + (e[0] === ejer ? ' sel' : '') + '"' + (e[7] ? ' title="' + esc(e[7]) + '"' : '') + '>' + e[0] + (e[9] ? ' ✎' : e[7] && e[1] === 'o' ? ' *' : '') + '</button>').join('') + '</div>' + l.filter(e => e[0] === ejer).map(uno).join('');
+    return '<h4>Corrección de la IA: <span class="c-ok">' + ok.length + ' bien</span>, ' + (de('p').length ? '<span class="c-med">' + de('p').length + ' sin pasos</span>, ' : '') + '<span class="c-med">' + de('n').length + ' a medias</span>, <span class="c-mal">' + de('x').length + ' mal</span></h4><p class="adOjo">Solo la ve la academia. ' + esc(c.nota) + ' Toca un ejercicio para cambiarlo.</p>' +
+      de('x').concat(de('n')).map(uno).join('') + (de('p').length ? '<h4>Resultado bien, pero sin pasos</h4>' + fichas(de('p'), 'sinp') : '') + (ok.length ? '<h4>Bien</h4>' + fichas(ok, '') : '') +
+      '<h4><label for="adHoja">Tu nota de toda la hoja</label></h4><textarea id="adHoja" style="min-height:70px" maxlength="300" placeholder="Solo para la academia" data-borr="mio|' + c.foto + '|*">' + esc('mio|' + c.foto + '|*' in borr ? borr['mio|' + c.foto + '|*'] : hoja.t || '') + '</textarea><button class="sec" data-notahoja style="margin-top:8px">Guardar nota</button>';
+  }
+  /** Guarda en la hoja lo que dice la academia de un ejercicio, o de toda la foto. */
+  async function anota(l, ej, estado, nota){
+    const id = idAbierta(), c = corrDe(l, id); if (!c) return;
+    const r = await trae({accion: 'anotar', foto: id, ejercicio: ej, estado: estado, nota: nota}, 'Guardando…'); if (!r) return;
+    c.mio = r.mio; delete borr['mio|' + id + '|' + ej]; repasa(); avisa('✔ Guardado. Solo lo ve la academia.');
+  }
+  /** Visor: la foto a un lado y, al otro, la corrección y el comentario. */
   function visor(l){
-    if (!l.ent.length) return '';
-    ent = Math.min(ent, l.ent.length - 1);
-    const e = l.ent[ent], k = claveDe(e), fotos = e.fotos.filter(u => /^https:\/\//.test(u)); foto = Math.min(foto, Math.max(0, fotos.length - 1));
-    const u = fotos[foto] || '', m = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/);
-    return '<section class="adX"><h3>Por corregir</h3>' +
-      (l.ent.length > 1 ? '<div class="adE">' + l.ent.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + '</small></button>').join('') + '</div>' : '') +
+    const H = hojas(l); if (!H.length) return '';
+    ent = Math.min(ent, H.length - 1);
+    const e = H[ent], k = claveDe(e), ids = e.fotos.map(idFoto).filter(Boolean); foto = Math.min(foto, Math.max(0, ids.length - 1));
+    const id = ids[foto] || '', c = corrDe(l, id), espera = nuevo() && !det[l.id];
+    const texto = k in borr ? borr[k] : e.comentario;
+    return '<section class="adX"><h3>' + (l.ent.length ? 'Por corregir' : 'Lo que ha mandado') + '</h3>' +
+      (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
       '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
-      '<div class="adV"><div><div class="adB">' + (fotos.length > 1 ? fotos.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
-      (u ? '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
-      (m ? '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + m[1] + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>' : '') + '</div>' +
-      '<div><div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>Todavía no está hecha.</p>') + '</div>' +
-      '<h4><label for="adCom">Comentario para el alumno y su familia</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(k in borr ? borr[k] : e.comentario) + '</textarea>' +
-      '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button></div></div></section>';
+      '<div class="adV"><div><div class="adB">' + (ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
+      (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button>' : '') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
+      (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
+      (!id ? '' : nuevo() ? '<div class="adFo" id="adFo" data-id="' + id + '" tabindex="0" aria-label="Foto de la hoja"></div>' : '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + id + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>') + '</div>' +
+      '<div>' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
+      (e.corregido ? '<h4>Lo que se le contestó</h4><p>' + esc(e.comentario || 'Sin comentario.') + '</p>' :
+      '<h4><label for="adCom">Comentario para el alumno y su familia</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(texto) + '</textarea>' +
+      '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button>') + '</div></div></section>';
   }
   function peticion(p, i){
     const clase = p.pide === 'Reservar clase', k = 'pet|' + p.ref;
@@ -251,7 +377,7 @@
       h += '<section class="adX"><h3>Sus datos</h3>' + (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
         dt('Examen', ex ? [ex.asig, ex.fecha ? dia(ex.fecha) : ex.cuando || 'sin día', ex.tema].filter(Boolean).join(' · ') : 'Ninguno apuntado') + dt('Entró el alumno', entro(a.alumno)) + dt('Entró la familia', entro(a.familia)) + '</dl></section>';
     }
-    M.innerHTML = h; pideProgreso(l);
+    M.innerHTML = h; if (nuevo()){ pideHojas(l); pintaFoto(); } else pideProgreso(l);
   }
   function pinta(){
     junta();
@@ -280,20 +406,33 @@
     if (ev.target.dataset.borr) borr[ev.target.dataset.borr] = ev.target.value;
   });
   P.addEventListener('click', async ev => {
+    const g = ev.target.closest('[data-ej]');
+    if (g){                                                   // un ejercicio: en la foto, en la lista o en el dosier
+      const l = L.find(x => x.id === sel), h = g.dataset.hoja; ejer = g.dataset.ej;
+      if (h){ const H = hojas(l), i = H.findIndex(e => e.fotos.some(u => idFoto(u) === h)); if (i >= 0){ ent = i; foto = H[i].fotos.map(idFoto).filter(Boolean).indexOf(h); } }
+      repasa(); if (h) $('.adV').scrollIntoView({block: 'start'});
+      const it = P.querySelector('.adV .adIt.sel'); if (it && !h && window.innerWidth > 1180){ const r = it.getBoundingClientRect(); if (r.top < 0 || r.bottom > window.innerHeight) it.scrollIntoView({block: 'center'}); }
+      return;
+    }
     const b = ev.target.closest('button'); if (!b) return;
     const l = L.find(x => x.id === sel);
-    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
-    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; Object.keys(prog).forEach(k => delete prog[k]); repinta(); } return; }
+    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog, det, fot].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
+    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; [prog, det].forEach(o => Object.keys(o).forEach(k => delete o[k])); repinta(); } return; }
     if (b.id === 'adVolver') return P.classList.remove('ficha');
     if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
-    if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
+    if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; ejer = ''; zoom = 1; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
     if (!l) return;
-    if (b.dataset.ent){ ent = +b.dataset.ent; foto = 0; const x = b.parentNode.scrollLeft; ficha(); $('.adE').scrollLeft = x; return; }
-    if (b.dataset.foto){ foto = +b.dataset.foto; return ficha(); }
+    if (b.dataset.ent){ ent = +b.dataset.ent; foto = 0; ejer = ''; const x = b.parentNode.scrollLeft; ficha(); $('.adE').scrollLeft = x; return; }
+    if (b.dataset.foto){ foto = +b.dataset.foto; ejer = ''; return repasa(); }
+    if ('mio' in b.dataset){ return anota(l, ejer, b.dataset.mio, b.dataset.mio ? ($('#adNota') || {}).value || '' : ''); }
+    if ('nota' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})[ejer] || {}; return anota(l, ejer, m.e || '', $('#adNota').value); }
+    if ('notahoja' in b.dataset) return anota(l, '*', '', $('#adHoja').value);
+    if (b.id === 'adMar'){ marcas = !marcas; return repasa(); }
+    if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
     if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');
     if ('corregir' in b.dataset){
-      const e = l.ent[ent], r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: $('#adCom').value.trim()}, 'Guardando…');
-      if (r){ delete borr[claveDe(e)]; d = r; foto = 0; repinta(); avisa('✔ Corregido. Ya lo ven ' + l.nombre.split(' ')[0] + ' y su familia.'); }
+      const e = hojas(l)[ent]; if (!e || e.corregido) return; const r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: $('#adCom').value.trim()}, 'Guardando…');
+      if (r){ delete borr[claveDe(e)]; delete det[l.id]; d = r; foto = 0; ejer = ''; repinta(); avisa('✔ Corregido. Ya lo ven ' + l.nombre.split(' ')[0] + ' y su familia.'); }
       return;
     }
     if (b.dataset.vale){
