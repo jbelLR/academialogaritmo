@@ -47,11 +47,39 @@
   #pAdmin .adE button[aria-pressed=true]{background:#0F3A4D;color:#fff}
   .adE small{display:block;font-weight:400;font-size:13px;opacity:.85}
   .adV{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
-  .adV iframe{display:block;width:100%;height:min(72vh,760px);border:1px solid #D5DEE1;border-radius:10px;background:#EEF3F4}
+  .adV>div:first-child{position:sticky;top:0;align-self:start}
+  .adV iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:420px;border:1px solid #D5DEE1;border-radius:10px;background:#EEF3F4}
   .adV .adB{margin-bottom:10px}
   .adV h4{font-size:16px;margin:16px 0 6px}
   .adV h4:first-child{margin-top:0}
-  .adRev{white-space:pre-wrap;font-size:15.5px;background:#EEF3F4;border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}
+  .adCo{background:#F3F6F7;border-radius:10px;padding:16px 18px;font-size:15.5px;overflow-wrap:anywhere}
+  .adCo h4{margin:0}
+  .adCo .adOjo{margin:2px 0 0}
+  .adCo p{margin-top:10px}
+  .adCo b.t{display:block;margin-top:14px;font-size:15px}
+  .adCo ul{list-style:none;margin-top:4px}
+  .adCo li{border-left:3px solid currentColor;padding:2px 0 2px 11px;margin-top:7px}
+  .adCo li span{color:#12262F}
+  .adG{display:flex;gap:2px;height:14px;border-radius:5px;overflow:hidden;margin-top:12px}
+  .adLe{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:14px;margin-top:6px}
+  .adLe b{font-size:17px}
+  .c-ok{color:#1D7F63}.c-mal{color:#B3261E}.c-med{color:#8A5A00}.c-no{color:#52666F}
+  .adG .c-ok{background:#1D7F63}.adG .c-mal{background:#C23B2A}.adG .c-med{background:#E0A33A}.adG .c-no{background:#A9B6BB}
+  .adPr{margin-top:18px;border-block:1px solid #D5DEE1;padding:14px 0}
+  .adPr h3{font-size:17px}
+  .adPr h3 small{font-size:15px;font-weight:500;color:#52666F;margin-left:6px}
+  .adPr h3+.adBl{margin-top:10px}
+  .adPr .adBl+h3{margin-top:16px}
+  .adBl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px}
+  .adBl div{font-size:13.5px;line-height:1.25}
+  .adBl i{display:flex;height:9px;background:#DDE5E8;border-radius:5px;overflow:hidden;margin-bottom:5px}
+  .adBl u{display:block;height:100%}
+  .adBl .ok{background:#1D7F63}.adBl .mal{background:#C23B2A}.adBl .sin{background:#E0A33A}
+  .adBl span{color:#52666F}
+  .adBl.mapa{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+  .adMa{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:1px;margin-bottom:5px}
+  .adMa b{aspect-ratio:1;border-radius:2px;background:#DDE5E8}
+  .adMa .o{background:#1D7F63}.adMa .x{background:#C23B2A}.adMa .n{background:#E0A33A}
   #pAdmin textarea,#pAdmin .adP input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:9px;border:1px solid #8FA2AA;background:#fff;color:#12262F}
   #pAdmin textarea{min-height:130px;resize:vertical}
   .adV .adOjo{font-size:14px;color:#52666F;margin:6px 0 10px}
@@ -65,7 +93,7 @@
   .adDe b{font-weight:700}
   .adDe .si{color:#1D6B47}.adDe .co{color:#8A5A00}.adDe .no{color:#B3261E}
   .adLibre{color:#52666F;max-width:60ch}
-  @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe{height:60vh}}
+  @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe{height:60vh}.adV>div:first-child{position:static}}
   @media(max-width:760px){
     #pAdmin.on{display:block;height:auto;min-height:100vh}
     .adS{height:100vh;height:100dvh}
@@ -77,6 +105,7 @@
   document.head.appendChild(css);
 
   const P = $('#pAdmin'), borr = {};                          // borr: comentarios y respuestas a medio escribir, solo mientras el panel está abierto
+  const prog = {};                                            // progreso del dosier de cada alumno, según se van abriendo
   let d = null, L = [], busca = '', filtro = 'todos', sel = '', ent = 0, foto = 0;
   const dia = s => fechaMedia(s), plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
   /** «2026-12-23 12:36» → «miércoles, 23 dic, 12:36» */
@@ -141,6 +170,45 @@
       '<p class="nada">' + (busca ? 'No hay ninguno con ese nombre o curso.' : 'No hay ninguno en este filtro.') + '</p>';
   }
 
+  /** La revisión que deja la IA en la hoja, con sus cuentas y los fallos en lista. No se pierde texto: lo que no se reconoce sale como párrafo. */
+  const GR = [['ok', 'bien', /(\d+) bien\b|los (\d+) están bien/g], ['mal', 'mal', /(\d+) mal\b/g], ['med', 'sin acabar', /(\d+) (?:a medias|sin acabar|sin simplificar)/g], ['no', 'no se ve o no está', /(\d+) (?:que )?(?:no se (?:leen?|pueden? valorar)|sin hacer)/g]];
+  function correccion(t){
+    const m = String(t).match(/^Borrador IA(?: (\d+\/\d+))?:\s*/), lin = String(t).slice(m ? m[0].length : 0).split('\n').map(x => x.trim()).filter(Boolean);
+    const c = GR.map(g => [...(lin[0] || '').matchAll(g[2])].reduce((n, x) => n + +(x[1] || x[2]), 0)), tot = c.reduce((a, b) => a + b, 0);
+    let h = '<h4>Corrección de la IA</h4><p class="adOjo">' + (m ? 'Borrador' + (m[1] ? ' del ' + m[1] : '') + '. ' : '') + 'Solo lo ve la academia.</p>';
+    if (tot > 1) h += '<div class="adG">' + c.map((n, i) => n ? '<i class="c-' + GR[i][0] + '" style="flex:' + n + '"></i>' : '').join('') + '</div><div class="adLe">' + c.map((n, i) => n ? '<span class="c-' + GR[i][0] + '"><b>' + n + '</b> ' + GR[i][1] + '</span>' : '').join('') + '</div>';
+    lin.forEach(x => {
+      const k = x.match(/^(Bien|Mal|Sin acabar|No se leen?|No se pueden? valorar):\s*/);
+      if (!k){ h += '<p>' + esc(x) + '</p>'; return; }
+      const cl = k[1] === 'Bien' ? 'ok' : k[1] === 'Mal' ? 'mal' : k[1] === 'Sin acabar' ? 'med' : 'no', l = x.slice(k[0].length).split(/(?:,|;|\.| y)\s+(?=\d{1,2}(?:-\d{1,2}|[a-f])? \()/);
+      h += '<b class="t c-' + cl + '">' + k[1] + '</b><ul class="c-' + cl + '">' + l.map(y => '<li><span>' + esc(y) + '</span></li>').join('') + '</ul>';
+    });
+    return h;
+  }
+  /** El dosier casilla a casilla, si la hoja lo trae: «o» bien, «x» mal, «n» sin acabar o sin comprobar y «.» sin hacer; «|» separa fáciles, medios y tipo examen. */
+  const casillas = m => '<div class="adMa">' + String(m).replace(/\|/g, '').split('').map((c, i) => '<b class="' + (/[oxn]/.test(c) ? c : '') + '" title="Ejercicio ' + (i + 1) + ': ' + ({o: 'bien', x: 'mal', n: 'sin acabar o sin comprobar'}[c] || 'sin hacer') + '"></b>').join('') + '</div>';
+  /** Arriba de la ficha: cuánto lleva del dosier, por bloques, y cuántas tareas ha mandado. */
+  function progreso(l){
+    const a = l.a, p = prog[l.id], n = a.deberes.filter(x => mandada(a, x) || l.ent.some(e => recorta(tituloCorto(e.deber)) === recorta(tituloCorto(x.que)))).length;
+    const tareas = a.deberes.length ? 'Ha mandado ' + n + ' de ' + plural(a.deberes.length, 'tarea', 'tareas') + '.' : 'No tiene tareas puestas.';
+    if (p === undefined) return '<h3>Progreso del dosier</h3><p class="adLibre">Mirando…</p>';
+    const con = (p || []).filter(x => x.de > 0), asigs = con.map(x => x.asig).filter((x, i, t) => t.indexOf(x) === i);
+    if (!con.length) return '<h3>Progreso del dosier</h3><p class="adLibre">' + tareas + (p ? ' Sus ejercicios del dosier todavía no están contados en la hoja, en «Campus progreso».' : ' No se ha podido mirar su progreso.') + '</p>';
+    return asigs.map(as => {
+      const f = con.filter(x => x.asig === as), t = k => f.reduce((s, x) => s + (+x[k] || 0), 0), he = t('hechos'), de = t('de'), hasta = f.map(x => x.hasta || '').sort().pop(), w = (v, x) => 'width:' + Math.min(100, 100 * v / x.de) + '%';
+      return '<h3>Progreso del dosier' + (as ? ' de ' + esc(as) : '') + ': ' + Math.round(100 * he / de) + ' %<small>' + he + ' de ' + de + ' ejercicios' + (hasta ? ', contados hasta el ' + esc(dia(hasta)) : '') + '</small></h3><div class="adBl' + (f.some(x => x.mapa) ? ' mapa' : '') + '">' +
+        f.map(x => '<div' + (x.trabajar ? ' title="' + esc(x.trabajar) + '"' : '') + '>' + (x.mapa ? casillas(x.mapa) : '<i><u class="ok" style="' + w(x.bien, x) + '"></u><u class="mal" style="' + w(x.mal, x) + '"></u><u class="sin" style="' + w(Math.max(0, x.hechos - x.bien - x.mal), x) + '"></u></i>') + esc(x.tema) + ' <span>' + x.hechos + '/' + x.de + '</span></div>').join('') + '</div>';
+    }).join('') + '<p class="adLibre" style="margin-top:10px;max-width:none"><b class="c-ok">Verde</b>, bien. <b class="c-med">Naranja</b>, sin acabar o sin comprobar. <b class="c-mal">Rojo</b>, mal. ' + tareas + '</p>';
+  }
+  /** El progreso llega con lo que ve la familia. Se pide una vez por alumno y se vuelve a pedir con «Actualizar». */
+  async function pideProgreso(l){
+    if (!l || !l.a || l.id in prog) return;
+    const id = l.id, r = await api({accion: 'datos', como: id, familia: true});
+    if (!d) return;
+    prog[id] = r.ok ? r.progreso || [] : null;
+    const x = $('#adProg'), y = L.find(z => z.id === id); if (sel === id && x && y) x.innerHTML = progreso(y);
+  }
+
   /** Visor: la foto a un lado y, al otro, la revisión y el comentario. */
   function visor(l){
     if (!l.ent.length) return '';
@@ -149,12 +217,12 @@
     const u = fotos[foto] || '', m = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/);
     return '<section class="adX"><h3>Por corregir</h3>' +
       (l.ent.length > 1 ? '<div class="adE">' + l.ent.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + '</small></button>').join('') + '</div>' : '') +
+      '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
       '<div class="adV"><div><div class="adB">' + (fotos.length > 1 ? fotos.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
       (u ? '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
       (m ? '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + m[1] + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>' : '') + '</div>' +
-      '<div><h4>Lo que tenía que hacer</h4><p>' + esc(e.deber) + '</p><p class="adOjo">' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
-      (e.revision ? '<h4>Revisión, solo para la academia</h4><div class="adRev">' + esc(e.revision) + '</div>' : '') +
-      '<h4><label for="adCom">Comentario</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(k in borr ? borr[k] : e.comentario) + '</textarea>' +
+      '<div><div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>Todavía no está hecha.</p>') + '</div>' +
+      '<h4><label for="adCom">Comentario para el alumno y su familia</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(k in borr ? borr[k] : e.comentario) + '</textarea>' +
       '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button></div></div></section>';
   }
   function peticion(p, i){
@@ -174,16 +242,16 @@
   function ficha(){
     const l = L.find(x => x.id === sel), M = $('#adM');
     if (!l){ M.innerHTML = '<p class="adLibre">Elige un alumno de la lista.</p>'; return; }
-    const a = l.a, nom = esc(l.nombre.split(' ')[0]); let h = '<button class="sec" id="adVolver">‹ Alumnos</button><div class="adH"><div><h2 tabindex="-1" id="adNom">' + esc(l.nombre) + '</h2><p>' + esc(a ? (a.curso || 'Sin curso') + (a.activo ? '' : ' · no puede entrar') : 'No está en la lista de alumnos del campus') + '</p></div>';
+    const a = l.a, nom = esc(l.nombre.split(' ')[0]); let h = '<button class="sec" id="adVolver">‹ Alumnos</button><div class="adH"><div><h2 tabindex="-1" id="adNom">' + esc(l.nombre) + '</h2><p>' + esc(a ? (a.curso || 'Sin curso') + (a.activo ? '' : ' · no puede entrar') + ' · ' + (l.pr ? 'Próxima clase: ' + dia(l.pr.fecha) + deA(l.pr) : 'Sin próxima clase') : 'No está en la lista de alumnos del campus') + '</p></div>';
     if (a) h += '<div class="adB"><button class="sec" data-ver>Ver como ' + nom + '</button><button class="sec" data-ver="fam">Ver como su familia</button></div>';
-    h += '</div>';
+    h += '</div>' + (a ? '<section class="adPr" id="adProg">' + progreso(l) + '</section>' : '') +
+      (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + visor(l) + (a ? deberes(l) : '');
     if (a){
       const ex = a.examenes.slice().sort((x, y) => (x.fecha || '9') < (y.fecha || '9') ? -1 : 1)[0], dt = (t, v) => '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>';
-      h += (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
-        dt('Examen', ex ? [ex.asig, ex.fecha ? dia(ex.fecha) : ex.cuando || 'sin día', ex.tema].filter(Boolean).join(' · ') : 'Ninguno apuntado') + dt('Entró el alumno', entro(a.alumno)) + dt('Entró la familia', entro(a.familia)) + '</dl>';
+      h += '<section class="adX"><h3>Sus datos</h3>' + (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
+        dt('Examen', ex ? [ex.asig, ex.fecha ? dia(ex.fecha) : ex.cuando || 'sin día', ex.tema].filter(Boolean).join(' · ') : 'Ninguno apuntado') + dt('Entró el alumno', entro(a.alumno)) + dt('Entró la familia', entro(a.familia)) + '</dl></section>';
     }
-    h += (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + visor(l) + (a ? deberes(l) : '');
-    M.innerHTML = h;
+    M.innerHTML = h; pideProgreso(l);
   }
   function pinta(){
     junta();
@@ -214,8 +282,8 @@
   P.addEventListener('click', async ev => {
     const b = ev.target.closest('button'); if (!b) return;
     const l = L.find(x => x.id === sel);
-    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; Object.keys(borr).forEach(k => delete borr[k]); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
-    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; repinta(); } return; }
+    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
+    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; Object.keys(prog).forEach(k => delete prog[k]); repinta(); } return; }
     if (b.id === 'adVolver') return P.classList.remove('ficha');
     if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
     if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
