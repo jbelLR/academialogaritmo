@@ -246,6 +246,14 @@
   .iM i,.iL i{border-radius:2px;background:#e3e8ee}
   .inf i.r{background:#E9A93A}
   .inf i.o{background:#11966a}
+  .iD{font-size:17px;font-weight:700;line-height:1.4;margin-top:16px}
+  .iB{display:flex;height:16px;border-radius:4px;overflow:hidden;background:#e3e8ee}
+  .iB u{height:100%;background:#8c9bb0}
+  .iB .o{background:#11966a}
+  .iB .r{background:#E9A93A}
+  .iL i.s{background:#8c9bb0}
+  .iN{display:block;font-size:14px;color:#5d6b82;margin-top:6px;font-variant-numeric:tabular-nums}
+  p.iN{margin:0 0 7px}
   .iR{border:1px solid #d5deea;border-radius:12px;padding:11px 13px;margin-top:8px}
   .iR b{font-size:16px;line-height:1.25}
   .iR p{font-size:15px;line-height:1.4;margin-top:4px}
@@ -866,10 +874,20 @@ function otrasAsignaturas(){
     .filter(a => !sus.some(x => misma(x, a))).concat('Técnicas de estudio', 'Otra');
 }
 function irFamilia(v, a){ fmV = v; fmA = a || ''; pintaFamilia(); window.scrollTo(0, 0); try { history.pushState({fm: v, a: fmA}, ''); } catch(e){} }
+/** Lo hecho de una asignatura por dificultad, sacado del mapa (fáciles|medios|tipo examen). Nada si no hay mapa. */
+const NIVELES = ['Fáciles', 'Medios', 'Tipo examen'];
+function niveles(l){
+  const t = NIVELES.map(n => ({n: n, de: 0, o: 0, x: 0, s: 0}));
+  l.forEach(x => { const g = String(x.mapa || '').split('|'); if (g.length === 3) g.forEach((m, i) => { t[i].de += m.length; for (const c of m) if (c === 'o' || c === 'x') t[i][c]++; else if (c === 'n') t[i].s++; }); });
+  t.forEach(x => { x.c = x.o + x.x; x.h = x.c + x.s; x.pc = x.c ? Math.round(100 * x.o / x.c) : null; });
+  return t[2].de && t.some(x => x.c) ? t : null;
+}
+const enSuma = (t, k) => t.reduce((n, x) => n + x[k], 0);
 /** Sus asignaturas, con lo que se puede decir de cada una de un vistazo. */
 function resumenAsignaturas(){
   const deb = datos.deberes || [];
   return susAsignaturas().map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
+    const nv = niveles(l); if (nv && nv[2].c) return {a: a, c: c, pc: nv[2].pc, de: 'bien en los<br>de examen', que: 'Ha hecho ' + enSuma(nv, 'h') + ' de ' + enSuma(nv, 'de') + ' ejercicios'};
     return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : planes(a).length ? planes(a)[0].tema : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
 }
 /** El material de unos deberes, sin repetir: el mismo que abre el alumno. */
@@ -881,7 +899,7 @@ function portada(){
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
   const ult = mio.entregas.filter(e => e.corregido && e.comentario).slice(-1)[0];
   const fila = (t, q, v, ir) => '<button class="poF" ' + ir + '><span><small>' + t + '</small><b>' + q + '</b>' + (v || '') + '</span><i>›</i></button>';
-  const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em>' + x.pc + ' %<small>bien</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
+  const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em' + (x.pc < 65 ? ' style="color:#a86a08"' : '') + '>' + x.pc + ' %<small>' + (x.de || 'bien') + '</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
     fila('Para casa', deb.length ? esc(tituloCorto(deb[0].que)) : 'Nada programado ahora mismo', deb.length ? esc(fechaLarga(deb[0].para)) + (deb.length > 1 ? ' · y ' + (deb.length - 1) + ' más' : '') : '', 'data-ir="alumno" data-a="fmDeb"') +
     materialDe(datos.deberes).map(k => '<a class="poF" ' + enlace(MATERIAL[k]) + '><span><small>Material para casa</small><b>' + esc(MATERIAL[k].tit) + '</b>' + esc(MATERIAL[k].boton) + '</span><i>›</i></a>').join('') +
@@ -929,7 +947,7 @@ function pintaAlumno(){
   const deb = porFecha(datos.deberes), otros = loMandado(OTROS), notas = datos.notas || [], sus = susAsignaturas();
   const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1), con = !real || version >= 13;
   $('#fmAsigs').innerHTML = sus.map(a => { const de = l => l.filter(x => misma(x.asig, a)), l = de(datos.progreso || []), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = de(deb).length;
-    const que = [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
+    const nv = niveles(l), que = nv && nv[2].c ? 'Fáciles, ' + (nv[0].c ? nv[0].pc + ' % bien' : 'sin corregir') + ' · Tipo examen, ' + nv[2].pc + ' % bien' : [c ? c + ' ejercicios corregidos' : planes(a).length ? planes(a)[0].tema : '', c ? Math.round(100 * t('bien') / c) + ' % bien' : '', !c && d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''].filter(Boolean).join(' · ');
     return que || de(notas).length || de(ex).length ? '<button class="fmN" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + (que || 'Notas y exámenes') + '</span><i class="flecha">›</i></button>' : '<div class="fmN"><span><b style="margin:0">' + esc(a) + '</b></span></div>'; }).join('') || '<div class="vacio">Todavía no están puestas.</div>';
   $('#fmPreg').innerHTML = peticiones.filter(p => p.tipo === 'asignatura').map(p => '<div class="caja" style="margin-top:10px"><b>' + esc(p.asig) + '</b><p class="fmAviso">' + (p.estado === 'si' ? '✔ Contestado por WhatsApp' : p.estado === 'no' ? 'Ahora mismo no puede ser' : '⏳ Consulta enviada. Os contestamos por WhatsApp') + (p.respuesta ? '. ' + esc(p.respuesta) : '') + '</p></div>').join('');
   $('#fmMat').innerHTML = materialF(deb);
@@ -1019,11 +1037,15 @@ function pintaAvance(){
   const cas = (c, n) => ('<i class="' + c + '"></i>').repeat(n), cifra = (n, t, c) => '<div' + (c ? ' class="' + c + '"' : '') + '><b>' + n + '</b><span>' + t + '</span></div>';
   $('#fmAva').innerHTML = p.map(x => x.asig).filter((a, i, l) => l.indexOf(a) === i && misma(a, fmA)).map(a => {
     const l = p.filter(x => x.asig === a), b = suma(l, 'bien'), c = b + suma(l, 'mal'), tr = l.filter(x => x.trabajar), f = l.map(x => x.hasta).sort().pop();
+    const nv = niveles((datos.progreso || []).filter(x => x.asig === a)), an = (x, k) => '<u class="' + k[1] + '" style="width:' + 100 * x[k[0]] / x.de + '%"></u>';
+    const dice = nv && nv[0].c && nv[2].c && nv[0].pc >= 85 && nv[2].pc <= 65 ? '<p class="iD">Lo fácil le sale bien. Donde falla es en los ejercicios de nivel de examen' + (nv[2].h < nv[2].de / 2 ? ', y de esos ha hecho pocos' : '') + '.</p>' : '';
+    const porNivel = nv ? dice + '<h3>Por dificultad</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span><span><i class="s"></i>Sin comprobar</span><span><i></i>Sin hacer</span></div>' +
+      nv.map(x => '<div class="iT"><div class="iC"><b>' + x.n + '</b><span>' + (x.c ? '<strong>' + x.pc + ' % bien</strong>' : 'Sin corregir') + '</span></div><div class="iB">' + [['o', 'o'], ['x', 'r'], ['s', 's']].map(k => an(x, k)).join('') + '</div><span class="iN">Ha hecho ' + x.h + ' de ' + x.de + '</span></div>').join('') : '';
     return '<div class="inf"><h2>Cómo va' + (a ? ' en ' + esc(a) : '') + '</h2>' + (f ? '<p class="iS">Con lo corregido hasta el ' + esc(deIso(f).toLocaleDateString('es-ES', {day: 'numeric', month: 'long'})) + '</p>' : '') +
-      '<div class="iK">' + cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos') + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div><p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
-      '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
+      '<div class="iK">' + (nv && nv[2].c ? cifra(nv[2].pc + ' %', 'bien en los de tipo examen', 'y') + cifra(enSuma(nv, 'h'), 'ejercicios hechos, de ' + enSuma(nv, 'de')) : cifra(pc(b, c), 'bien', 'y') + cifra(c, 'ejercicios corregidos')) + cifra(l.length, l.length === 1 ? 'tema trabajado' : 'temas trabajados') + '</div><p class="iS" style="margin-top:10px">Son ejercicios de práctica: no equivale a la nota de un examen.</p>' +
+      porNivel + '<h3>Tema a tema</h3><div class="iL"><span><i class="o"></i>Bien</span><span><i class="r"></i>Para repasar</span></div>' +
       l.map(x => { const n = x.bien + x.mal;
-        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div><div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('') +
+        return '<div class="iT"><div class="iC"><b>' + esc(x.tema) + '</b><span>' + n + (n === 1 ? ' ejercicio' : ' ejercicios') + ' · <strong>' + pc(x.bien, n) + ' bien</strong></span></div>' + (t3 => t3 ? '<p class="iN">' + t3.filter(y => y.c).map(y => y.n + ', ' + y.o + ' bien de ' + y.c).join(' · ') + '</p>' : '')(niveles([x])) + '<div class="iM">' + cas('o', x.bien) + cas('r', x.mal) + '</div></div>'; }).join('') +
       (tr.length ? '<h3>En qué estamos trabajando</h3>' + tr.map(x => '<div class="iR"><b>' + esc(x.tema) + '</b><p>' + esc(x.trabajar) + '</p></div>').join('') : '') + '</div>';
   }).join('');
 }
