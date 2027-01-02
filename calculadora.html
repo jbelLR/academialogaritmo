@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Calculadora científica | Academia Logaritmo</title>
 <meta name="description" content="Calculadora científica en línea y gratuita para ESO, Bachillerato y primer curso de universidad: fracciones, raíces, logaritmos y trigonometría con resultado exacto.">
-<meta name="theme-color" content="#0F3A4D">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#DCE4E8">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="icono-180.png">
 <!-- CALCULADORA CIENTÍFICA — Academia Logaritmo
@@ -16,51 +17,70 @@
   @font-face{font-family:"Mates";src:url(material/katex/fonts/KaTeX_Main-Regular.woff2) format("woff2");font-display:swap}
   @font-face{font-family:"Mates cursiva";src:url(material/katex/fonts/KaTeX_Math-Italic.woff2) format("woff2");font-style:italic;font-display:swap}
   :root{
-    --fondo:#0F3A4D; --tecla:#1D5168; --tecla-2:#123243; --borde:#3A7089; --claro:#F3F7F9;
-    --tinta:#0F2F40; --tinta-2:#4A6573; --oro:#F5B731; --oro-tinta:#20160A;
-    --papel:#FCFDFE; --cuadro:rgba(40,120,160,.15); --error:#9C2317;
-    --alto:clamp(44px,calc((100dvh - 342px)/7),60px); --hueco:6px;
+    --mesa:#DCE4E8; --tinta-mesa:#173847;
+    --caja:#124257; --caja-luz:#1B5570; --caja-sombra:#0B2D3D; --canto:#071F2B;
+    --serig:#F7C24E; --blanco:#F4F8FA; --apagado:#A9C4D0;
+    --lcd:#CEDACD; --lcd-tinta:#13211B;
+    --oro:#F5B731; --oro-tinta:#20160A; --papel:#FEFEFC; --enlace:#0F4E6B;
+    --H:clamp(622px,calc(100vh - 18px),850px);
   }
+  @supports(height:100dvh){:root{--H:clamp(622px,calc(100dvh - 18px),850px)}}
   *{box-sizing:border-box;margin:0;padding:0}
   [hidden]{display:none!important}
   html{-webkit-text-size-adjust:100%}
-  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:#fff;line-height:1.35;
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--mesa);color:var(--tinta-mesa);line-height:1.35;
     min-height:100vh;-webkit-tap-highlight-color:transparent}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
-  :focus-visible{outline:3px solid var(--oro);outline-offset:2px}
+  :focus-visible{outline:3px solid #0F5C80;outline-offset:2px}
   .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  main{display:flex;justify-content:center;padding:6px 6px 12px}
 
-  header,main{max-width:480px;margin:0 auto;padding:0 10px}
-  header{display:flex;align-items:center;justify-content:space-between;gap:14px;height:54px}
-  header a{display:block;border-radius:6px}
-  header img{display:block;height:38px;width:auto}
-  h1{font-size:15px;font-weight:700;text-align:right;line-height:1.15}
+  /* ---------- la caja ----------
+     Todo el alto sale de --H: lo que sobra por encima de 622 px (--x) se reparte entre pantalla y teclas. */
+  .aparato{--x:calc(var(--H) - 622px);position:relative;flex:none;width:min(100%,420px);height:var(--H);color:var(--blanco);
+    padding:calc(7px + var(--x)*.015) 14px 0;border-radius:26px 26px 36px 36px;
+    background:
+      radial-gradient(120% 46% at 50% 0,rgba(255,255,255,.10),transparent 70%),
+      linear-gradient(180deg,var(--caja-luz),var(--caja) 34%,#0F3A4D 78%,#0D3445);
+    box-shadow:inset 0 1.5px 0 rgba(255,255,255,.34),inset 1.5px 0 0 rgba(255,255,255,.10),inset -1.5px 0 0 rgba(0,0,0,.22),inset 0 -2px 3px rgba(0,0,0,.35),
+      0 5px 0 var(--canto),0 7px 5px rgba(8,32,44,.35),0 22px 34px -10px rgba(8,32,44,.48);
+    display:grid;align-content:start;grid-template-columns:minmax(0,1fr);
+    grid-template-rows:44px calc(160px + var(--x)*.33) calc(190px + var(--x)*.23) calc(192px + var(--x)*.38);row-gap:calc(6px + var(--x)*.012)}
+  .aparato :focus-visible{outline-color:#fff}
 
-  /* ---------- pantalla: una hoja de cuaderno de cuadros ---------- */
-  .hoja{background-color:var(--papel);color:var(--tinta);border-radius:12px;
-    background-image:linear-gradient(var(--cuadro) 1px,transparent 1px),linear-gradient(90deg,var(--cuadro) 1px,transparent 1px);
-    background-size:18px 18px;background-position:-1px -1px}
-  .hoja :focus-visible{outline-color:#0F5C80}
-  .pantalla{padding:6px 10px 6px;margin-bottom:10px}
-  .arriba{display:flex;align-items:center;gap:8px}
-  .modo{display:flex;background:#DCE7ED;border-radius:10px;padding:3px}
-  .modo button{min-height:44px;padding:0 13px;border-radius:8px;font-size:15px;font-weight:600;color:#33505F}
-  .modo button[aria-checked=true]{background:var(--fondo);color:#fff}
-  .mem{margin-left:auto;font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .aHist{min-height:44px;padding:0 8px;font-size:15px;font-weight:600;color:#0F4E6B;text-decoration:underline;text-underline-offset:3px;border-radius:8px}
-  .mem[hidden] + .aHist{margin-left:auto}
+  .marca{display:flex;align-items:center;gap:7px}
+  .marca a{display:block;border-radius:5px;flex:none}
+  .marca img{display:block;height:31px;width:auto}
+  h1{font-size:11.5px;font-weight:600;line-height:1.2;color:#D6E5EC;width:min-content}
+  /* interruptor deslizante: grados o radianes */
+  .modo{margin-left:auto;display:flex;align-items:center;cursor:pointer;font-size:12px;font-weight:600;color:var(--apagado)}
+  .modo button{height:44px;min-width:44px;padding:0 5px;border-radius:8px}
+  .modo button:last-child{margin-right:-4px}
+  .modo button[aria-checked=true]{color:#fff}
+  .riel{width:36px;height:18px;border-radius:9px;background:#08222E;box-shadow:inset 0 2px 3px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.16);position:relative;flex:none}
+  .riel::after{content:"";position:absolute;left:2px;top:2px;width:18px;height:14px;border-radius:6px;
+    background:repeating-linear-gradient(90deg,transparent 0 3px,rgba(32,22,10,.35) 3px 4px) center/9px 8px no-repeat,linear-gradient(#FFD06A,#E5A223);box-shadow:0 1px 2px rgba(0,0,0,.6);transition:transform .12s}
+  .rad .riel::after{transform:translateX(14px)}
+
+  /* ---------- la pantalla ---------- */
+  .marco{min-width:0;min-height:0;border-radius:15px;padding:9px 10px 10px;background:linear-gradient(180deg,#05141C,#0A2430);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.75),0 1px 0 rgba(255,255,255,.18)}
+  .lcd{height:100%;border-radius:6px;color:var(--lcd-tinta);padding:4px 8px 3px;display:flex;flex-direction:column;
+    background:linear-gradient(170deg,#D6E1D4,var(--lcd) 45%,#C4D1C4);box-shadow:inset 0 3px 5px rgba(20,40,30,.38),inset 0 0 0 1px rgba(20,40,30,.28)}
+  .lcd :focus-visible,.lcd:focus-visible{outline-color:#0B4A68;outline-offset:-1px}
+  .estado{display:flex;justify-content:space-between;gap:4px;font-size:11px;line-height:14px;font-weight:700;flex:none}
+  .estado span{opacity:.11}
+  .estado .si{opacity:1}
 
   .mates{font-family:"Mates","Cambria Math",Cambria,"Times New Roman",serif;white-space:nowrap;line-height:1.2}
-  #expr{height:76px;overflow:auto;scrollbar-width:none;display:flex;cursor:text;border-radius:6px;touch-action:pan-x pan-y}
-  #expr::-webkit-scrollbar{display:none}
-  #expr>.fila{padding:0 6px 0 2px;margin:auto 0}
-  .abajo{display:flex;align-items:center;gap:8px;height:58px}
-  #forma{flex:none;min-height:44px;padding:0 12px;border-radius:10px;border:1.5px solid #0F4E6B;background:#fff;color:#0F4E6B;font-size:15px;font-weight:700}
-  #res{flex:1;min-width:0;height:100%;display:flex;align-items:center;overflow:auto hidden;scrollbar-width:none}
+  #expr{flex:58 1 0;min-height:0;overflow:auto;scrollbar-width:none;display:flex;cursor:text;border-radius:4px;touch-action:pan-x pan-y}
+  #expr::-webkit-scrollbar,#res::-webkit-scrollbar{display:none}
+  #expr>.fila{padding:0 6px 0 1px;margin:auto 0}
+  #res{flex:46 1 0;min-height:0;display:flex;align-items:center;overflow:auto hidden;scrollbar-width:none}
   #res>*{margin-left:auto}
-  #res .igual{margin-right:.28em;color:var(--tinta-2)}
-  #res .fallo{font:700 17px/1.25 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--error);white-space:normal;text-align:right;text-wrap:balance}
-  #aviso{min-height:34px;font-size:13px;line-height:17px;color:#33505F;display:flex;align-items:flex-end}
+  #res .igual{margin-right:.28em}
+  #res .fallo{font:700 15.5px/1.22 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:normal;text-align:right;text-wrap:balance}
+  #aviso{font-size:12px;line-height:14px;font-weight:500;flex:none}
 
   /* ---------- fórmulas ---------- */
   .fila{display:inline-block;position:relative}
@@ -68,7 +88,7 @@
   .op{margin:0 .2em}
   .fn{margin-left:.08em}
   .cur-i{font-family:"Mates cursiva","Mates",serif;font-style:italic}
-  .pal{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.72em;font-weight:600;color:#0F4E6B;margin:0 .32em}
+  .pal{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:.72em;font-weight:600;margin:0 .32em}
   .mil{margin-left:.17em}
   .alto{transform:scaleY(1.9)}
   .frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .14em;font-size:.84em}
@@ -83,114 +103,111 @@
   .pot.masalto{vertical-align:1.25em}
   .sub{font-size:.66em;vertical-align:-.42em}
   .abs{display:inline-block;vertical-align:middle;border:solid currentColor;border-width:0 max(1.5px,.05em);padding:0 .16em;margin:0 .12em}
-  .fila.vacia{min-width:.72em;height:1.05em;border:1.5px dashed #5C8499!important;border-radius:3px;background:#E9F1F5;vertical-align:middle}
+  .fila.vacia{min-width:.72em;height:1.05em;border:1.5px dashed currentColor!important;border-radius:2px;opacity:.75;vertical-align:middle}
   .pot.vacia,.sub.vacia{vertical-align:.5em}
   .sub.vacia{vertical-align:-.5em}
   .frac>.vacia{margin:2px 0}
-  .cursor{display:inline-block;width:2px;height:1.15em;margin:0 -1px;background:#0F5C80;vertical-align:-.25em;animation:late 1.1s steps(1) infinite}
+  .cursor{display:inline-block;width:2px;height:1.15em;margin:0 -1px;background:currentColor;vertical-align:-.25em;animation:late 1.1s steps(1) infinite}
   .vacia>.cursor{position:absolute;left:50%;top:0;height:100%}
   @keyframes late{50%{opacity:0}}
 
-  /* ---------- teclas ---------- */
-  .teclado{display:grid;gap:10px}
-  .bloque{display:grid;gap:var(--hueco)}
-  .fun{grid-template-columns:repeat(6,1fr);grid-auto-rows:var(--alto)}
-  .num{grid-template-columns:repeat(5,1fr);grid-auto-rows:var(--alto)}
-  .k{min-width:44px;min-height:44px;border-radius:9px;background:var(--tecla);font-size:17px;font-weight:600;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none}
-  .k sup,.k sub{font-size:.68em;line-height:0}
-  .k .q{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1;font-size:14px}
-  .k .q b{font-weight:600;padding:0 5px}
-  .k .q b:first-child{border-bottom:1.5px solid}
-  .k.largo{font-size:15px}
-  .k.cifra{background:var(--claro);color:var(--tinta);font-size:22px}
-  .k.opera{background:#B9D3DF;color:var(--tinta);font-size:24px}
-  .k.edita{box-shadow:inset 0 0 0 1.5px var(--borde);background:transparent}
-  .k.igual{background:var(--oro);color:var(--oro-tinta);font-size:27px}
-  .k.seg{box-shadow:inset 0 0 0 2px var(--oro);background:transparent;color:var(--oro)}
-  .k.seg[aria-pressed=true]{background:var(--oro);color:var(--oro-tinta)}
-  .k.otra{background:var(--tecla-2);color:#FFD981}
-  .k:active,.k.pulsada{filter:brightness(1.25)}
-  .k.cifra:active,.k.opera:active,.k.igual:active,.k.cifra.pulsada,.k.opera.pulsada,.k.igual.pulsada{filter:brightness(.86)}
-  @media(hover:hover){.k:hover{filter:brightness(1.12)}.k.cifra:hover,.k.opera:hover,.k.igual:hover{filter:brightness(.94)}}
+  /* ---------- las teclas ----------
+     El botón ocupa toda la celda, con la leyenda dorada de la caja; lo que se ve hundirse es .tapa. */
+  .bloque{display:grid;min-height:0;grid-auto-rows:minmax(0,1fr)}
+  .fun{grid-template-columns:repeat(6,1fr);gap:calc(3px + var(--x)*.02) 5px}
+  .num{grid-template-columns:repeat(5,1fr);gap:4px 7px}
+  .k{display:flex;flex-direction:column;min-width:0;border-radius:9px;user-select:none;-webkit-user-select:none;outline-offset:0!important}
+  .ley{flex:none;height:13px;font-size:11.5px;line-height:13px;font-weight:600;color:var(--serig);text-align:center;white-space:nowrap}
+  .k sup,.k sub{font-size:.74em;line-height:0}
+  .ley sup{font-size:.84em;vertical-align:.3em}
+  .tapa{--c1:#3A7089;--c2:#285A71;--lado:#0A2836;flex:1;min-height:0;margin-bottom:4px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+    font-size:15.5px;font-weight:600;color:#fff;background:linear-gradient(180deg,var(--c1),var(--c2));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 -1px 1px rgba(0,0,0,.18),0 3px 0 var(--lado),0 4.5px 3px rgba(0,0,0,.42);transition:transform .06s,box-shadow .06s}
+  .tapa.q2{font-size:12.5px;letter-spacing:-.02em}
+  .tapa .q{display:flex;flex-direction:column;align-items:center;line-height:1.05;font-size:12.5px}
+  .tapa .q b{font-weight:600;padding:0 5px}
+  .tapa .q b:first-child{border-bottom:1.5px solid}
+  .k.control .tapa{--c1:#1B4A5F;--c2:#123A4C;color:#E3EFF4}
+  .num .tapa{border-radius:10px;font-size:23px}
+  .k.cifra .tapa{--c1:#FFFFFF;--c2:#DFE7EA;--lado:#8FA5AF;color:#102E3D}
+  .k.opera .tapa{--c1:#BFD6E0;--c2:#9DBDCB;--lado:#55798A;color:#0C2937;font-size:25px}
+  .num .k.chica .tapa{font-size:16px}
+  .k.igual .tapa{font-size:28px}
+  .k.seg .tapa,.k.igual .tapa{--c1:#FFCF63;--c2:#EDA920;--lado:#8E5F0B;color:var(--oro-tinta)}
+  .k:active .tapa,.k.pulsada .tapa,.k.seg[aria-pressed=true] .tapa{transform:translateY(3px);box-shadow:inset 0 2px 3px rgba(0,0,0,.28),0 0 0 var(--lado),0 1px 1px rgba(0,0,0,.4)}
+  /* con 2.ª pulsada manda la serigrafía dorada */
+  .dos .ley:not(:empty){color:#20160A;background:var(--serig);border-radius:4px}
+  .dos .k.con2 .tapa>span{opacity:.45}
+  @media(hover:hover){.k:hover .tapa{filter:brightness(1.05)}}
+  @media(min-width:380px) and (min-height:700px){
+    .ley{height:15px;font-size:12px;line-height:14px} .estado{font-size:11.5px} .tapa{font-size:17px} .tapa.q2{font-size:13.5px} .tapa .q{font-size:14px} .num .tapa{font-size:26px} h1{font-size:12px}
+    .num .k.chica .tapa{font-size:18px} .marca img{height:34px} .lcd{padding:6px 10px 5px} #aviso{font-size:13px;line-height:16px} #res .fallo{font-size:17px}
+  }
 
-  /* ---------- historial ---------- */
-  .hist{padding:12px 12px 14px;margin:18px 0 28px}
-  .hist .cab{display:flex;align-items:center;justify-content:space-between;min-height:44px}
-  .hist h2{font-size:17px}
-  .hist .cab button{min-height:44px;padding:0 6px;font-size:15px;font-weight:600;color:#0F4E6B;text-decoration:underline;text-underline-offset:3px}
-  .hist>p{font-size:15px;color:#33505F}
-  .hist li{list-style:none;border-top:1.5px solid #C3D5DE;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:10px;padding:3px 0}
-  .hist li button{min-height:44px;min-width:44px;padding:5px 6px;border-radius:8px;font-size:20px;max-width:100%;overflow:hidden;text-align:left}
-  .hist li button:last-child{margin-left:auto;font-size:22px;color:#0B4A68}
-  .hist li button:hover{background:#E3EEF3}
-  .hist .mod{font:600 12px Inter,system-ui,sans-serif;color:var(--tinta-2);margin-left:8px}
+  /* ---------- operaciones anteriores: la tira de papel ---------- */
+  .tira{position:fixed;z-index:5;left:0;right:0;bottom:0;max-width:480px;max-height:82vh;margin:0 auto;overflow:auto;padding:6px 16px 22px;background:var(--papel);color:#10262F;
+    border-radius:14px 14px 0 0;box-shadow:0 -10px 40px rgba(8,32,44,.45);visibility:hidden;transform:translateY(102%);transition:transform .18s,visibility .18s}
+  .abierta .tira{visibility:visible;transform:none}
+  .velo{position:fixed;inset:0;z-index:4;background:rgba(6,26,36,.5);display:none}
+  .abierta .velo{display:block}
+  .cab{display:flex;align-items:center;gap:4px;min-height:48px}
+  .tira h2:focus{outline:0}
+  .tira h2{font-size:16px;margin-right:auto}
+  .cab button{min-height:44px;padding:0 8px;font-size:15px;font-weight:600;color:var(--enlace);text-decoration:underline;text-underline-offset:3px}
+  .tira>p{font-size:15px;color:#3B535E;padding-bottom:8px}
+  .tira li{list-style:none;border-top:1px dashed #9FB2BB;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:10px;padding:3px 0}
+  .tira li button{min-height:44px;min-width:44px;padding:5px 4px;border-radius:6px;font-size:19px;max-width:100%;overflow:hidden;text-align:left}
+  .tira li button:last-child{margin-left:auto;font-size:21px;color:#0B4A68}
+  .tira li button:hover{background:#EAF0F2}
+  .tira .mod{font:600 12px Inter,system-ui,sans-serif;color:#4A6573;margin-left:8px}
   .ayuda{display:none}
-
-  /* ---------- tableta y ordenador: todas las funciones a la vista ---------- */
-  @media(min-width:720px){
-    :root{--alto:clamp(44px,calc((100dvh - 430px)/5),68px);--hueco:8px}
-    header,main{max-width:1240px;padding:0 24px}
-    header{height:84px}
-    header img{height:54px}
-    h1{font-size:22px}
-    .pantalla{padding:12px 18px 10px;margin-bottom:16px}
-    .hoja{background-size:20px 20px}
-    #expr{height:96px}
-    .abajo{height:74px}
-    #aviso{min-height:22px;font-size:14px}
-    .teclado{grid-template-columns:7fr 5fr;gap:18px}
-    .fun{grid-template-columns:repeat(7,1fr)}
-    .num{grid-auto-rows:1fr}
-    .k[data-k=frac]{grid-column:span 2}
-    .k.cifra{font-size:26px}
-    .hist{padding:16px 18px 18px}
-    .ayuda{display:block;font-size:14px;color:#D3E2E9;margin:16px 0 24px;max-width:78ch;text-wrap:balance}
-    .ayuda kbd{font:600 13px Inter,system-ui,sans-serif;background:var(--tecla);border-radius:5px;padding:1px 7px;color:#fff}
+  @media(min-width:600px){main{min-height:100vh;align-items:center}}
+  @media(min-width:1000px){
+    :root{--H:clamp(622px,calc(100vh - 44px),850px)}
+    main{display:grid;grid-template-columns:1fr 420px 1fr;gap:44px;padding:12px 24px 18px;align-items:center}
+    .aparato{grid-column:2}
+    .lado{height:var(--H);display:flex;flex-direction:column;gap:22px;padding-top:26px;max-width:340px}
+    .velo,.cierra{display:none!important}
+    .tira{position:static;visibility:visible;transform:none;transition:none;max-width:none;max-height:none;margin:0;flex:0 1 auto;min-height:200px;border-radius:2px 2px 0 0;padding:6px 18px 26px;
+      box-shadow:none;-webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%;mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/14px 100%}
+    .papel{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;filter:drop-shadow(0 1px 1px rgba(8,32,44,.22)) drop-shadow(0 8px 12px rgba(8,32,44,.16))}
+    .ayuda{display:block;flex:none;font-size:13.5px;line-height:1.6;color:#37525F}
+    .ayuda kbd{font:600 12.5px Inter,system-ui,sans-serif;background:#F6F9FA;border:1px solid #A9BBC4;border-bottom-width:2px;border-radius:5px;padding:0 6px;color:#173847}
   }
-  @media(min-width:1100px){
-    main{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:18px 24px}
-    .hist{margin:0;height:0;min-height:100%;overflow:auto}
-    .ayuda{grid-column:1/-1;margin:0 0 24px;max-width:96ch}
-    .aHist{display:none}
-  }
-  @media(min-width:720px) and (max-width:900px){.num .k.largo{font-size:14px}.fun .k.largo{font-size:14px}}
-  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-  @media(forced-colors:active){.k,.modo button{border:1px solid}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media(forced-colors:active){.tapa,.modo button,.marco{border:1px solid}}
 </style>
 </head>
 <body>
-<header>
-  <a href="index.html"><img src="logo.png" width="1441" height="486" alt="Academia Logaritmo, ir a la web"></a>
-  <h1>Calculadora científica</h1>
-</header>
 <main>
-  <div>
-    <section class="hoja pantalla" aria-label="Pantalla">
-      <div class="arriba">
-        <div class="modo" role="radiogroup" aria-label="Unidad de los ángulos">
-          <button type="button" role="radio" data-modo="deg">Grados</button>
-          <button type="button" role="radio" data-modo="rad">Radianes</button>
-        </div>
-        <span class="mem" id="mem" hidden></span>
-        <button type="button" class="aHist" id="aHist">Historial</button>
+  <div class="aparato" id="aparato">
+    <div class="marca">
+      <a href="index.html"><img src="logo.png" width="1441" height="486" alt="Academia Logaritmo, ir a la web"></a>
+      <h1>Calculadora científica</h1>
+      <div class="modo" role="radiogroup" aria-label="Unidad de los ángulos">
+        <button type="button" role="radio" data-modo="deg">Grados</button><span class="riel" aria-hidden="true"></span><button type="button" role="radio" data-modo="rad">Radianes</button>
       </div>
-      <div id="expr" class="mates" tabindex="0" role="group" aria-label="Operación"></div>
-      <div class="abajo">
-        <button type="button" id="forma" hidden></button>
+    </div>
+    <section class="marco" aria-label="Pantalla">
+      <div class="lcd">
+        <div class="estado" id="estado" aria-hidden="true"><span data-i="seg">2.ª</span><span data-i="mem">M</span><span data-i="deg">GRADOS</span><span data-i="rad">RADIANES</span><span data-i="exacta">EXACTO</span><span data-i="decimal">DECIMAL</span></div>
+        <div id="expr" class="mates" tabindex="0" role="group" aria-label="Operación"></div>
         <div id="res" class="mates" aria-hidden="true"></div>
+        <div id="aviso" role="status"></div>
       </div>
-      <div id="aviso" role="status"></div>
       <div id="voz" class="oculto" aria-live="polite" aria-atomic="true"></div>
+      <noscript>Para usar la calculadora, activa JavaScript en el navegador.</noscript>
     </section>
-    <div class="teclado" id="teclado"></div>
-    <noscript><p>Para usar la calculadora, activa JavaScript en el navegador.</p></noscript>
   </div>
-  <section class="hoja hist" id="hist" aria-labelledby="tHist">
-    <div class="cab"><h2 id="tHist" tabindex="-1">Operaciones anteriores</h2><button type="button" id="borraHist" hidden>Borrar</button></div>
-    <p id="sinHist"><span>Aquí se guardan tus operaciones. Toca una para repetirla o cambiarla.</span></p>
-    <ol id="lista"></ol>
-  </section>
-  <p class="ayuda">Con el teclado: <kbd>Intro</kbd> calcula, <kbd>Retroceso</kbd> borra, <kbd>Esc</kbd> lo borra todo y las flechas mueven el cursor. También puedes escribir <kbd>^</kbd> para elevar, o <kbd>raiz</kbd>, <kbd>sen</kbd>, <kbd>cos</kbd>, <kbd>tg</kbd>, <kbd>log</kbd>, <kbd>ln</kbd> y <kbd>pi</kbd>.</p>
+  <div class="velo" id="velo"></div>
+  <div class="lado">
+    <div class="papel"><section class="tira" id="hist" aria-labelledby="tHist">
+      <div class="cab"><h2 id="tHist" tabindex="-1">Operaciones anteriores</h2><button type="button" id="borraHist" hidden>Borrar</button><button type="button" class="cierra" id="cierraHist">Cerrar</button></div>
+      <p id="sinHist">Aquí salen tus operaciones. Toca una para repetirla o cambiarla, o su resultado para usarlo.</p>
+      <ol id="lista"></ol>
+    </section></div>
+    <p class="ayuda">Con el teclado: <kbd>Intro</kbd> calcula, <kbd>Retroceso</kbd> borra, <kbd>Esc</kbd> lo borra todo y las flechas mueven el cursor. También puedes escribir <kbd>^</kbd> para elevar, o <kbd>raiz</kbd>, <kbd>sen</kbd>, <kbd>cos</kbd>, <kbd>tg</kbd>, <kbd>log</kbd>, <kbd>ln</kbd> y <kbd>pi</kbd>.</p>
+  </div>
 </main>
 
 <script id="motor">
@@ -841,51 +858,54 @@ var Motor = (function () {
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var expr = $('expr'), res = $('res'), ancho = window.matchMedia('(min-width:720px)');
+  var expr = $('expr'), res = $('res'), ancho = window.matchMedia('(min-width:1000px)');
 
   /* ---------- teclas: [símbolo en la tecla, nombre para lectores de pantalla, clase, qué inserta] ---------- */
   var F = function (f) { return f + '('; };
   var K = {
-    seg: ['2.ª', 'Segunda función', 'seg'], pa: ['(', 'Abrir paréntesis', '', '('], pc: [')', 'Cerrar paréntesis', '', ')'],
-    izq: ['◀', 'Mover el cursor a la izquierda', 'edita'], der: ['▶', 'Mover el cursor a la derecha', 'edita'],
+    seg: ['2.ª', 'Segunda función', 'seg'], hist: ['HIST', 'Operaciones anteriores', 'control', , 'q2'], conv: ['½⇄0,5', 'Cambiar entre resultado exacto y decimal', 'control', , 'q2'], pa: ['(', 'Abrir paréntesis', '', '('], pc: [')', 'Cerrar paréntesis', '', ')'],
+    izq: ['◀', 'Mover el cursor a la izquierda', 'control'], der: ['▶', 'Mover el cursor a la derecha', 'control'],
     pct: ['%', 'Por ciento', '', '%'],
     x2: ['x<sup>2</sup>', 'Al cuadrado', ''], x3: ['x<sup>3</sup>', 'Al cubo', ''], inv: ['x<sup>−1</sup>', 'Inverso, elevado a menos uno', ''],
     xy: ['x<sup>y</sup>', 'Elevado a', ''], raiz: ['√', 'Raíz cuadrada', ''], raiz3: ['<sup>3</sup>√', 'Raíz cúbica', ''], raizn: ['<sup>n</sup>√', 'Raíz de cualquier índice', ''],
     frac: ['<span class="q"><b>a</b><b>b</b></span>', 'Fracción', ''], pi: ['π', 'Pi', '', 'π'], e: ['e', 'Número e', '', 'e'],
     sen: ['sen', 'Seno', '', F('sen')], cos: ['cos', 'Coseno', '', F('cos')], tg: ['tg', 'Tangente', '', F('tg')],
-    asen: ['arcsen', 'Arcoseno', 'largo', F('arcsen')], acos: ['arccos', 'Arcocoseno', 'largo', F('arccos')], atg: ['arctg', 'Arcotangente', 'largo', F('arctg')],
+    asen: ['arcsen', 'Arcoseno', '', F('arcsen')], acos: ['arccos', 'Arcocoseno', '', F('arccos')], atg: ['arctg', 'Arcotangente', '', F('arctg')],
     log: ['log', 'Logaritmo decimal', '', F('log')], ln: ['ln', 'Logaritmo neperiano', '', F('ln')], logb: ['log<sub>b</sub>', 'Logaritmo en cualquier base', ''],
     d10: ['10<sup>x</sup>', 'Diez elevado a', ''], ex: ['e<sup>x</sup>', 'e elevado a', ''],
     fac: ['n!', 'Factorial', '', '!'], ncr: ['nCr', 'Combinaciones, nCr', '', 'nCr'], npr: ['nPr', 'Variaciones, nPr', '', 'nPr'], abs: ['|x|', 'Valor absoluto', ''],
-    mc: ['MC', 'Borrar la memoria', ''], mr: ['MR', 'Usar la memoria', '', 'M'], mmas: ['M+', 'Sumar a la memoria', ''], mmen: ['M−', 'Restar de la memoria', ''],
+    mc: ['MC', 'Borrar la memoria', ''], mr: ['MR', 'Usar la memoria', 'control', 'M'], mmas: ['M+', 'Sumar a la memoria', 'control'], mmen: ['M−', 'Restar de la memoria', ''],
     mas: ['+', 'Más', 'opera', '+'], men: ['−', 'Menos', 'opera', '−'], por: ['×', 'Por', 'opera', '×'], ent: ['÷', 'Entre', 'opera', '÷'],
-    coma: [',', 'Coma decimal', 'cifra', ','], sci: ['×10<sup>x</sup>', 'Por diez elevado a, notación científica', 'largo'],
-    del: ['⌫', 'Borrar lo último', 'edita'], c: ['C', 'Borrar todo', 'edita'], ans: ['Ans', 'Último resultado', '', 'Ans'], ig: ['=', 'Calcular', 'igual']
+    coma: [',', 'Coma decimal', 'cifra', ','], sci: ['×10<sup>x</sup>', 'Por diez elevado a, notación científica', 'chica'],
+    del: ['⌫', 'Borrar lo último', 'control chica'], c: ['C', 'Borrar todo', 'control chica'], ans: ['Ans', 'Último resultado', 'control chica', 'Ans'], ig: ['=', 'Calcular', 'igual']
   };
   for (var d = 0; d < 10; d++) K['n' + d] = [String(d), String(d), 'cifra', String(d)];
-  var FUN1 = 'seg pa pc izq der pct x2 xy raiz inv frac pi sen cos tg log ln e';
-  var FUN2 = 'seg abs mc mr mmen mmas x3 raizn raiz3 fac ncr npr asen acos atg d10 ex logb';
-  var FUNT = 'pa pc izq der abs frac x2 x3 inv xy raiz raiz3 raizn sen cos tg asen acos atg pct log ln logb d10 ex e pi ncr npr fac mc mr mmen mmas';
+  // «a/b»: la tecla hace a y, con 2.ª, lo que pone en dorado encima (b)
+  var FUN = 'seg mr/mc mmas/mmen hist izq der frac/abs x2/x3 xy/raizn raiz/raiz3 inv conv sen/asen cos/acos tg/atg log/d10 ln/ex pi/e pa pc pct logb fac ncr/npr';
   var NUM = 'n7 n8 n9 ent del n4 n5 n6 por c n1 n2 n3 men ans n0 coma sci mas ig';
-  var segunda = false;
+  var segunda = false, aparato = $('aparato');
 
   function pintaTeclado() {
-    var t = $('teclado'), foco = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
-    function bloque(lista, clase, nombre, otra) {
-      var b = document.createElement('div'); b.className = 'bloque ' + clase; b.setAttribute('role', 'group'); b.setAttribute('aria-label', nombre);
-      lista.split(' ').forEach(function (id) {
-        var k = K[id], x = document.createElement('button');
-        x.type = 'button'; x.dataset.k = id; x.className = 'k ' + k[2] + (otra && id !== 'seg' ? ' otra' : '');
-        x.innerHTML = '<span>' + k[0] + '</span>'; x.setAttribute('aria-label', k[1]);
-        if (id === 'seg') x.setAttribute('aria-pressed', String(segunda));
+    [[FUN, 'fun', 'Funciones'], [NUM, 'num', 'Números y operaciones']].forEach(function (g) {
+      var b = document.createElement('div'); b.className = 'bloque ' + g[1]; b.setAttribute('role', 'group'); b.setAttribute('aria-label', g[2]);
+      g[0].split(' ').forEach(function (par) {
+        var ids = par.split('/'), k = K[ids[0]], k2 = K[ids[1]], x = document.createElement('button');
+        x.type = 'button'; x.dataset.k = ids[0]; x.className = 'k ' + k[2];
+        if (k2) { x.dataset.s = ids[1]; x.classList.add('con2'); }
+        x.innerHTML = (g[1] === 'fun' ? '<span class="ley">' + (k2 ? k2[0] : '') + '</span>' : '') + '<span class="tapa ' + (k[4] || '') + '"><span>' + k[0] + '</span></span>';
         b.appendChild(x);
       });
-      return b;
-    }
-    t.replaceChildren(
-      ancho.matches ? bloque(FUNT, 'fun', 'Funciones') : bloque(segunda ? FUN2 : FUN1, 'fun', segunda ? 'Segundas funciones' : 'Funciones', segunda),
-      bloque(NUM, 'num', 'Números y operaciones'));
-    if (foco) { var n = t.querySelector('[data-k="' + foco + '"]') || t.querySelector('[data-k=seg]'); if (n) n.focus(); }
+      aparato.appendChild(b);
+    });
+    ponSegunda(false);
+  }
+  function ponSegunda(v) {
+    segunda = v; aparato.classList.toggle('dos', v);
+    aparato.querySelectorAll('.k').forEach(function (x) {
+      var n = K[x.dataset.k][1], m = x.dataset.s && K[x.dataset.s][1];
+      x.setAttribute('aria-label', m ? (v ? m : n + '. Con segunda función: ' + m) : n);
+      if (x.dataset.k === 'seg') x.setAttribute('aria-pressed', String(v));
+    });
   }
 
   /* ---------- estado ---------- */
@@ -982,25 +1002,24 @@ var Motor = (function () {
   }
 
   function pinta() {
-    var g = ancho.matches;
     expr.replaceChildren(pintaFila(S.fila, { editar: true, quieto: S.fin }), nodo('oculto', Motor.aVoz(S.fila) || 'vacía'));
-    ajusta(expr, g ? [38, 33, 28, 24, 20] : [30, 26, 23, 20, 17]);
+    ajusta(expr, [34, 30, 27, 24, 21, 18, 16]);
     var c = expr.querySelector('.cursor');
     if (c) { var a = c.getBoundingClientRect(), b = expr.getBoundingClientRect(); if (a.left < b.left + 12) expr.scrollLeft -= b.left + 30 - a.left; else if (a.right > b.right - 12) expr.scrollLeft += a.right - b.right + 30;
       if (a.top < b.top) expr.scrollTop -= b.top + 4 - a.top; else if (a.bottom > b.bottom) expr.scrollTop += a.bottom - b.bottom + 4; }
     else expr.scrollLeft = 0;
 
-    res.replaceChildren(); $('forma').hidden = true;
+    res.replaceChildren();
     if (S.r && !S.r.ok) res.appendChild(nodo('fallo', S.r.error));
     else if (S.r) {
       var fo = S.r.formas, ex = S.forma === 'exacta', w = nodo('fila');
       w.append(nodo('igual', ex || fo.justo ? '=' : '≈'), pintaFila(ex ? fo.exacta : fo.decimal, { miles: true }));
-      if (fo.exacta) { $('forma').hidden = false; $('forma').textContent = ex ? 'Ver decimal' : 'Ver exacto'; }
-      res.appendChild(w); ajusta(res, g ? [46, 40, 34, 28, 24, 20] : [38, 33, 28, 24, 20, 17]);
+      res.appendChild(w); ajusta(res, [46, 42, 38, 34, 30, 27, 24, 21, 18, 16]);
     }
     document.querySelectorAll('[data-modo]').forEach(function (b) { var s = b.dataset.modo === S.modo; b.setAttribute('aria-checked', String(s)); b.tabIndex = s ? 0 : -1; });
-    var m = $('mem'), hay = S.mem && S.mem.x !== 0;
-    m.hidden = !hay; m.textContent = hay ? 'M' : ''; if (hay) m.title = 'Hay un número en la memoria';
+    aparato.querySelector('.modo').classList.toggle('rad', S.modo === 'rad');
+    var bien = S.r && S.r.ok && S.r.formas.exacta, luz = { seg: segunda, mem: S.mem && S.mem.x !== 0, deg: S.modo === 'deg', rad: S.modo === 'rad', exacta: bien && S.forma === 'exacta', decimal: bien && S.forma !== 'exacta' };
+    document.querySelectorAll('[data-i]').forEach(function (e) { e.classList.toggle('si', !!luz[e.dataset.i]); });
   }
   function avisa(t) { var a = $('aviso'); a.replaceChildren(); if (t) a.appendChild(nodo('', t)); }
   function di(t) { $('voz').textContent = t; }
@@ -1142,7 +1161,8 @@ var Motor = (function () {
     avisa((signo > 0 ? 'Sumado a la memoria. ' : 'Restado de la memoria. ') + 'Ahora M ' + (f.justo ? '= ' : '≈ ') + t);
   }
   function cambiaForma() {
-    if (!S.r || !S.r.ok || !S.r.formas.exacta) return;
+    if (!S.r || !S.r.ok) return;
+    if (!S.r.formas.exacta) return avisa('Este resultado solo se puede escribir así.');
     S.forma = S.forma === 'exacta' ? 'decimal' : 'exacta';
     if (S.hist[0] && S.fin) { S.hist[0].ver = S.forma; pintaHist(); guarda(); }
     vozResultado();
@@ -1161,21 +1181,31 @@ var Motor = (function () {
     logb: function () { plantilla('logb', [[], []]); }, abs: function () { plantilla('abs', [[]]); },
     d10: function () { mete('1'); mete('0'); plantilla('pot', [[]], { base: true }); }, ex: function () { mete('e'); plantilla('pot', [[]], { base: true }); },
     sci: function () { plantilla('sci', [[]], { base: true }); },
-    mc: function () { S.mem = null; avisa('Memoria borrada.'); }, mmas: function () { memoria(1); }, mmen: function () { memoria(-1); }
+    mc: function () { S.mem = null; avisa('Memoria borrada.'); }, mmas: function () { memoria(1); }, mmen: function () { memoria(-1); }, conv: cambiaForma, hist: abreHist
   };
   function pulsa(id) {
-    if (id === 'seg') { segunda = !segunda; pintaTeclado(); return; }
-    if (ACCION[id]) ACCION[id](); else mete(K[id][3]);
-    if (segunda) { segunda = false; pintaTeclado(); }
+    if (id === 'seg') ponSegunda(!segunda);
+    else { if (ACCION[id]) ACCION[id](); else mete(K[id][3]); if (segunda) ponSegunda(false); }
     pinta();
   }
 
+  /* ---------- la tira: al lado en el ordenador; en el móvil se abre con HIST ---------- */
+  function abreHist() {
+    if (!ancho.matches) { document.body.classList.add('abierta'); aparato.inert = true; $('hist').setAttribute('role', 'dialog'); $('hist').setAttribute('aria-modal', 'true'); }
+    $('tHist').focus({ preventScroll: true });
+  }
+  function cierraHist() {
+    if (!document.body.classList.contains('abierta')) return;
+    document.body.classList.remove('abierta'); aparato.inert = false; $('hist').removeAttribute('role'); $('hist').removeAttribute('aria-modal');
+    expr.focus({ preventScroll: true });
+  }
+  $('velo').addEventListener('click', cierraHist);
+  $('cierraHist').addEventListener('click', cierraHist);
+
   /* ---------- ratón y dedo ---------- */
-  $('teclado').addEventListener('mousedown', function (e) { if (e.target.closest('.k')) e.preventDefault(); }); // el foco no se queda en la tecla
-  $('teclado').addEventListener('click', function (e) { var k = e.target.closest('.k'); if (k) pulsa(k.dataset.k); });
-  $('forma').addEventListener('mousedown', function (e) { e.preventDefault(); });
-  $('forma').addEventListener('click', function () { cambiaForma(); pinta(); });
-  document.querySelector('.modo').addEventListener('click', function (e) { var b = e.target.closest('[data-modo]'); if (b) { ponModo(b.dataset.modo); pinta(); } });
+  aparato.addEventListener('mousedown', function (e) { if (e.target.closest('.k')) e.preventDefault(); }); // el foco no se queda en la tecla
+  aparato.addEventListener('click', function (e) { var k = e.target.closest('.k'); if (k) pulsa(segunda && k.dataset.s || k.dataset.k); });
+  document.querySelector('.modo').addEventListener('click', function (e) { var b = e.target.closest('[data-modo]'); ponModo(b ? b.dataset.modo : S.modo === 'deg' ? 'rad' : 'deg'); pinta(); });
   document.querySelector('.modo').addEventListener('keydown', function (e) {
     if (/^Arrow/.test(e.key)) { e.preventDefault(); e.stopPropagation(); ponModo(S.modo === 'deg' ? 'rad' : 'deg'); pinta(); document.querySelector('[data-modo=' + S.modo + ']').focus(); }
   });
@@ -1187,7 +1217,6 @@ var Motor = (function () {
     Array.prototype.forEach.call(n.children, function (h) { if (h._i !== undefined) { var r = h.getBoundingClientRect(); if (e.clientX > r.left + r.width / 2) S.ci = h._i + 1; } });
     pinta();
   });
-  $('aHist').addEventListener('click', function () { $('hist').scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }); $('tHist').focus({ preventScroll: true }); });
   $('borraHist').addEventListener('click', function () { S.hist = []; pintaHist(); guarda(); $('tHist').focus(); });
   $('lista').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1205,7 +1234,7 @@ var Motor = (function () {
       S.cf.splice.apply(S.cf, [S.ci, 0].concat(p)); S.ci += p.length;
     }
     pinta();
-    if (!window.matchMedia('(min-width:1100px)').matches) { window.scrollTo({ top: 0 }); expr.focus({ preventScroll: true }); }
+    cierraHist();
   });
 
   /* ---------- teclado físico ---------- */
@@ -1214,6 +1243,7 @@ var Motor = (function () {
   var letras = '', sinParen = false;
   document.addEventListener('keydown', function (e) {
     if (e.ctrlKey && !e.altKey || e.metaKey) return;
+    if (document.body.classList.contains('abierta')) { if (e.key === 'Escape') cierraHist(); return; }
     var t = e.target, k = e.key, enBoton = t.closest && t.closest('button,a');
     if (enBoton && (k === 'Enter' || k === ' ')) return; // el botón enfocado hace lo suyo
     if (k === 'Tab' || k === ' ') return;
@@ -1227,15 +1257,15 @@ var Motor = (function () {
       while (letras && !ps.some(function (p) { return p.indexOf(letras) === 0; })) letras = letras.slice(1);
       var id = PALABRA[letras];
       if (id) { letras = ''; pulsa(id); sinParen = !!K[id][3] && /\($/.test(K[id][3]) || id === 'raiz' || id === 'abs'; }
-      else if (letras) avisa('Escribiendo: ' + letras + '…');
+      else if (letras) { avisa('Escribiendo: ' + letras + '…'); pinta(); }
       return;
     }
-    if (letras) { letras = ''; avisa(''); if (k === 'Backspace') { e.preventDefault(); return; } }
+    if (letras) { letras = ''; avisa(''); pinta(); if (k === 'Backspace') { e.preventDefault(); return; } }
     if (k === '(' && doble) { e.preventDefault(); return; } // «sen» ya ha puesto su paréntesis
     var a = /^[0-9]$/.test(k) ? 'n' + k : TECLA[k];
     if (a) {
       e.preventDefault(); pulsa(a);
-      var b = $('teclado').querySelector('[data-k=' + a + ']');
+      var b = aparato.querySelector('[data-k=' + a + '],[data-s=' + a + ']');
       if (b) { b.classList.add('pulsada'); setTimeout(function () { b.classList.remove('pulsada'); }, 110); }
       return;
     }
@@ -1245,12 +1275,11 @@ var Motor = (function () {
     else if (k === 'Delete') { e.preventDefault(); var x = S.cf[S.ci]; if (!S.fin && x !== undefined) { if (typeof x === 'string') { S.ci++; borra(); } else mueve(1); pinta(); } }
   });
 
-  function rehaz() { pintaTeclado(); pinta(); }
-  ancho.addEventListener('change', function () { segunda = false; rehaz(); });
+  ancho.addEventListener('change', function () { cierraHist(); pinta(); });
   window.addEventListener('resize', pinta);
   if (document.fonts && document.fonts.load) document.fonts.load('italic 20px "Mates cursiva"', 'π').then(pinta, pinta); // se carga ya, por si luego no hay conexión
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(pinta);
-  recupera(); pintaHist(); rehaz();
+  recupera(); pintaHist(); pintaTeclado(); pinta();
 })();
 </script>
 </body>
