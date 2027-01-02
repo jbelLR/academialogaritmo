@@ -138,6 +138,7 @@
   .adDe b{font-weight:700}
   .adDe .si{color:#1D6B47}.adDe .co{color:#8A5A00}.adDe .no{color:#B3261E}
   .adLibre{color:#52666F;max-width:60ch}
+  #adGu{position:fixed;right:16px;bottom:16px;z-index:60;background:#16323C;color:#fff;font-size:14px;padding:7px 13px;border-radius:99px;pointer-events:none}#adGu[hidden]{display:none}
   @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe,.adFo{height:60vh}.adV>div:first-child{position:static}}
   @media(max-width:760px){
     #pAdmin.on{display:block;height:auto;min-height:100vh}
@@ -148,6 +149,7 @@
     .adH h2{font-size:27px}
   }`;
   document.head.appendChild(css);
+  const gu = document.createElement('div'); gu.id = 'adGu'; gu.hidden = true; gu.setAttribute('role', 'status'); gu.textContent = 'Guardando…'; document.body.appendChild(gu);
 
   const P = $('#pAdmin'), borr = {};                          // borr: comentarios y respuestas a medio escribir, solo mientras el panel está abierto
   const prog = {};                                            // progreso del dosier de cada alumno, según se van abriendo
@@ -441,8 +443,24 @@
   /** Guarda en la hoja lo que dice la academia de un ejercicio, o de toda la foto. */
   async function anota(l, ej, estado, nota){
     const id = idAbierta(), c = corrDe(l, id); if (!c) return;
-    const r = await trae({accion: 'anotar', foto: id, ejercicio: ej, estado: estado, nota: nota}, 'Guardando…'); if (!r) return;
-    c.mio = r.mio; delete borr['mio|' + id + '|' + ej]; repasa(); avisa('✔ Guardado. Solo lo ve la academia.'); return true;
+    const k = 'mio|' + id + '|' + ej, antes = c.mio || {}, escrito = borr[k], n = c.van = (c.van || 0) + 1;
+    c.mio = Object.assign({}, antes); if (estado || nota) c.mio[ej] = {e: estado, t: nota}; else delete c.mio[ej];
+    delete borr[k]; repasa(); avisa('✔ Apuntado. Solo lo ve la academia.');
+    porDetras({accion: 'anotar', foto: id, ejercicio: ej, estado: estado, nota: nota},
+      r => { if (c.van === n) c.mio = r.mio; },
+      () => { if ((c.mio[ej] || {}).t !== (estado || nota ? nota : undefined)) return; c.mio = Object.assign({}, c.mio); if (antes[ej]) c.mio[ej] = antes[ej]; else delete c.mio[ej]; if (nota && !(k in borr)) borr[k] = escrito || sinSitio(nota); }, 'lo ' + (ej === '*' ? 'de toda la hoja' : 'del ' + nomEj(c, ej)) + ' de ' + l.nombre.split(' ')[0]);
+    return true;
+  }
+  /** Pone o quita el vale en la pantalla sin esperar a la hoja: lo que tiene el vale sale de «Por corregir» y queda en lo corregido, y al revés. */
+  function ponVale(l, lista, si, comentario){
+    const es = (x, e) => x.fila === e.fila && x.recibida === e.recibida, D = det[l.id] || (det[l.id] = {entregas: [], correcciones: []});
+    lista.forEach(e => {
+      const t = comentario === undefined ? e.comentario || '' : comentario, x = D.entregas.find(y => es(y, e)) || D.entregas[D.entregas.push(Object.assign({}, e)) - 1];
+      x.corregido = si; x.comentario = t; d.entregas = d.entregas.filter(y => !es(y, e));
+      if (!si) d.entregas.push(Object.assign({}, e, {id: e.id || l.id, corregido: false}));
+    });
+    junta(); if (!L.some(x => x.id === sel)) return repinta();
+    const s = $('#adLista').scrollTop; pintaFiltros(); pintaLista(); $('#adLista').scrollTop = s;
   }
   /** Visor: la foto a un lado y, al otro, la corrección y el comentario. */
   /** El vale: con él, la familia ve en sus fotos qué está bien, a medias o mal. De una vez, para todo lo que ya tiene sus marcas. */
@@ -509,12 +527,25 @@
   }
   /** Cambia los datos sin mover la lista ni perder lo que se estaba escribiendo. */
   function repinta(){ const s = $('#adLista').scrollTop; pinta(); $('#adLista').scrollTop = s; }
+  /** Guarda por detrás, de una en una y en orden, mientras se sigue trabajando: la pantalla ya ha cambiado. Si algo falla, se deshace, se dice y se vuelve a leer lo que hay en la hoja. */
+  let cola = Promise.resolve(), quedan = 0;
+  function porDetras(params, bien, deshaz, que){
+    quedan++; $('#adGu').hidden = false;
+    cola = cola.then(async () => {
+      const r = await api(params); quedan--; $('#adGu').hidden = !quedan;
+      if (!d) return;
+      if (r.ok) return bien && bien(r);
+      deshaz(); repasa(); avisa('No se ha guardado ' + que + '. ' + (r.error || 'Prueba otra vez.'), 12000);
+      if (!quedan && r.red){ const v = await api({accion: 'datos'}); if (v.ok && d && !quedan){ d = v; Object.keys(det).forEach(k => delete det[k]); repinta(); } }
+    }).catch(() => {});
+  }
+  addEventListener('beforeunload', ev => { if (quedan){ ev.preventDefault(); ev.returnValue = ''; } });
   async function trae(params, texto){
-    cargando(texto); const r = await api(params); cargando('');
+    cargando(texto); await cola; const r = await api(params); cargando('');
     if (!r.ok){ avisa(r.error || 'No ha funcionado. Prueba otra vez.'); return null; }
     return r;
   }
-  function avisa(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(avisa.t); avisa.t = setTimeout(() => x.style.display = 'none', 4000); }
+  function avisa(t, ms){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(avisa.t); avisa.t = setTimeout(() => x.style.display = 'none', ms || 4000); }
   async function mira(id, fam){
     const a = d.alumnos.find(x => x.id === id), r = await trae({accion: 'datos', como: id, familia: fam}, 'Abriendo lo que ve…'); if (!r) return;
     alto = [$('#adLista').scrollTop, $('#adM').scrollTop]; mirando = {id: id, familia: fam, nombre: a.nombre};
@@ -537,7 +568,7 @@
     }
     const b = ev.target.closest('button'); if (!b) return;
     const l = L.find(x => x.id === sel);
-    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog, det, fot, vuelta, giradas].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
+    if (b.id === 'adSale'){ if (quedan){ cargando('Guardando…'); await cola; cargando(''); } guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; [borr, prog, det, fot, vuelta, giradas].forEach(o => Object.keys(o).forEach(k => delete o[k])); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
     if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; [prog, det].forEach(o => Object.keys(o).forEach(k => delete o[k])); repinta(); } return; }
     if (b.id === 'adVolver') return P.classList.remove('ficha');
     if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
@@ -563,15 +594,16 @@
     if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
     if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');
     if ('vale' in b.dataset || 'quitavale' in b.dataset){
-      const quita = 'quitavale' in b.dataset, L = quita ? [hojas(l)[ent]] : listas(l); if (!L.length || !L[0]) return;
-      const r = await trae({accion: 'vale', id: l.id, lista: L.map(e => ({fila: e.fila, recibida: e.recibida})), quitar: quita}, 'Guardando…');
-      if (r){ delete det[l.id]; d = r; ent = foto = 0; ejer = ''; repinta(); avisa(quita ? '✔ Vale quitado. Su familia ya no ve los colores.' : '✔ Hecho. Su familia ya ve los colores en sus fotos.'); }
-      return;
+      const quita = 'quitavale' in b.dataset, V = quita ? [hojas(l)[ent]] : listas(l); if (!V.length || !V[0]) return;
+      const esta = claveDe(V[0]); ponVale(l, V, !quita); foto = 0; ejer = '';
+      ent = quita ? Math.max(0, hojas(L.find(x => x.id === l.id) || l).findIndex(x => claveDe(x) === esta)) : 0; repasa();
+      avisa(quita ? '✔ Vale quitado.' : V.length === 1 ? '✔ Vale dado.' : '✔ Vale dado a las ' + V.length + '.');
+      return porDetras({accion: 'vale', id: l.id, lista: V.map(e => ({fila: e.fila, recibida: e.recibida})), quitar: quita}, null, () => { ponVale(l, V, quita); }, 'el vale de ' + l.nombre.split(' ')[0]);
     }
     if ('corregir' in b.dataset){
-      const e = hojas(l)[ent]; if (!e || e.corregido) return; const r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: $('#adCom').value.trim()}, 'Guardando…');
-      if (r){ delete borr[claveDe(e)]; delete det[l.id]; d = r; foto = 0; ejer = ''; repinta(); avisa('✔ Corregido. Ya lo ven ' + l.nombre.split(' ')[0] + ' y su familia.'); }
-      return;
+      const e = hojas(l)[ent]; if (!e || e.corregido) return;
+      const t = $('#adCom').value.trim(), k = claveDe(e), antes = e.comentario || ''; delete borr[k]; ponVale(l, [e], true, t); foto = 0; ejer = ''; repasa(); avisa(conVale() ? '✔ Vale dado.' : '✔ Corregido.');
+      return porDetras({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: t}, null, () => { ponVale(l, [e], false, antes); if (t) borr[k] = t; }, 'el vale de ' + l.nombre.split(' ')[0]);
     }
     if (b.dataset.vale){
       const p = l.pet[+b.dataset.pet], r = await trae({accion: 'contestar', ref: p.ref, vale: b.dataset.vale, respuesta: b.closest('.adP').querySelector('input').value.trim()}, 'Guardando…');
