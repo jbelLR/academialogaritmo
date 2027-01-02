@@ -283,18 +283,19 @@
     const x = TIPOS.find(y => y[1].test(t)); if (x) return x[0];
     return (/^mates|^examen/.test(c.dosier) && TEMA[parseInt(base(c, e[0])[0], 10)]) || 'Cuentas y despistes';
   }
+  /* Que ya lo había fallado antes se sabe por la nota («Ya lo falló el 12/12.») o por un mapa de la hoja anterior a la foto. */
   /** En qué falla: los ejercicios mal o a medias, por tipo de fallo. Lo que en otra hoja ya está bien no sale. «×2» es que lo ha fallado en dos sitios distintos. */
   function fallos(l){
     const x = det[l.id]; if (!x || !x.correcciones.length) return '';
     const F = {}, bien = {}, antes = {};
-    (prog[l.id] || []).forEach(q => Object.keys(DOS || {}).forEach(k => { const b = DOS[k].bloques.findIndex(z => z[0] === q.tema); if (DOS[k].asig === q.asig && b >= 0 && q.mapa) q.mapa.replace(/\|/g, '').split('').forEach((c, i) => { if (c === 'x') antes[k + ' ' + (b + DOS[k].ini) + '-' + (i + 1)] = 1; }); }));
+    (prog[l.id] || []).forEach(q => Object.keys(DOS || {}).forEach(k => { const b = DOS[k].bloques.findIndex(z => z[0] === q.tema); if (DOS[k].asig === q.asig && b >= 0 && q.mapa) q.mapa.replace(/\|/g, '').split('').forEach((c, i) => { if (c === 'x') antes[k + ' ' + (b + DOS[k].ini) + '-' + (i + 1)] = q.hasta || '1'; }); }));
     x.correcciones.slice().sort((a, b) => a.dia < b.dia ? -1 : 1).forEach(c => limpiaEj(c).forEach(e => {
       const k = (MADRE[c.dosier] || c.dosier) + ' ' + base(c, e[0])[0];
       if (e[1] === 'o' || e[1] === 'p'){ if (!MADRE[c.dosier]) bien[k] = 1; return; }
       const f = F[k] = F[k] || {en: {}, tipo: tipoDe(c, e), asig: /^fyq/.test(c.dosier) ? 'Física y Química' : 'Matemáticas'};
       f.en[c.dosier] = 1; f.c = c; f.e = e;
     }));
-    const G = {}; Object.keys(F).forEach(k => { const f = F[k]; if (bien[k]) return; f.n = Object.keys(f.en).length + (base(f.c, f.e[0]).some(b => antes[(MADRE[f.c.dosier] || f.c.dosier) + ' ' + b]) ? 1 : 0); const t = f.asig + '|' + f.tipo; (G[t] = G[t] || []).push(f); });
+    const G = {}; Object.keys(F).forEach(k => { const f = F[k]; if (bien[k]) return; f.n = Object.keys(f.en).length + (/Ya lo falló/.test(f.e[7] || '') || base(f.c, f.e[0]).some(b => { const d = antes[(MADRE[f.c.dosier] || f.c.dosier) + ' ' + b]; return d && d < f.c.dia; }) ? 1 : 0); const t = f.asig + '|' + f.tipo; (G[t] = G[t] || []).push(f); });
     const T = Object.keys(G).sort((a, b) => G[b].length - G[a].length); if (!T.length) return '';
     const H = hojas(l), fotos = H.reduce((n, e) => n + e.fotos.length, 0), ult = H.map(e => String(e.recibida)).sort().pop(), dos = T.some(t => t[0] === 'F') && T.some(t => t[0] === 'M');
     return '<section class="adX"><h3>En qué falla</h3><div class="adFa">' + T.map(t => '<div><b class="n">' + G[t].length + '</b><div><b>' + esc(t.split('|')[1]) + '</b>' + (dos ? ' <small>' + esc(t.split('|')[0]) + '</small>' : '') + '<div class="adOk">' +
