@@ -340,6 +340,13 @@
   .ent{font-size:14px;margin-top:10px;padding:9px 12px;border-radius:10px;background:rgba(46,158,106,.28)}
   .ent span{display:block;margin-top:4px;font-size:15px}
   button.verF{background:none;color:inherit;font:inherit;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:6px 0;margin:-6px 0;min-height:0;border-radius:4px;text-align:left}
+  .sal{display:flex!important;flex-wrap:wrap;gap:6px}
+  .sal b,#verPie b{border-radius:99px;padding:3px 11px;font-size:14px;color:#fff}
+  .so{background:#14724F}
+  .sn{background:#8F5A05}
+  .sx{background:#B52A1D}
+  #verPie{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;padding:9px 12px calc(11px + env(safe-area-inset-bottom));font-size:15px}
+  #verPie[hidden]{display:none}
   #verF{position:fixed;inset:0;background:#0B161B;color:#fff;display:none;flex-direction:column;z-index:30}
   #verF.on{display:flex}
   .verB{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
@@ -350,7 +357,7 @@
   .verC p:empty{display:none}
   .verC img{max-width:100%;max-height:100%;object-fit:contain}
   .verC img[hidden]{display:none}
-  .verC img.tumb{max-width:calc(100vh - 90px);max-height:calc(100vw - 16px)}
+  .verC img.tumb{max-width:calc(100vh - 140px);max-height:calc(100vw - 16px)}
   .minis{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
   .minis img{width:84px;height:84px;object-fit:cover;border-radius:10px;border:1px solid #b8c6da}
   .dicho{background:rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:16px}
@@ -596,7 +603,7 @@
   <div class="pie"><button id="exCambiar">Cambiar el día</button><button id="exQuitar">Quitar este examen</button><span id="exComo">¿Ha cambiado el día? Cámbialo en la tablet cuando entres en la academia, o escríbenos por WhatsApp.</span></div>
 </div>
 
-<div id="verF" role="dialog" aria-modal="true" aria-label="Foto enviada"><div class="verB"><button type="button" id="verAnt" aria-label="Foto anterior">‹</button><button type="button" id="verSig" aria-label="Foto siguiente">›</button><span id="verCu"></span><button type="button" id="verGi">Girar</button><button type="button" id="verX">Cerrar</button></div><div class="verC"><p id="verT" role="status"></p><img id="verI" alt="Foto enviada" hidden></div></div>
+<div id="verF" role="dialog" aria-modal="true" aria-label="Foto enviada"><div class="verB"><button type="button" id="verAnt" aria-label="Foto anterior">‹</button><button type="button" id="verSig" aria-label="Foto siguiente">›</button><span id="verCu"></span><button type="button" id="verGi">Girar</button><button type="button" id="verX">Cerrar</button></div><div class="verC"><p id="verT" role="status"></p><img id="verI" alt="Foto enviada" hidden></div><p id="verPie" hidden><b class="so">Bien</b><b class="sn">A medias</b><b class="sx">Mal</b><span>Los errores los vemos en clase.</span></p></div>
 <div id="vent" role="dialog" aria-modal="true"><form id="ventF" novalidate></form></div>
 <div id="toast" role="status"></div>
 <div id="cargando" role="status"><div class="logoG" data-logo="1"><img src="logo.png" alt=""></div><p id="cargandoT">Cargando…</p></div>
@@ -1168,23 +1175,48 @@ function chapa(que){
 /** Lo ya mandado de unos deberes, con la respuesta de la academia. */
 function loMandado(que){
   const l = entregasDe(que);
-  return (l.length && !familia && que !== OTROS ? '<div class="ent"><b>📷 Ya has mandado fotos de esto</b></div>' : '') + l.map(e => '<div class="ent">' + (familia && e.ver && e.ver.length ? '<button type="button" class="verF" data-verf="' + esc(e.ver.join(' ')) + '">' : '') + '✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (familia && e.ver && e.ver.length ? '</button>' : '') + (e.corregido ? ' · <b>corregido</b>' : '') +
+  return (l.length && !familia && que !== OTROS ? '<div class="ent"><b>📷 Ya has mandado fotos de esto</b></div>' : '') + l.map(e => '<div class="ent">' + (familia && e.ver && e.ver.length ? '<button type="button" class="verF" data-verf="' + esc(e.ver.join(' ')) + '">' : '') + '✔ ' + (e.fotos === 1 ? '1 foto enviada' : e.fotos + ' fotos enviadas') + ' el ' + esc(fechaMedia(e.fecha)) + (familia && e.ver && e.ver.length ? '</button>' : '') + (e.corregido ? familia && e.marcas ? ' · revisado' : ' · <b>corregido</b>' : '') + (familia ? comoSalio(e) : '') +
     (e.comentario ? '<span>' + esc(e.comentario) + '</span>' : '') + '</div>').join('');
 }
-/* La familia abre las fotos que ha mandado, tal cual. Se piden una a una a la hoja, que solo da las de su hijo. */
-const vistas = {};
+/** Cómo han salido los ejercicios de una entrega con el vale de la academia: cuántos de cada, y ya. Lo que falla se ve en clase. */
+function comoSalio(e){
+  const t = {}; Object.values(e.marcas || {}).forEach(m => m.l.forEach(x => { if (!t[x[0]] || x[1] !== 'o') t[x[0]] = x[1]; }));
+  const n = k => Object.values(t).filter(x => x === k).length, o = n('o'), m = n('n'), x = n('x'); if (!o && !m && !x) return '';
+  return '<span class="sal">' + [[o, 'o', 'bien'], [m, 'n', 'a medias'], [x, 'x', 'mal']].filter(y => y[0]).map(y => '<b class="s' + y[1] + '">' + y[0] + ' ' + y[2] + '</b>').join('') + '</span>' + (m || x ? '<span>Los errores los vemos en clase.</span>' : '');
+}
+/** La foto derecha y con los colores puestos. Sin textos: solo bien, a medias o mal. */
+const COLOR = {o: '#1D8A63', n: '#D98B0C', x: '#CF3526'};
+function conColores(f, m, listo){
+  const i = new Image(); i.onerror = () => listo(f);
+  i.onload = () => {
+    const t = m.g % 180, c = document.createElement('canvas'), W = c.width = t ? i.naturalHeight : i.naturalWidth, H = c.height = t ? i.naturalWidth : i.naturalHeight, k = c.getContext('2d');
+    k.save(); k.translate(W / 2, H / 2); k.rotate(m.g * Math.PI / 180); k.drawImage(i, -i.naturalWidth / 2, -i.naturalHeight / 2); k.restore();
+    const g = Math.max(3, W / 420), R = W / 62;
+    m.l.forEach(e => { const q = COLOR[e[1]], x = e[2] * W / 1000, y = (e[4] - e[5]) * H / 1000, an = (e[3] - e[2]) * W / 1000, al = 2 * e[5] * H / 1000, cx = Math.min(W - R - 2, x + an + R * .9), cy = e[4] * H / 1000;
+      k.globalAlpha = .17; k.fillStyle = q; k.fillRect(x, y, an, al); k.globalAlpha = 1; k.strokeStyle = q; k.lineWidth = g; k.strokeRect(x, y, an, al);
+      k.beginPath(); k.arc(cx, cy, R, 0, 7); k.fill(); k.strokeStyle = '#fff'; k.lineWidth = R / 3.6; k.lineCap = k.lineJoin = 'round'; k.beginPath();
+      (e[1] === 'o' ? [[-.45, .02, -.1, .38], [-.1, .38, .48, -.36]] : e[1] === 'x' ? [[-.36, -.36, .36, .36], [.36, -.36, -.36, .36]] : [[-.45, 0, .45, 0]]).forEach(z => { k.moveTo(cx + z[0] * R, cy + z[1] * R); k.lineTo(cx + z[2] * R, cy + z[3] * R); }); k.stroke(); });
+    listo(c.toDataURL('image/jpeg', .88));
+  };
+  i.src = f;
+}
+/* La familia abre las fotos que ha mandado, tal cual o, con el vale de la academia, con los colores. Se piden una a una a la hoja, que solo da las de su hijo. */
+const vistas = {}, firmas = {};
 let verL = [], verN = 0, verG = 0;
+const marcaDe = id => mio.entregas.reduce((m, e) => e.marcas && e.marcas[id] || m, null);
 function pintaVer(){
   const id = verL[verN], f = vistas[id], i = $('#verI');
   $('#verT').textContent = f === 'mal' ? 'No se ha podido abrir la foto. Prueba otra vez en un momento.' : f ? '' : 'Abriendo la foto…';
   i.hidden = !f || f === 'mal'; if (!i.hidden){ i.src = f; i.className = verG % 180 ? 'tumb' : ''; i.style.transform = 'rotate(' + verG + 'deg)'; }
+  $('#verPie').hidden = !f || f === 'mal' || !((marcaDe(id) || {}).l || []).length;
   $('#verAnt').hidden = $('#verSig').hidden = verL.length < 2; $('#verCu').textContent = verL.length > 1 ? 'Foto ' + (verN + 1) + ' de ' + verL.length : '';
 }
 async function traeVer(){
-  const id = verL[verN]; verG = 0; if (vistas[id] === 'mal') delete vistas[id]; pintaVer(); if (vistas[id]) return;
+  const id = verL[verN], m = marcaDe(id), firma = JSON.stringify(m); verG = 0; if (vistas[id] === 'mal' || (firmas[id] || 'null') !== firma) delete vistas[id]; pintaVer(); if (vistas[id]) return;
   const r = await api({accion: 'foto', foto: id}, 60);
-  vistas[id] = r.ok && /^data:image\/(jpeg|png|webp);base64,/.test(r.foto) ? r.foto : 'mal';
-  if (verL[verN] === id) pintaVer();
+  const pon = f => { vistas[id] = f; firmas[id] = firma; if (verL[verN] === id) pintaVer(); };
+  if (!r.ok || !/^data:image\/(jpeg|png|webp);base64,/.test(r.foto)) return pon('mal');
+  if (m) conColores(r.foto, m, pon); else pon(r.foto);
 }
 function abreVer(l){ verL = l; verN = 0; $('#verF').classList.add('on'); try { history.pushState(history.state, ''); } catch(e){} traeVer(); $('#verX').focus(); }
 function cierraVer(){ $('#verF').classList.remove('on'); verL = []; $('#verI').removeAttribute('src'); }
@@ -1843,7 +1875,7 @@ async function entrarClave(c, queda){
 /** El panel de la academia va en otro archivo, que solo se carga al entrar con su clave. */
 function cargaPanel(bien, fallo){
   if (window.ADMIN) return bien();
-  const s = document.createElement('script'); s.src = 'admin.js?v=8'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
+  const s = document.createElement('script'); s.src = 'admin.js?v=9'; s.onload = bien; s.onerror = fallo; document.head.appendChild(s);
 }
 /** Pinta el campus con lo que ha contestado el servidor. */
 function abreCampus(r){

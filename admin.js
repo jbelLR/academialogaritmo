@@ -92,6 +92,9 @@
   .adG .c-ok{background:#1D7F63}.adG .c-mal{background:#C23B2A}.adG .c-med{background:#E0A33A}.adG .c-no{background:#A9B6BB}
   .adPr{margin-top:18px;border-block:1px solid #D5DEE1;padding:14px 0}
   .adPr h3{font-size:17px}
+  .adVa{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;background:#E9F5EF;border:1px solid #9CCFB5;border-radius:10px;padding:12px 14px;margin:0 0 12px}
+  .adVa div{flex:1 1 320px}
+  .adVa p{margin:3px 0 0;font-size:15px;color:#3C5148}
   .adFa{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px 28px}
   .adFa>div{display:flex;gap:14px;border-top:1px solid #D5DEE1;padding-top:10px}
   .adFa .n{font-size:30px;line-height:1;color:#B3261E;min-width:36px}
@@ -442,23 +445,32 @@
     c.mio = r.mio; delete borr['mio|' + id + '|' + ej]; repasa(); avisa('✔ Guardado. Solo lo ve la academia.'); return true;
   }
   /** Visor: la foto a un lado y, al otro, la corrección y el comentario. */
+  /** El vale: con él, la familia ve en sus fotos qué está bien, a medias o mal. De una vez, para todo lo que ya tiene sus marcas. */
+  const conVale = () => (d.version || 0) >= 19;
+  const listas = l => det[l.id] ? l.ent.filter(e => { const f = e.fotos.map(idFoto).filter(Boolean); return f.length && f.every(x => corrDe(l, x)); }) : [];
+  function barraVale(l){
+    if (!conVale() || !det[l.id]) return '';
+    const L = listas(l), ya = det[l.id].entregas.filter(e => e.corregido).length, sin = l.ent.length - L.length;
+    return '<div class="adVa">' + (L.length ? '<div><b>' + (L.length === 1 ? '1 entrega espera tu vale' : L.length + ' entregas esperan tu vale') + '</b><p>Su familia verá en cada foto qué está bien, a medias o mal. Ni tus notas, ni los resultados, ni las explicaciones.</p></div><button data-vale>' + (L.length === 1 ? 'Dar el vale' : 'Dar el vale a las ' + L.length) + '</button>' :
+      '<div><b>' + (ya ? '✔ Su familia ya ve lo que tiene tu vale' : 'Nada pendiente de tu vale') + '</b></div>') + '</div>' + (sin ? '<p class="adLibre" style="margin:0 0 12px">' + (sin === 1 ? 'Hay 1 entrega' : 'Hay ' + sin + ' entregas') + ' sin marcas todavía.</p>' : '');
+  }
   function visor(l){
     const H = hojas(l); if (!H.length) return '';
     ent = Math.min(ent, H.length - 1);
     const e = H[ent], k = claveDe(e), ids = e.fotos.map(idFoto).filter(Boolean); foto = Math.min(foto, Math.max(0, ids.length - 1));
     const id = ids[foto] || '', c = corrDe(l, id), espera = nuevo() && !det[l.id];
     const texto = k in borr ? borr[k] : e.comentario;
-    return '<section class="adX"><h3>' + (l.ent.length ? 'Por corregir' : 'Lo que ha mandado') + '</h3>' +
-      (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
+    return '<section class="adX"><h3>' + (l.ent.length ? 'Por corregir' : 'Lo que ha mandado') + '</h3>' + barraVale(l) +
+      (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? conVale() ? ', con tu vale' : ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
       '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
       '<div class="adV"><div><div class="adB">' + (ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
       (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button><button class="' + (senala ? '' : 'sec') + '" id="adSena" aria-pressed="' + senala + '">✎ Señalar</button>' : '<button class="sec" id="adGira">Girar</button>') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
       (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' + cajaSenal(c) +
       (!id ? '' : nuevo() ? '<div class="adFo" id="adFo" data-id="' + id + '" tabindex="0" aria-label="Foto de la hoja"></div>' : '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + id + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>') + '</div>' +
       '<div>' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
-      (e.corregido ? '<h4>Lo que se le contestó</h4><p>' + esc(e.comentario || 'Sin comentario.') + '</p>' :
+      (e.corregido ? '<h4>Lo que se le contestó</h4><p>' + esc(e.comentario || 'Sin comentario.') + '</p>' + (conVale() ? '<button class="sec" data-quitavale>Quitar el vale</button><p class="adOjo">Su familia dejará de ver los colores de esta entrega.</p>' : '') :
       '<h4><label for="adCom">Comentario para el alumno y su familia</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(texto) + '</textarea>' +
-      '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button>') + '</div></div></section>';
+      (conVale() ? '<p class="adOjo">Con tu vale, su familia ve los colores de esta entrega y este comentario, si lo escribes.</p><button data-corregir>Dar el vale a esta</button>' : '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button>')) + '</div></div></section>';
   }
   function peticion(p, i){
     const clase = p.pide === 'Reservar clase', k = 'pet|' + p.ref;
@@ -550,6 +562,12 @@
     if (b.id === 'adMar'){ marcas = !marcas; return repasa(); }
     if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
     if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');
+    if ('vale' in b.dataset || 'quitavale' in b.dataset){
+      const quita = 'quitavale' in b.dataset, L = quita ? [hojas(l)[ent]] : listas(l); if (!L.length || !L[0]) return;
+      const r = await trae({accion: 'vale', id: l.id, lista: L.map(e => ({fila: e.fila, recibida: e.recibida})), quitar: quita}, 'Guardando…');
+      if (r){ delete det[l.id]; d = r; ent = foto = 0; ejer = ''; repinta(); avisa(quita ? '✔ Vale quitado. Su familia ya no ve los colores.' : '✔ Hecho. Su familia ya ve los colores en sus fotos.'); }
+      return;
+    }
     if ('corregir' in b.dataset){
       const e = hojas(l)[ent]; if (!e || e.corregido) return; const r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: $('#adCom').value.trim()}, 'Guardando…');
       if (r){ delete borr[claveDe(e)]; delete det[l.id]; d = r; foto = 0; ejer = ''; repinta(); avisa('✔ Corregido. Ya lo ven ' + l.nombre.split(' ')[0] + ' y su familia.'); }
