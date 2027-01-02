@@ -1,33 +1,83 @@
-/* Panel de la academia: todos los alumnos del campus, lo que hay por corregir y por contestar, y ver lo que ve cada uno.
+/* Panel de la academia: lista de alumnos con buscador y filtros, y la ficha de cada uno: fotos por corregir, peticiones, deberes y datos.
    Se carga al entrar con la clave del panel. Aquí no va ningún dato: todo llega del servidor. Usa las funciones de campus.html. */
 (function(){
   const css = document.createElement('style');
   css.textContent = `
-  #pAdmin .cab{margin-bottom:14px}
-  .adN{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
-  .adN a{background:rgba(255,255,255,.08);border-radius:14px;padding:12px 8px;text-align:center;color:#fff;text-decoration:none;font-size:13.5px;line-height:1.25}
-  .adN b{display:block;font-size:28px;line-height:1.1}
-  .adN a.hay{background:#E9A93A;color:#20160A}
-  .adC{background:rgba(255,255,255,.08);border-radius:16px;padding:14px 15px;margin-bottom:10px}
-  .adC h3{font-size:19px;line-height:1.2;margin:0}
-  .adC h3 small{font-size:14px;font-weight:600;opacity:.75;margin-left:6px}
-  .adC p{font-size:15.5px;line-height:1.4;margin:5px 0 0;overflow-wrap:anywhere}
-  .adC .q{opacity:.75}
-  .adL{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:15px;line-height:1.4;margin-top:9px}
-  .adL dt{opacity:.7}
-  .adL dd{margin:0;overflow-wrap:anywhere}
-  .adF{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-  .adF span{font-size:13.5px;font-weight:700;border-radius:99px;padding:4px 11px;background:rgba(233,169,58,.2);color:#f6cd86}
-  .adB{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-  .adB button,.adB a.btn{font-size:15px;padding:11px 14px}
-  #pAdmin textarea,#pAdmin input{font:inherit;font-size:16px;width:100%;margin-top:10px;padding:11px 12px;border-radius:12px;border:1.5px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:#fff}
-  #pAdmin textarea{min-height:74px;resize:vertical}
-  #pAdmin textarea::placeholder,#pAdmin input::placeholder{color:rgba(255,255,255,.6)}
-  #pAdmin textarea:focus-visible{outline:3px solid #fff;outline-offset:2px}
-  .adRev{white-space:pre-wrap;border-left:3px solid #E9A93A;padding-left:10px}`;
+  #pAdmin.on{max-width:none;padding:0;display:grid;grid-template-columns:330px minmax(0,1fr);height:100vh;height:100dvh;min-height:0;background:#fff;color:#12262F;line-height:1.45}
+  #pAdmin *{min-width:0}
+  #pAdmin button,#pAdmin a.btn{font-size:15px;font-weight:700;padding:10px 16px;min-height:44px;border-radius:9px}
+  #pAdmin button.sec,#pAdmin a.btn.sec{background:#E6EDEF;color:#12262F}
+  #pAdmin :focus-visible{outline:3px solid #E9A93A;outline-offset:2px}
+  #pAdmin h2,#pAdmin h3{line-height:1.15}
+  .adS{background:#0F3A4D;color:#fff;display:flex;flex-direction:column;height:100%;overflow:hidden}
+  .adT{padding:18px 16px 12px}
+  .adT h1{font-size:22px;line-height:1.15}
+  .adT p{font-size:14px;opacity:.8;margin-top:3px}
+  #adBusca{font:inherit;font-size:16px;width:100%;min-height:44px;margin-top:12px;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff}
+  #adBusca::placeholder{color:rgba(255,255,255,.7)}
+  .adFi{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  #pAdmin .adFi button{font-size:13.5px;font-weight:600;padding:6px 11px;min-height:36px;border-radius:99px;background:rgba(255,255,255,.12);color:#fff}
+  #pAdmin .adFi button[aria-pressed=true]{background:#E9A93A;color:#20160A}
+  .adLi{flex:1;overflow-y:auto;border-top:1px solid rgba(255,255,255,.16);padding:6px 8px}
+  #pAdmin .adLi button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;background:transparent;color:#fff;font-weight:600;padding:8px 10px;min-height:52px;transform:none}
+  #pAdmin .adLi button:hover{background:rgba(255,255,255,.08)}
+  #pAdmin .adLi button[aria-current=true]{background:#fff;color:#12262F}
+  .adLi .n{flex:1;line-height:1.25}
+  .adLi small{display:block;font-size:13px;font-weight:400;opacity:.8}
+  .adLi em{flex:none;font-style:normal;font-size:13px;font-weight:700;border-radius:99px;padding:3px 9px;background:#E9A93A;color:#20160A}
+  .adLi em.p{background:#F4D9D4;color:#7C1F12}
+  .adLi .nada{font-size:15px;padding:14px 10px;opacity:.85}
+  .adPie{display:flex;gap:8px;padding:10px 12px;border-top:1px solid rgba(255,255,255,.16)}
+  #pAdmin .adPie button{flex:1;background:rgba(255,255,255,.14);color:#fff}
+  .adM{overflow-y:auto;height:100%;padding:26px clamp(16px,3vw,44px) 60px}
+  #pAdmin #adVolver{display:none}
+  .adH{display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between;align-items:flex-start}
+  .adH h2{font-size:32px}
+  .adH p{color:#52666F;margin-top:4px}
+  .adB{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .adF{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+  .adF span{font-size:14px;font-weight:600;border-radius:7px;padding:4px 10px;background:#FBEBCB;color:#65420A}
+  .adD{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px 24px;margin:18px 0 0;padding:14px 0;border-block:1px solid #D5DEE1}
+  .adD dt{font-size:14px;color:#52666F}
+  .adD dd{margin:1px 0 0;font-weight:600;font-size:15.5px;overflow-wrap:anywhere}
+  .adX{margin-top:28px}
+  .adX>h3{font-size:21px;margin-bottom:12px}
+  #pAdmin .adE{display:flex;gap:6px;overflow-x:auto;padding:3px 3px 10px}
+  #pAdmin .adE button{flex:none;max-width:250px;text-align:left;font-size:14px;line-height:1.25;background:#EEF3F4;color:#12262F}
+  #pAdmin .adE button[aria-pressed=true]{background:#0F3A4D;color:#fff}
+  .adE small{display:block;font-weight:400;font-size:13px;opacity:.85}
+  .adV{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+  .adV iframe{display:block;width:100%;height:min(72vh,760px);border:1px solid #D5DEE1;border-radius:10px;background:#EEF3F4}
+  .adV .adB{margin-bottom:10px}
+  .adV h4{font-size:16px;margin:16px 0 6px}
+  .adV h4:first-child{margin-top:0}
+  .adRev{white-space:pre-wrap;font-size:15.5px;background:#EEF3F4;border-radius:10px;padding:12px 14px;overflow-wrap:anywhere}
+  #pAdmin textarea,#pAdmin .adP input{font:inherit;font-size:16px;width:100%;padding:11px 12px;border-radius:9px;border:1px solid #8FA2AA;background:#fff;color:#12262F}
+  #pAdmin textarea{min-height:130px;resize:vertical}
+  .adV .adOjo{font-size:14px;color:#52666F;margin:6px 0 10px}
+  .adP{background:#EEF3F4;border-radius:10px;padding:14px 16px;margin-bottom:10px}
+  .adP p{margin:2px 0 10px}
+  .adP .adB{margin-top:10px}
+  .adDe{width:100%;border-collapse:collapse;font-size:15.5px}
+  .adDe th{text-align:left;font-size:14px;font-weight:600;color:#52666F;padding:0 12px 6px 0}
+  .adDe td{border-top:1px solid #D5DEE1;padding:9px 12px 9px 0;vertical-align:top;overflow-wrap:anywhere}
+  .adDe td:nth-child(n+2),.adDe th:nth-child(n+2){white-space:nowrap}
+  .adDe b{font-weight:700}
+  .adDe .si{color:#1D6B47}.adDe .co{color:#8A5A00}.adDe .no{color:#B3261E}
+  .adLibre{color:#52666F;max-width:60ch}
+  @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe{height:60vh}}
+  @media(max-width:760px){
+    #pAdmin.on{display:block;height:auto;min-height:100vh}
+    .adS{height:100vh;height:100dvh}
+    .adM{display:none;height:auto;padding-top:14px}
+    #pAdmin.ficha .adS{display:none}#pAdmin.ficha .adM{display:block}
+    #pAdmin #adVolver{display:inline-block;margin-bottom:14px}
+    .adH h2{font-size:27px}
+  }`;
   document.head.appendChild(css);
 
-  const P = $('#pAdmin'); let d = null, busca = '';
+  const P = $('#pAdmin'), borr = {};                          // borr: comentarios y respuestas a medio escribir, solo mientras el panel está abierto
+  let d = null, L = [], busca = '', filtro = 'todos', sel = '', ent = 0, foto = 0;
   const dia = s => fechaMedia(s), plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
   /** «2026-12-23 12:36» → «miércoles, 23 dic, 12:36» */
   const cuando = t => { const x = String(t || ''); return x ? dia(x.slice(0, 10)) + (x.length > 10 ? ', ' + x.slice(11, 16) : '') : ''; };
@@ -59,47 +109,91 @@
     if (!im) l.push('Sin importe de ' + MES()); else if (!im.estado) l.push(MES().replace(/^./, c => c.toUpperCase()) + ': ' + im.importe + ', sin marcar como pagado');
     return l;
   }
-  const entro = x => x ? cuando(x.ultima) + (x.veces > 1 ? ' · ' + x.veces + ' veces' : '') : 'todavía no consta';
+  const entro = x => x ? cuando(x.ultima) + (x.veces > 1 ? ' · ' + x.veces + ' veces' : '') : 'no consta';
+  const limpio = t => llano(String(t || '').replace(/\s*\(.*?\)\s*$/, ''));
+  const deFamilia = t => /\(familia\)\s*$/i.test(t || '');
+  const claveDe = e => e.id + '|' + e.recibida + '|' + e.fila;
 
-  function alumno(a){
-    const pr = proxima(a), hoyI = iso(hoy()), pend = porFecha(a.deberes.filter(x => !mandada(a, x))), tarde = pend.filter(x => x.para && x.para < hoyI).length;
-    const ex = a.examenes.slice().sort((x, y) => (x.fecha || '9') < (y.fecha || '9') ? -1 : 1)[0], f = faltas(a, pr), nom = esc(a.nombre.split(' ')[0]);
-    return '<div class="adC"><h3>' + esc(a.nombre) + '<small>' + esc(a.curso || 'sin curso') + (a.activo ? '' : ' · no puede entrar') + '</small></h3><dl class="adL">' +
-      '<dt>Próxima clase</dt><dd>' + (pr ? esc(dia(pr.fecha) + deA(pr)) : '—') + '</dd>' +
-      '<dt>Para casa</dt><dd>' + (a.deberes.length ? (pend.length ? plural(pend.length, 'tarea', 'tareas') + ' por entregar' + (tarde ? ', ' + tarde + ' con el día pasado' : '') : 'todo entregado') : 'nada puesto') + '</dd>' +
-      '<dt>Examen</dt><dd>' + (ex ? esc([ex.asig, ex.fecha ? dia(ex.fecha) : ex.cuando || 'sin día', ex.tema].filter(Boolean).join(' · ')) : 'ninguno apuntado') + '</dd>' +
-      '<dt>Entró el alumno</dt><dd>' + esc(entro(a.alumno)) + '</dd><dt>Entró la familia</dt><dd>' + esc(entro(a.familia)) + '</dd></dl>' +
-      (f.length ? '<div class="adF">' + f.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') +
-      '<div class="adB"><button data-ver="' + esc(a.id) + '">Ver como ' + nom + '</button><button class="sec" data-ver="' + esc(a.id) + '" data-fam="1">Ver como su familia</button></div></div>';
+  /** Junta a cada alumno con sus fotos y sus peticiones. Lo que llega de alguien que no está en la lista sale aparte, para que nada se quede sin ver. */
+  function junta(){
+    L = d.alumnos.map(a => ({a: a, id: a.id, nombre: a.nombre, ent: [], pet: [], pr: proxima(a)}));
+    const de = x => {
+      let f = x.id && L.find(l => l.id === x.id);
+      if (!f){ const mismos = L.filter(l => limpio(l.nombre) === limpio(x.nombre)); if (mismos.length === 1 && !x.id) f = mismos[0]; }
+      if (!f){ f = {a: null, id: 'otro:' + (x.id || limpio(x.nombre)), nombre: String(x.nombre || 'Sin nombre').replace(/\s*\(familia\)\s*$/i, ''), ent: [], pet: [], pr: null}; L.push(f); }
+      return f;
+    };
+    d.entregas.forEach(e => de(e).ent.push(e));
+    d.peticiones.forEach(p => de(p).pet.push(p));
+    L.forEach(l => { l.ent.sort((x, y) => x.recibida < y.recibida ? -1 : 1); l.falta = l.a ? faltas(l.a, l.pr) : []; });
+    L.sort((x, y) => (y.pet.length > 0) - (x.pet.length > 0) || (y.ent.length > 0) - (x.ent.length > 0) || x.nombre.localeCompare(y.nombre, 'es'));
   }
-  function entrega(e, i){
-    return '<div class="adC" data-ent="' + i + '"><h3>' + esc(e.nombre) + '<small>' + esc(cuando(e.recibida)) + '</small></h3><p>' + esc(tituloCorto(e.deber)) + '</p>' +
-      '<div class="adB">' + e.fotos.map((u, n) => '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">📷 Foto ' + (n + 1) + '</a>').join('') + '</div>' +
-      (e.revision ? '<p class="q">Revisión, solo para la academia:</p><p class="adRev">' + esc(e.revision) + '</p>' : '') +
-      '<textarea maxlength="600" aria-label="Comentario para el alumno" placeholder="Comentario: lo ven el alumno y su familia">' + esc(e.comentario) + '</textarea>' +
-      '<div class="adB"><button data-corregir="' + i + '">✔ Marcar como corregido</button></div></div>';
+  function sinPago(l){ if (!l.a || !l.a.activo) return false; const im = l.a.importes.find(x => llano(x.mes).indexOf(llano(MES())) === 0); return !im || !im.estado; }
+  const FILTROS = [
+    ['todos', 'Todos', () => true], ['corregir', 'Por corregir', l => l.ent.length > 0], ['contestar', 'Por contestar', l => l.pet.length > 0],
+    ['clase', 'Sin próxima clase', l => !!l.a && l.a.activo && !l.pr], ['pago', 'Pago del mes', sinPago]];
+  const visibles = () => { const q = llano(busca), f = FILTROS.find(x => x[0] === filtro)[2]; return L.filter(l => f(l) && (!q || llano(l.nombre).indexOf(q) >= 0 || l.id.toLowerCase().indexOf(q) >= 0 || llano(l.a && l.a.curso).indexOf(q) >= 0)); };
+
+  function pintaFiltros(){ $('#adFi').innerHTML = FILTROS.map(f => '<button data-filtro="' + f[0] + '" aria-pressed="' + (f[0] === filtro) + '">' + f[1] + ' ' + L.filter(f[2]).length + '</button>').join(''); }
+  function pintaLista(){
+    $('#adLista').innerHTML = visibles().map(l => '<button data-al="' + esc(l.id) + '" aria-current="' + (l.id === sel) + '"><span class="n">' + esc(l.nombre) + '<small>' + esc(!l.a ? 'No está en la lista del campus' : (l.a.curso || 'Sin curso') + (l.a.activo ? '' : ' · no puede entrar')) + '</small></span>' +
+      (l.pet.length ? '<em class="p">' + plural(l.pet.length, 'petición', 'peticiones') + '</em>' : '') + (l.ent.length ? '<em>' + l.ent.length + ' por corregir</em>' : '') + '</button>').join('') ||
+      '<p class="nada">' + (busca ? 'No hay ninguno con ese nombre o curso.' : 'No hay ninguno en este filtro.') + '</p>';
+  }
+
+  /** Visor: la foto a un lado y, al otro, la revisión y el comentario. */
+  function visor(l){
+    if (!l.ent.length) return '';
+    ent = Math.min(ent, l.ent.length - 1);
+    const e = l.ent[ent], k = claveDe(e), fotos = e.fotos.filter(u => /^https:\/\//.test(u)); foto = Math.min(foto, Math.max(0, fotos.length - 1));
+    const u = fotos[foto] || '', m = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/);
+    return '<section class="adX"><h3>Por corregir</h3>' +
+      (l.ent.length > 1 ? '<div class="adE">' + l.ent.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + '</small></button>').join('') + '</div>' : '') +
+      '<div class="adV"><div><div class="adB">' + (fotos.length > 1 ? fotos.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
+      (u ? '<a class="btn sec" href="' + esc(u) + '" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' +
+      (m ? '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + m[1] + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>' : '') + '</div>' +
+      '<div><h4>Lo que tenía que hacer</h4><p>' + esc(e.deber) + '</p><p class="adOjo">' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
+      (e.revision ? '<h4>Revisión, solo para la academia</h4><div class="adRev">' + esc(e.revision) + '</div>' : '') +
+      '<h4><label for="adCom">Comentario</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(k in borr ? borr[k] : e.comentario) + '</textarea>' +
+      '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button></div></div></section>';
   }
   function peticion(p, i){
-    const clase = p.pide === 'Reservar clase';
-    return '<div class="adC" data-pet="' + i + '"><h3>' + esc(p.nombre) + '<small>' + esc(cuando(p.recibida)) + '</small></h3><p><b>' + esc(p.pide.replace(/^Familia: /, 'La familia ')) + '</b></p>' +
-      '<p>' + esc([p.fecha ? fechaLarga(p.fecha) : '', p.asig, p.detalle].filter(Boolean).join(' · ')) + '</p>' + (p.pago ? '<p class="q">Contestada con «falta pago».</p>' : '') +
-      '<input maxlength="300" aria-label="Respuesta" placeholder="Respuesta, si hace falta">' +
-      '<div class="adB"><button data-vale="sí">Sí</button>' + (clase && !p.pago ? '<button class="sec" data-vale="falta pago">Hay hueco, falta el pago</button>' : '') + '<button class="sec" data-vale="no">No</button></div></div>';
+    const clase = p.pide === 'Reservar clase', k = 'pet|' + p.ref;
+    return '<div class="adP"><b>' + esc(p.pide.replace(/^Familia: /, 'La familia ')) + '</b><p>' + esc([p.fecha ? fechaLarga(p.fecha) : '', p.asig, p.detalle].filter(Boolean).join(' · ')) + '</p><p class="adLibre">Recibida el ' + esc(cuando(p.recibida)) + (p.pago ? '. Contestada con «falta pago»' : '') + '.</p>' +
+      '<input maxlength="300" aria-label="Respuesta" placeholder="Respuesta, si hace falta" data-borr="' + esc(k) + '" value="' + esc(borr[k] || '') + '">' +
+      '<div class="adB"><button data-pet="' + i + '" data-vale="sí">Sí</button>' + (clase && !p.pago ? '<button class="sec" data-pet="' + i + '" data-vale="falta pago">Hay hueco, falta el pago</button>' : '') + '<button class="sec" data-pet="' + i + '" data-vale="no">No</button></div></div>';
   }
-  function pintaLista(){
-    const q = llano(busca), l = d.alumnos.filter(a => !q || llano(a.nombre).indexOf(q) >= 0 || a.id.toLowerCase().indexOf(q) >= 0);
-    $('#adLista').innerHTML = l.map(alumno).join('') || '<div class="vacio">No hay ninguno con ese nombre.</div>';
+  function deberes(l){
+    const a = l.a, hoyI = iso(hoy()), igual = (x, y) => recorta(x) === recorta(y) || recorta(tituloCorto(x)) === recorta(tituloCorto(y));
+    const filas = porFecha(a.deberes).map(x => {
+      const e = l.ent.some(y => igual(y.deber, x.que)) ? ['co', 'Por corregir'] : mandada(a, x) ? ['si', 'Corregido'] : x.para && x.para < hoyI ? ['no', 'Sin mandar'] : x.para === hoyI ? ['', 'Para hoy'] : ['', 'Pendiente'];
+      return '<tr><td>' + esc(tituloCorto(x.que)) + '</td><td>' + esc(x.para ? deIso(x.para).toLocaleDateString('es-ES', {day: 'numeric', month: 'short'}).replace('.', '') : '—') + '</td><td><b class="' + e[0] + '">' + e[1] + '</b></td></tr>';
+    });
+    return '<section class="adX"><h3>Lo que tiene puesto</h3>' + (filas.length ? '<table class="adDe"><thead><tr><th>Tarea</th><th>Para el</th><th>Cómo va</th></tr></thead><tbody>' + filas.join('') + '</tbody></table>' : '<p class="adLibre">No tiene ninguna tarea puesta.</p>') + '</section>';
+  }
+  function ficha(){
+    const l = L.find(x => x.id === sel), M = $('#adM');
+    if (!l){ M.innerHTML = '<p class="adLibre">Elige un alumno de la lista.</p>'; return; }
+    const a = l.a, nom = esc(l.nombre.split(' ')[0]); let h = '<button class="sec" id="adVolver">‹ Alumnos</button><div class="adH"><div><h2 tabindex="-1" id="adNom">' + esc(l.nombre) + '</h2><p>' + esc(a ? (a.curso || 'Sin curso') + (a.activo ? '' : ' · no puede entrar') : 'No está en la lista de alumnos del campus') + '</p></div>';
+    if (a) h += '<div class="adB"><button class="sec" data-ver>Ver como ' + nom + '</button><button class="sec" data-ver="fam">Ver como su familia</button></div>';
+    h += '</div>';
+    if (a){
+      const ex = a.examenes.slice().sort((x, y) => (x.fecha || '9') < (y.fecha || '9') ? -1 : 1)[0], dt = (t, v) => '<div><dt>' + t + '</dt><dd>' + esc(v) + '</dd></div>';
+      h += (l.falta.length ? '<div class="adF">' + l.falta.map(x => '<span>' + esc(x) + '</span>').join('') + '</div>' : '') + '<dl class="adD">' + dt('Próxima clase', l.pr ? dia(l.pr.fecha) + deA(l.pr) : 'Sin apuntar') +
+        dt('Examen', ex ? [ex.asig, ex.fecha ? dia(ex.fecha) : ex.cuando || 'sin día', ex.tema].filter(Boolean).join(' · ') : 'Ninguno apuntado') + dt('Entró el alumno', entro(a.alumno)) + dt('Entró la familia', entro(a.familia)) + '</dl>';
+    }
+    h += (l.pet.length ? '<section class="adX"><h3>Por contestar</h3>' + l.pet.map(peticion).join('') + '</section>' : '') + visor(l) + (a ? deberes(l) : '');
+    M.innerHTML = h;
   }
   function pinta(){
-    const sin = d.alumnos.filter(a => a.activo && !proxima(a)).length, caja = (n, t, id) => '<a href="#' + id + '" data-va="' + id + '" class="' + (n ? 'hay' : '') + '"><b>' + n + '</b>' + t + '</a>';
-    P.innerHTML = '<div class="cab"><h1>Panel de la academia<small>' + plural(d.alumnos.length, 'alumno', 'alumnos') + ' en el campus</small></h1><button class="sec" id="adOtra">Actualizar</button><button class="sec" id="adSale">Salir</button></div>' +
-      '<div class="adN">' + caja(d.entregas.length, 'por corregir', 'adEnt') + caja(d.peticiones.length, 'por contestar', 'adPet') + caja(sin, 'sin próxima clase', 'adAlu') + '</div>' +
-      '<div class="tanda" id="adAlu"><span>Alumnos</span></div>' + (d.alumnos.length > 6 ? '<input id="adBusca" type="search" style="margin:0 0 10px" placeholder="Buscar por nombre" aria-label="Buscar por nombre" value="' + esc(busca) + '">' : '') + '<div id="adLista"></div>' +
-      '<div class="tanda" id="adEnt"><span>Fotos por corregir</span></div>' + (d.entregas.map(entrega).join('') || '<div class="vacio">Nada por corregir.</div>') +
-      '<div class="tanda" id="adPet"><span>Peticiones por contestar</span></div>' + (d.peticiones.map(peticion).join('') || '<div class="vacio">Nada por contestar.</div>');
-    pintaLista();
-    if ($('#adBusca')) $('#adBusca').oninput = ev => { busca = ev.target.value; pintaLista(); };
+    junta();
+    if (!L.some(l => l.id === sel)){ sel = L.length ? L[0].id : ''; ent = foto = 0; }
+    P.innerHTML = '<aside class="adS"><div class="adT"><h1>Panel de la academia</h1><p>' + plural(d.alumnos.length, 'alumno', 'alumnos') + ' en el campus</p><input id="adBusca" type="search" placeholder="Buscar por nombre o curso" aria-label="Buscar por nombre o curso" value="' + esc(busca) + '"><div class="adFi" id="adFi"></div></div>' +
+      '<div class="adLi" id="adLista"></div><div class="adPie"><button id="adOtra">Actualizar</button><button id="adSale">Salir</button></div></aside><main class="adM" id="adM"></main>';
+    pintaFiltros(); pintaLista(); ficha();
   }
+  /** Cambia los datos sin mover la lista ni perder lo que se estaba escribiendo. */
+  function repinta(){ const s = $('#adLista').scrollTop; pinta(); $('#adLista').scrollTop = s; }
   async function trae(params, texto){
     cargando(texto); const r = await api(params); cargando('');
     if (!r.ok){ avisa(r.error || 'No ha funcionado. Prueba otra vez.'); return null; }
@@ -108,31 +202,40 @@
   function avisa(t){ const x = $('#toast'); x.textContent = t; x.style.display = 'block'; clearTimeout(avisa.t); avisa.t = setTimeout(() => x.style.display = 'none', 4000); }
   async function mira(id, fam){
     const a = d.alumnos.find(x => x.id === id), r = await trae({accion: 'datos', como: id, familia: fam}, 'Abriendo lo que ve…'); if (!r) return;
-    alto = window.scrollY; mirando = {id: id, familia: fam, nombre: a.nombre};
+    alto = [$('#adLista').scrollTop, $('#adM').scrollTop]; mirando = {id: id, familia: fam, nombre: a.nombre};
     try { sessionStorage.removeItem('campusZona'); } catch(e){}
     abreCampus(r);
   }
-  let alto = 0;
+  let alto = [0, 0];
+  P.addEventListener('input', ev => {
+    if (ev.target.id === 'adBusca'){ busca = ev.target.value; return pintaLista(); }
+    if (ev.target.dataset.borr) borr[ev.target.dataset.borr] = ev.target.value;
+  });
   P.addEventListener('click', async ev => {
-    const va = ev.target.closest('[data-va]'); if (va){ ev.preventDefault(); return $('#' + va.dataset.va).scrollIntoView({behavior: 'smooth'}); }
     const b = ev.target.closest('button'); if (!b) return;
-    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; P.innerHTML = ''; return ver('pEntrar'); }
-    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; pinta(); } return; }
-    if (b.dataset.ver) return mira(b.dataset.ver, !!b.dataset.fam);
-    if (b.dataset.corregir){
-      const e = d.entregas[+b.dataset.corregir], t = b.closest('.adC').querySelector('textarea').value.trim();
-      const r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: t}, 'Guardando…');
-      if (r){ d = r; pinta(); avisa('✔ Corregido. Ya lo ven ' + e.nombre.split(' ')[0] + ' y su familia.'); }
+    const l = L.find(x => x.id === sel);
+    if (b.id === 'adSale'){ guardaClave(''); clave = ''; d = null; L = []; sel = busca = ''; filtro = 'todos'; Object.keys(borr).forEach(k => delete borr[k]); P.innerHTML = ''; P.classList.remove('ficha'); return ver('pEntrar'); }
+    if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; repinta(); } return; }
+    if (b.id === 'adVolver') return P.classList.remove('ficha');
+    if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
+    if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
+    if (!l) return;
+    if (b.dataset.ent){ ent = +b.dataset.ent; foto = 0; const x = b.parentNode.scrollLeft; ficha(); $('.adE').scrollLeft = x; return; }
+    if (b.dataset.foto){ foto = +b.dataset.foto; return ficha(); }
+    if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');
+    if ('corregir' in b.dataset){
+      const e = l.ent[ent], r = await trae({accion: 'corregir', fila: e.fila, recibida: e.recibida, id: e.id, comentario: $('#adCom').value.trim()}, 'Guardando…');
+      if (r){ delete borr[claveDe(e)]; d = r; foto = 0; repinta(); avisa('✔ Corregido. Ya lo ven ' + l.nombre.split(' ')[0] + ' y su familia.'); }
+      return;
     }
     if (b.dataset.vale){
-      const c = b.closest('.adC'), p = d.peticiones[+c.dataset.pet];
-      const r = await trae({accion: 'contestar', ref: p.ref, vale: b.dataset.vale, respuesta: c.querySelector('input').value.trim()}, 'Guardando…');
-      if (r){ d = r; pinta(); avisa('✔ Contestado: ' + b.dataset.vale); }
+      const p = l.pet[+b.dataset.pet], r = await trae({accion: 'contestar', ref: p.ref, vale: b.dataset.vale, respuesta: b.closest('.adP').querySelector('input').value.trim()}, 'Guardando…');
+      if (r){ delete borr['pet|' + p.ref]; d = r; repinta(); avisa('✔ Contestado: ' + b.dataset.vale); }
     }
   });
   window.ADMIN = {
     abre(r){ mirando = null; datos = null; real = false; d = r; pinta(); ver('pAdmin'); },
     /** De mirar a un alumno, otra vez al panel, por donde iba. */
-    vuelve(){ mirando = null; datos = null; real = false; document.body.classList.remove('mirando', 'fam'); $('#mira').hidden = true; ver('pAdmin'); window.scrollTo(0, alto); }
+    vuelve(){ mirando = null; datos = null; real = false; document.body.classList.remove('mirando', 'fam'); $('#mira').hidden = true; ver('pAdmin'); $('#adLista').scrollTop = alto[0]; $('#adM').scrollTop = alto[1]; }
   };
 })();
