@@ -46,7 +46,15 @@
   #pAdmin .adE button{flex:none;max-width:250px;text-align:left;font-size:14px;line-height:1.25;background:#EEF3F4;color:#12262F}
   #pAdmin .adE button[aria-pressed=true]{background:#0F3A4D;color:#fff}
   .adE small{display:block;font-weight:400;font-size:13px;opacity:.85}
-  .adV{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px}
+  .adV{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(300px,1fr);gap:22px}
+  .adV.gra{position:fixed;inset:0;z-index:25;background:#fff;grid-template-columns:minmax(0,1fr) clamp(320px,25vw,430px);gap:0}
+  .adV.gra>div:first-child{position:static;align-self:stretch;height:100vh;height:100dvh;display:flex;flex-direction:column;min-width:0;padding:8px 0 0 8px}
+  .adV.gra>div:first-child>.adB{margin:0 8px 8px 0}
+  .adV.gra .adFo{flex:1;height:auto;min-height:0;border-radius:10px 10px 0 0}
+  .adV.gra .adSe{margin-right:8px}
+  .adV.gra>div:last-child{height:100vh;height:100dvh;overflow-y:auto;padding:12px 14px 40px;border-left:1px solid #D5DEE1}
+  .adQue{flex:1 1 160px;min-width:0;font-weight:700;font-size:15px;line-height:1.25;align-self:center}
+  .adQue small{display:block;font-weight:400;color:#52666F}
   .adV>div:first-child{position:sticky;top:0;align-self:start}
   .adV iframe{display:block;width:100%;height:calc(100vh - 150px);min-height:420px;border:1px solid #D5DEE1;border-radius:10px;background:#EEF3F4}
   .adV .adB{margin-bottom:10px}
@@ -138,8 +146,10 @@
   .adDe b{font-weight:700}
   .adDe .si{color:#1D6B47}.adDe .co{color:#8A5A00}.adDe .no{color:#B3261E}
   .adLibre{color:#52666F;max-width:60ch}
+  #toast{z-index:65}
   #adGu{position:fixed;right:16px;bottom:16px;z-index:60;background:#16323C;color:#fff;font-size:14px;padding:7px 13px;border-radius:99px;pointer-events:none}#adGu[hidden]{display:none}
   @media(max-width:1180px){.adV{grid-template-columns:minmax(0,1fr)}.adV iframe,.adFo{height:60vh}.adV>div:first-child{position:static}}
+  @media(max-width:900px){.adV.gra{grid-template-columns:minmax(0,1fr);grid-template-rows:62vh minmax(0,1fr)}.adV.gra>div:first-child,.adV.gra>div:last-child{height:auto;min-height:0}.adV.gra>div:last-child{border-left:0;border-top:1px solid #D5DEE1}}
   @media(max-width:760px){
     #pAdmin.on{display:block;height:auto;min-height:100vh}
     .adS{height:100vh;height:100dvh}
@@ -155,7 +165,7 @@
   const prog = {};                                            // progreso del dosier de cada alumno, según se van abriendo
   const det = {}, fot = {};                                     // lo que ha mandado cada alumno, con su corrección, y las fotos ya bajadas
   const vuelta = {}, giradas = {};                              // giros hechos a mano, y las fotos ya enderezadas
-  let DOS = null, ejer = '', zoom = 1, marcas = true;          // DOS: los dosieres (bloques y enunciados), sin datos de nadie
+  let DOS = null, ejer = '', zoom = 1, marcas = true, grande = false;          // DOS: los dosieres (bloques y enunciados), sin datos de nadie
   let d = null, L = [], busca = '', filtro = 'todos', sel = '', ent = 0, foto = 0;
   const dia = s => fechaMedia(s), plural = (n, uno, varios) => n + ' ' + (n === 1 ? uno : varios);
   /** «2026-12-23 12:36» → «miércoles, 23 dic, 12:36» */
@@ -369,8 +379,8 @@
     if (d && sel) repasa();
   }
   /** Vuelve a pintar la ficha sin perder el sitio. */
-  function repasa(){ const M = $('#adM'), F = $('#adFo'), a = M.scrollTop, b = F ? [F.scrollTop, F.scrollLeft] : null, q = document.activeElement && document.activeElement.dataset.borr, p = q ? document.activeElement.selectionStart : 0;
-    ficha(); M.scrollTop = a; if (b && $('#adFo')){ $('#adFo').scrollTop = b[0]; $('#adFo').scrollLeft = b[1]; } if (q){ const t = [...P.querySelectorAll('[data-borr]')].find(x => x.dataset.borr === q); if (t){ t.focus(); t.setSelectionRange(p, p); } } }
+  function repasa(){ const M = $('#adM'), F = $('#adFo'), C = $('#adCd'), cd = C ? C.scrollTop : 0, a = M.scrollTop, b = F ? [F.scrollTop, F.scrollLeft] : null, q = document.activeElement && document.activeElement.dataset.borr, p = q ? document.activeElement.selectionStart : 0;
+    ficha(); M.scrollTop = a; if ($('#adCd')) $('#adCd').scrollTop = cd; if (b && $('#adFo')){ $('#adFo').scrollTop = b[0]; $('#adFo').scrollLeft = b[1]; } if (q){ const t = [...P.querySelectorAll('[data-borr]')].find(x => x.dataset.borr === q); if (t){ t.focus(); t.setSelectionRange(p, p); } } }
   async function pideHojas(l){
     if (!l || l.id in det) return;
     const id = l.id, r = (det[id] = null, await api({accion: 'hojas', como: l.a ? id : (l.ent[0] || {}).id || id}));
@@ -423,7 +433,7 @@
         v.insertAdjacentHTML('beforeend', '<g class="adCi">' + Object.values(c.mio || {}).map(m => sitios(m.t).map(b => elipse(b, H)).join('')).join('') + (trazo && trazo.foto === id ? elipse(trazo.caja, H, true) : '') + '</g>');
         if (senala) dibuja(F.querySelector('.adPa'), v, c, H);
       }
-      if (ejer) centra();
+      letras(); if (ejer) centra();
     };
     endereza(id, giroDe(c, id), u => { img.src = u; });
   }
@@ -472,6 +482,24 @@
     return '<div class="adVa">' + (L.length ? '<div><b>' + (L.length === 1 ? '1 entrega espera tu vale' : L.length + ' entregas esperan tu vale') + '</b><p>Su familia verá en cada foto qué está bien, a medias o mal. Ni los resultados ni las explicaciones' + (d.version >= 20 ? '. De tus notas y círculos, solo que tienes algo que contarle el próximo día, sin decir qué' : ', ni tus notas') + '.</p></div><button data-vale>' + (L.length === 1 ? 'Dar el vale' : 'Dar el vale a las ' + L.length) + '</button>' :
       '<div><b>' + (ya ? '✔ Su familia ya ve lo que tiene tu vale' : 'Nada pendiente de tu vale') + '</b></div>') + '</div>' + (sin ? '<p class="adLibre" style="margin:0 0 12px">' + (sin === 1 ? 'Hay 1 entrega' : 'Hay ' + sin + ' entregas') + ' sin marcas todavía.</p>' : '');
   }
+  /** En grande: pasar de una foto a otra, también de otra entrega, sin salir. */
+  const todasF = H => H.reduce((t, e, i) => t.concat(e.fotos.map(idFoto).filter(Boolean).map((x, k) => [i, k])), []);
+  function pasaF(H, ids){
+    const t = todasF(H), k = t.findIndex(x => x[0] === ent && x[1] === foto), e = H[ent];
+    return '<button id="adGra">✕ Cerrar</button><button class="sec" data-pasa="-1"' + (k > 0 ? '' : ' disabled') + ' aria-label="Foto anterior">‹</button><button class="sec" data-pasa="1"' + (k < t.length - 1 ? '' : ' disabled') + ' aria-label="Foto siguiente">›</button><span class="adQue">' + esc(tituloCorto(e.deber)) + '<small>' + (k + 1) + ' de ' + t.length + ' · ' + esc(cuando(e.recibida)) + (e.corregido && conVale() ? ' · con tu vale' : '') + '</small></span>';
+  }
+  function pasa(n){ const l = L.find(x => x.id === sel), H = hojas(l), t = todasF(H), k = t.findIndex(x => x[0] === ent && x[1] === foto) + n; if (!t[k]) return; ent = t[k][0]; foto = t[k][1]; ejer = ''; trazo = null; repasa(); $('#adCd').scrollTop = 0; $('#adFo').scrollTop = $('#adFo').scrollLeft = 0; }
+  function agranda(si){ grande = si; if (!si) zoom = Math.min(zoom, 3); repasa(); if (!si && $('.adV')) $('.adV').scrollIntoView({block: 'start'}); }
+  /** Cambia el aumento sin perder el punto que se está mirando. */
+  function aumenta(z){ const F = $('#adFo'); if (!F) return; const a = zoom, x = F.scrollLeft + F.clientWidth / 2, y = F.scrollTop + F.clientHeight / 2; zoom = Math.max(1, Math.min(grande ? 5 : 3, z)); const A = F.querySelector('.adPa'); if (!A || a === zoom) return; A.style.width = zoom * 100 + '%'; letras(); F.scrollLeft = x * zoom / a - F.clientWidth / 2; F.scrollTop = y * zoom / a - F.clientHeight / 2; }
+  addEventListener('keydown', ev => {
+    if (!grande || !d || !$('.adV.gra') || /^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+    if (ev.key === 'Escape') agranda(false); else if (ev.key === 'ArrowRight') pasa(1); else if (ev.key === 'ArrowLeft') pasa(-1); else if (ev.key === '+') aumenta(zoom + .4); else if (ev.key === '-') aumenta(zoom - .4); else return;
+    ev.preventDefault();
+  });
+  P.addEventListener('wheel', ev => { if (ev.ctrlKey && ev.target.closest('#adFo')){ ev.preventDefault(); aumenta(zoom * (ev.deltaY < 0 ? 1.15 : 1 / 1.15)); } }, {passive: false});
+  /** Al ampliar, los letreros de las marcas crecen menos que la hoja, para que no tapen lo escrito. */
+  function letras(){ const k = Math.pow(zoom, -.65); document.querySelectorAll('#adFo svg text').forEach(t => { t.setAttribute('font-size', 20 * k); t.setAttribute('stroke-width', 6 * k); }); }
   function visor(l){
     const H = hojas(l); if (!H.length) return '';
     ent = Math.min(ent, H.length - 1);
@@ -481,11 +509,11 @@
     return '<section class="adX"><h3>' + (l.ent.length ? 'Por corregir' : 'Lo que ha mandado') + '</h3>' + barraVale(l) +
       (H.length > 1 ? '<div class="adE">' + H.map((x, i) => '<button data-ent="' + i + '" aria-pressed="' + (i === ent) + '">' + (x.corregido ? '✔ ' : '') + esc(tituloCorto(x.deber)) + '<small>' + esc(cuando(x.recibida)) + (x.corregido ? conVale() ? ', con tu vale' : ', corregido' : '') + '</small></button>').join('') + '</div>' : '') +
       '<p class="adLibre" style="max-width:none;margin:4px 0 14px"><b>Lo que tenía que hacer:</b> ' + esc(e.deber) + ' <br>' + (deFamilia(e.nombre) ? 'Lo mandó su familia' : 'Lo mandó con la clave del alumno') + ' el ' + esc(cuando(e.recibida)) + '.</p>' +
-      '<div class="adV"><div><div class="adB">' + (ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
+      '<div class="adV' + (grande && id ? ' gra' : '') + '"><div><div class="adB">' + (grande && id ? pasaF(H, ids) : id && nuevo() ? '<button id="adGra">⛶ Ver en grande</button>' : '') + (!grande && ids.length > 1 ? ids.map((x, i) => '<button class="' + (i === foto ? '' : 'sec') + '" data-foto="' + i + '" aria-pressed="' + (i === foto) + '">Foto ' + (i + 1) + '</button>').join('') : '') +
       (nuevo() && id ? (c ? '<button class="' + (marcas ? '' : 'sec') + '" id="adMar" aria-pressed="' + marcas + '">Marcas</button><button class="' + (senala ? '' : 'sec') + '" id="adSena" aria-pressed="' + senala + '">✎ Señalar</button>' : '<button class="sec" id="adGira">Girar</button>') + '<button class="sec" data-zoom="-1" aria-label="Alejar">−</button><button class="sec" data-zoom="1" aria-label="Acercar">+</button>' : '') +
       (id ? '<a class="btn sec" href="https://drive.google.com/file/d/' + id + '/view" target="_blank" rel="noopener">Abrir en Drive</a>' : 'No hay ninguna foto.') + '</div>' + cajaSenal(c) +
       (!id ? '' : nuevo() ? '<div class="adFo" id="adFo" data-id="' + id + '" tabindex="0" aria-label="Foto de la hoja"></div>' : '<iframe title="Foto del ejercicio" src="https://drive.google.com/file/d/' + id + '/preview" allow="fullscreen"></iframe><p class="adOjo">Si no se ve, hay que tener abierta la cuenta de Google de la academia en este navegador.</p>') + '</div>' +
-      '<div>' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
+      '<div id="adCd">' + (c ? porEjercicios(c) + (e.revision ? '<details><summary>El resumen de la noche</summary><div class="adCo">' + correccion(e.revision) + '</div></details>' : '') : '<div class="adCo">' + (e.revision ? correccion(e.revision) : '<h4>Corrección de la IA</h4><p>' + (espera ? 'Mirando…' : 'Todavía no está hecha.') + '</p>') + '</div>') +
       (e.corregido ? '<h4>Lo que se le contestó</h4><p>' + esc(e.comentario || 'Sin comentario.') + '</p>' + (conVale() ? '<button class="sec" data-quitavale>Quitar el vale</button><p class="adOjo">Su familia dejará de ver los colores de esta entrega.</p>' : '') :
       '<h4><label for="adCom">Comentario para el alumno y su familia</label></h4><textarea id="adCom" maxlength="600" data-borr="' + esc(k) + '">' + esc(texto) + '</textarea>' +
       (conVale() ? '<p class="adOjo">Con tu vale, su familia ve los colores de esta entrega y este comentario, si lo escribes.</p><button data-corregir>Dar el vale a esta</button>' : '<p class="adOjo">Al marcarlo como corregido, lo ven el alumno y su familia.</p><button data-corregir>Marcar como corregido</button>')) + '</div></div></section>';
@@ -572,7 +600,7 @@
     if (b.id === 'adOtra'){ const r = await trae({accion: 'datos'}, 'Actualizando…'); if (r){ d = r; [prog, det].forEach(o => Object.keys(o).forEach(k => delete o[k])); repinta(); } return; }
     if (b.id === 'adVolver') return P.classList.remove('ficha');
     if (b.dataset.filtro){ filtro = b.dataset.filtro; pintaFiltros(); return pintaLista(); }
-    if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; ejer = ''; zoom = 1; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
+    if (b.dataset.al){ sel = b.dataset.al; ent = foto = 0; ejer = ''; zoom = 1; grande = false; P.classList.add('ficha'); document.querySelectorAll('#adLista [data-al]').forEach(x => x.setAttribute('aria-current', x.dataset.al === sel)); ficha(); $('#adM').scrollTop = 0; if (window.innerWidth <= 760) window.scrollTo(0, 0); return; }
     if (!l) return;
     if (b.dataset.ent){ ent = +b.dataset.ent; foto = 0; ejer = ''; const x = b.parentNode.scrollLeft; ficha(); $('.adE').scrollLeft = x; return; }
     if (b.dataset.foto){ foto = +b.dataset.foto; ejer = ''; trazo = null; return repasa(); }
@@ -591,7 +619,9 @@
     if ('notahoja' in b.dataset){ const c = corrDe(l, idAbierta()), m = c && (c.mio || {})['*'] || {}; return anota(l, '*', '', junto(sitios(m.t), $('#adHoja').value.trim())); }
     if (b.id === 'adGira'){ const i = idAbierta(); vuelta[i] = ((vuelta[i] || 0) + 90) % 360; return pintaFoto(); }
     if (b.id === 'adMar'){ marcas = !marcas; return repasa(); }
-    if (b.dataset.zoom){ zoom = Math.max(1, Math.min(3, zoom + .4 * b.dataset.zoom)); return pintaFoto(); }
+    if (b.dataset.zoom) return aumenta(zoom + .4 * b.dataset.zoom);
+    if (b.id === 'adGra') return agranda(!grande);
+    if (b.dataset.pasa) return pasa(+b.dataset.pasa);
     if ('ver' in b.dataset) return mira(l.id, b.dataset.ver === 'fam');
     if ('vale' in b.dataset || 'quitavale' in b.dataset){
       const quita = 'quitavale' in b.dataset, V = quita ? [hojas(l)[ent]] : listas(l); if (!V.length || !V[0]) return;
