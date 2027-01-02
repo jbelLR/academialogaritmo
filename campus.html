@@ -656,7 +656,8 @@ const MATERIAL = {
   dpra: {pon: 'practicar', tipo: 'hoja', tit: 'Derivadas para practicar', que: '70 ejercicios por bloques, de reescribir potencias a rectas tangentes, con la fórmula y un ejemplo en cada uno.', url: 'material/derivadas-para-practicar.pdf', boton: 'Ver la hoja'},
   rnav: {pon: 'repaso', tipo: 'hoja', tit: 'Repaso de Navidad · Matemáticas I', que: 'Ocho días con los cuadernos 1, 2 y 3: potencias, álgebra, logaritmos, exponenciales, funciones y continuidad.', url: 'material/repaso-navidad-matematicas-1.pdf', boton: 'Ver la hoja'},
   dmat: {pon: 'mates3eso', tipo: 'hoja', tit: 'Dosier de Matemáticas · 3.º ESO', que: 'Ocho bloques, de los números enteros a Ruffini: teoría, un ejemplo resuelto y ejercicios fáciles, medios y tipo examen. Al final, cuatro modelos de examen.', url: 'material/dosier-matematicas-3eso.pdf', boton: 'Ver el dosier'},
-  dfyq: {pon: 'fyq3eso', tipo: 'hoja', tit: 'Dosier de Física y Química · 3.º ESO', que: 'Siete bloques: despejar, unidades y densidad, gases, disoluciones y solubilidad, con teoría, un ejemplo resuelto y un modelo de examen al final.', url: 'material/dosier-fisica-quimica-3eso.pdf', boton: 'Ver el dosier'}
+  dfyq: {pon: 'fyq3eso', tipo: 'hoja', tit: 'Dosier de Física y Química · 3.º ESO', que: 'Siete bloques: despejar, unidades y densidad, gases, disoluciones y solubilidad, con teoría, un ejemplo resuelto y un modelo de examen al final.', url: 'material/dosier-fisica-quimica-3eso.pdf', boton: 'Ver el dosier'},
+  v3eso: {pon: 'veinte3eso', tipo: 'hoja', antes: true, tit: '20 ejercicios de examen · 3.º ESO', que: 'Para hacerla como un examen: en orden, con todos los pasos, sin calculadora y sin móvil.', url: 'material/20-ejercicios-de-examen-3eso.pdf', boton: 'Ver la hoja'}
 };
 /* Los PDF y la calculadora se abren aparte: en la app no hay botón de volver. */
 function enlace(m){ return 'href="' + esc(m.url) + '"' + (m.aparte || /\.pdf$/.test(m.url) ? ' target="_blank" rel="noopener"' : ''); }
@@ -1029,7 +1030,7 @@ function deberesF(l){
   const gr = {}; l.forEach(d => (gr[d.asig || ''] = gr[d.asig || ''] || []).push(d));
   const ex = a => { const e = a && exPorVenir().find(x => x.fecha && exDe(x, a)); return e ? e.fecha : '9'; };
   const cajas = Object.keys(gr).sort((a, b) => ex(a) < ex(b) ? -1 : ex(a) > ex(b) ? 1 : 0).map(a => {
-    const t = gr[a], sin = t.filter(d => !entregasDe(d.que).length), d = sin[0], m = MATERIAL[recurso((d || t[t.length - 1]).mat)], f = ex(a);
+    const t = gr[a], sin = t.filter(d => !entregasDe(d.que).length), d = sin.find(y => (MATERIAL[recurso(y.mat)] || {}).antes) || sin[0], m = MATERIAL[recurso((d || t[t.length - 1]).mat)], f = ex(a);   // «antes»: esa hoja va por delante de lo atrasado
     return '<div class="deA"><b>' + esc(a || 'Para casa') + '</b>' + (f !== '9' ? '<small>Examen el ' + esc(fechaLarga(f).toLowerCase()) + '</small>' : '') +
       '<p>' + (d ? '<u>Lo siguiente' + (d.para && diasA(d.para) >= 0 ? ', para el ' + esc(fechaLarga(d.para).toLowerCase()) : '') + ':</u> ' + esc(d.que) + (/[.!?]$/.test(d.que) ? '' : '.') : 'Ya ha mandado fotos de todo lo que tenía puesto.') + '</p>' +
       '<div class="debB">' + (m ? '<a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a>' : '') + fotosF(a, d) + '</div></div>'; });
