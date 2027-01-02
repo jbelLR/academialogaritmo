@@ -920,21 +920,24 @@ function estadoTema(t){
   if (e.c >= 3) return [e.pc >= 70 ? 2 : 0, 'Tipo examen: ' + e.o + ' bien de ' + e.c];
   return [1, !e.h ? (m.h ? 'No ha hecho ninguno de tipo examen' : 'Solo ha hecho ejercicios fáciles') : !e.c ? 'Tipo examen: ' + e.h + (e.h === 1 ? ' hecho' : ' hechos') + ', sin acabar o sin comprobar' : 'Muy pocos de tipo examen: ' + e.o + ' bien de ' + e.c];
 }
-/** Sus asignaturas, con lo que se puede decir de cada una de un vistazo. */
-function resumenAsignaturas(){
-  const deb = datos.deberes || [];
-  return susAsignaturas().map(a => { const l = (datos.progreso || []).filter(x => misma(x.asig, a)), t = k => l.reduce((s, x) => s + x[k], 0), c = t('bien') + t('mal'), d = deb.filter(x => misma(x.asig, a)).length;
-    const nv = niveles(l); if (nv && nv[2].c) return {a: a, c: c, pc: nv[2].pc, de: 'bien en los<br>de examen', que: 'De cada 10 ejercicios que hace, ' + (deDiez(nv) === 1 ? '1 es' : deDiez(nv) + ' son') + ' de tipo examen'};
-    return {a: a, c: c, pc: c ? Math.round(100 * t('bien') / c) : 0, que: c ? c + ' ejercicios de práctica' : planes(a).length ? planes(a)[0].tema : d ? d + (d === 1 ? ' tarea para casa' : ' tareas para casa') : ''}; });
-}
 /** El material de unos deberes, sin repetir: el mismo que abre el alumno. */
 const materialDe = l => (l || []).map(d => recurso(d.mat)).filter((k, i, t) => k && t.indexOf(k) === i);
 const materialF = l => materialDe(l).map(k => { const m = MATERIAL[k]; return '<div class="tj"><div class="txt"><b>' + esc(m.tit) + '</b><div class="lin">' + esc(m.que) + '</div></div><a class="btn" ' + enlace(m) + '>' + esc(m.boton) + '</a></div>'; }).join('');
-/** La portada: sus asignaturas y el calendario, y lo que más se usa a un toque. Los deberes, el material y los exámenes van dentro (Javier, 2/01/2027: en la portada no les veía la utilidad). */
+/** La portada: qué está haciendo en cada asignatura, sin porcentajes (Javier, 2/01/2027), sus deberes, la última corrección, el próximo examen y el calendario. */
 function portada(){
   const nom = datos.nombre.split(' ')[0], con = !real || version >= 13;
-  const as = resumenAsignaturas().map(x => x.que ? '<button class="poA" data-asig="' + esc(x.a) + '"><span><b>' + esc(x.a) + '</b>' + x.que + '</span>' + (x.c ? '<em' + (x.pc < 65 ? ' style="color:#a86a08"' : '') + '>' + x.pc + ' %<small>' + (x.de || 'bien') + '</small></em>' : '') + '<i>›</i></button>' : '<div class="poA"><span><b>' + esc(x.a) + '</b>En la academia</span></div>').join('');
+  const fila = (t, q, v, ir) => '<button class="poF" ' + ir + '><span><small>' + t + '</small><b>' + q + '</b>' + (v || '') + '</span><i>›</i></button>';
+  const as = susAsignaturas().map(a => { const n = (datos.deberes || []).some(x => misma(x.asig, a)), que = planes(a).length ? esc(planes(a)[0].tema) : n ? 'Con deberes para casa' : 'En la academia', mas = n || planes(a).length || (datos.progreso || []).some(x => misma(x.asig, a));
+    return mas ? '<button class="poA" data-asig="' + esc(a) + '"><span><b>' + esc(a) + '</b>' + que + '</span><i>›</i></button>' : '<div class="poA"><span><b>' + esc(a) + '</b>' + que + '</span></div>'; }).join('');
+  /* En vacaciones, todo lo que lleva; el resto del curso, lo que tiene por delante. */
+  const hoyI = iso(hoy()), vac = /-(12-(2\d|3[01])|01-(0\d|10))$/.test(hoyI), deb = porFecha(datos.deberes).filter(d => !d.para || d.para >= (vac ? iso(mas(-21)) : hoyI));
+  const que = materialDe(deb).map(k => MATERIAL[k].tit.replace(/ · .*$/, '')); if (!que.length && deb.length) que.push(tituloCorto((deb.find(d => d.para >= hoyI) || deb[deb.length - 1]).que));
+  const ult = mio.entregas.filter(e => e.corregido).reduce((m, e) => e.fecha > m ? e.fecha : m, '');
+  const ex = examenes().filter(e => e.nota == null && (!e.fecha || diasA(e.fecha) >= 0)).sort((a, b) => (a.fecha || '9') < (b.fecha || '9') ? -1 : 1);
   return '<div class="po"><h2>' + esc(datos.nombre) + '<small>Seguimiento académico</small></h2>' + as +
+    (que.length ? fila(vac ? 'Deberes para las vacaciones' : 'Para casa', que.map(esc).join('<br>'), '', 'data-ir="alumno" data-a="fmDeb"') : '') +
+    (ult ? fila('Última corrección', ult === hoyI ? 'Lo que ha mandado hoy' : 'Lo que mandó el ' + esc(fechaMedia(ult)), '', 'data-ir="alumno" data-a="fmDeb"') : '') +
+    (ex.length ? fila('Próximo examen', esc(ex[0].asig), esc(diaEx(ex[0])) + (ex[0].tema ? ' · ' + esc(ex[0].tema) : '') + (ex.length > 1 ? ' · y ' + (ex.length - 1) + ' más' : ''), 'data-ir="alumno" data-a="fmEx"') : '') +
     '<div class="poCal"><small id="fmCalT"></small><div id="fmCal"></div></div>' +
     '<button class="poT" data-ir="alumno">Deberes, material y exámenes de ' + esc(nom) + '</button></div>' +
     '<div class="poR">' + (conEntregas() ? '<button data-ir="alumno" data-a="fmDeb"><i>📷</i>Mandar fotos</button>' : '') + (!real || version >= 9 ? '<button data-rap="examen"><i>📅</i>Apuntar examen</button>' : '') + (con ? '<button data-rap="nota"><i>📝</i>Apuntar nota</button>' : '') + '</div>';
